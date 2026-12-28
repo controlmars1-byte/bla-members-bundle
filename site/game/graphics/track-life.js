@@ -1,8 +1,9 @@
-// Life around the court: ball characters that wave, a crowd that jumps, and loose balls that bounce off the racer.
+// Life around the court: ball characters that wave, the models beside the track, and loose balls that bounce off the racer.
 // Drawing only. The race rules never hear about any of it, so a loose ball can't slow or stop anyone. Original art, no real marks.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
+import { loadTrackModels } from "./track-models.js";
 import { KINDS, knock, looseBalls, restingBall } from "./loose-balls.js";
 
 const TAU = Math.PI * 2, mod = (n, m) => ((n % m) + m) % m;
@@ -45,24 +46,20 @@ function outfit(kind) {
   if (kind === "soccer") g.push(part(rod(1.6, 1.9, 0.5, 18), "#19c46b", 0, 4.95, 0, [0, 0, 0], [0.8, 1, 0.8]), ...[-0.5, 0, 0.5].map((x) => part(new THREE.ConeGeometry(0.32, 1.1, 6), "#ffb52e", x, 5.7, 0, [0, 0, -x * 0.7])));
   return mergeGeometries(g);
 }
-const fanBody = () => mergeGeometries([part(new THREE.CapsuleGeometry(0.3, 0.42, 2, 8), "#ffffff", 0, 0.5, 0), ...[-1, 1].map((s) => part(rod(0.09, 0.1, 0.5, 5), "#ffffff", s * 0.4, 0.95, 0, [0, 0, -s * 0.5]))]);
-const fanSkin = () => mergeGeometries([part(orb(0.27, 8, 6), "#ffffff", 0, 1.18, 0), ...[-1, 1].map((s) => part(orb(0.11, 5, 4), "#ffffff", s * 0.56, 1.26, 0))]);
-const fanHair = () => mergeGeometries([part(new THREE.SphereGeometry(0.3, 8, 4, 0, TAU, 0, Math.PI / 2), "#ffffff", 0, 1.22, 0.03)]);
-const SHIRTS = ["#ff4b4b", "#ffb52e", "#3fa1ff", "#3fdc91", "#b26bff", "#ffffff", "#ff6fb1"], FACES = ["#7a4a2e", "#a86a44", "#d79c74", "#53321f", "#efc09a"], HAIR = ["#17120f", "#3b2314", "#a8742f", "#e8432f", "#241a4a"];
 
-export function makeTrackLife({ segments, course, half, finishZ, fans = [], guests = [] }) {
-  const root = new THREE.Group(); root.name = "Track characters, crowd and loose balls";
+export function makeTrackLife({ segments, course, half, finishZ, props = [], guests = [] }) {
+  const root = new THREE.Group(); root.name = "Track characters, models and loose balls";
   const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
   const paint = new THREE.MeshLambertMaterial({ vertexColors: true }); paint.color.setScalar(2.1);
-  const cloth = new THREE.MeshLambertMaterial({ vertexColors: true }); cloth.color.setScalar(2.2);
   const add = (name, geometry, material, n) => { const m = new THREE.InstancedMesh(geometry, material, n); m.name = name; m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(m); return m; };
-  const LOOSE = 8, GUESTS = 4, FANS = 90, round = orb(1, 18, 12);
+  const LOOSE = 8, GUESTS = 4, round = orb(1, 18, 12);
   const looks = Object.fromEntries(KINDS.map((k) => { const map = skin(k), m = new THREE.MeshLambertMaterial({ map, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.42 }); return [k, { loose: add(`Loose ${k}s`, round, m, LOOSE), ball: add(`${k} character`, round, m, GUESTS), kit: add(`${k} character kit`, outfit(k), paint, GUESTS) }]; }));
   const wave = add("Waving arms", mergeGeometries([part(rod(0.18, 0.18, 1.7), "#2a2f3d", 0, 0.8, 0), part(orb(0.5), "#ffffff", 0, 1.8, 0)]), paint, GUESTS * KINDS.length);
-  const crowd = [add("Crowd shirts", fanBody(), cloth, FANS), add("Crowd faces", fanSkin(), cloth, FANS), add("Crowd hair", fanHair(), cloth, FANS)];
-  const tint = [SHIRTS, FACES, HAIR].map((list) => list.map((c) => new THREE.Color(c)));
   const balls = looseBalls(segments, course, half, finishZ).map((b) => ({ ...b, fly: null }));
-  const people = [...fans].sort((a, b) => a.z - b.z), stars = [...guests].sort((a, b) => a.z - b.z);
+  // The start and finish arch is as wide as the court it stands over.
+  const arch = (half + 1.6) / 5.7, places = [...props, ...[36, finishZ].map((z) => ({ kind: "arch", x: 0, y: 0, z, turn: Math.PI, size: arch }))].sort((a, b) => a.z - b.z);
+  let models = {}; loadTrackModels(root).then((m) => { models = m; }, () => {});
+  const stars = [...guests].sort((a, b) => a.z - b.z);
   const m4 = new THREE.Matrix4(), turn = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), size = new THREE.Vector3(1, 1, 1), done = new Set();
   let clock = null, lastZ = null;
   const put = (mesh, i = mesh.count++) => mesh.setMatrixAt(i, m4);
@@ -89,6 +86,9 @@ export function makeTrackLife({ segments, course, half, finishZ, fans = [], gues
     }
     for (const g of stars) {
       if (g.z < z - 25 || g.z > z + ahead + 45) continue;
+      // Every third stage shows one of the racers on a slow turn.
+      const star = g.seed % 3 === 0 && models[`racer-${Math.floor(g.seed / 3) % 4}`];
+      if (star) { if (star.count < star.instanceMatrix.count) { m4.compose(pos.set(g.x, 0.6, g.z), q.setFromEuler(e.set(0, Math.PI + (calm ? 0 : Math.sin(now * 0.6 + g.seed) * 0.9), 0)), size.setScalar(2.3)); put(star); } continue; }
       const look = looks[KINDS[mod(g.seed, KINDS.length)]]; if (look.kit.count >= GUESTS) continue;
       const beat = calm ? 0 : Math.abs(Math.sin(now * 3 + g.seed)), sway = calm ? 0 : Math.sin(now * 1.7 + g.seed) * 0.1;
       turn.compose(pos.set(g.x, beat * 0.55, g.z), q.setFromEuler(e.set(0, Math.sign(g.x) * 0.55 + sway, sway * 0.6)), size.setScalar(1.55));
@@ -96,11 +96,11 @@ export function makeTrackLife({ segments, course, half, finishZ, fans = [], gues
       m4.compose(pos.set(0, 3.4, 0), q.setFromEuler(e.set(0, 0, 0)), size.setScalar(2)).premultiply(turn); put(look.ball);
       m4.compose(pos.set(1.75, 4, 0), q.setFromEuler(e.set(0, 0, -0.6 + (calm ? 0 : Math.sin(now * 7 + g.seed) * 0.38))), size.setScalar(1)).premultiply(turn); put(wave);
     }
-    if (!light) for (const f of people) {
-      if (f.z < z - 12 || f.z > z + 85) continue; if (crowd[0].count >= FANS) break;
-      const up = calm ? 0 : Math.max(0, Math.sin(now * (4 + f.seed % 3) + f.seed)) * 0.34, i = crowd[0].count;
-      m4.compose(pos.set(f.x, f.y + up, f.z), q.setFromEuler(e.set(0, Math.sign(f.x) * 1.2, up * 0.3)), size.setScalar(1.05 + (f.seed % 4) * 0.06));
-      crowd.forEach((mesh, k) => { put(mesh, i); mesh.count = i + 1; mesh.setColorAt(i, tint[k][(f.seed * (k + 1) + k) % tint[k].length]); });
+    for (const t of places) {
+      if (t.z < z - 20 || t.z > z + ahead + 45 || (light && t.kind !== "arch")) continue;
+      const mesh = models[t.kind]; if (!mesh || mesh.count >= mesh.instanceMatrix.count) continue;
+      const beat = calm ? 0 : t.cheer ? Math.abs(Math.sin(now * 4 + t.cheer)) * 0.05 : 0, lift = !calm && t.bob ? Math.abs(Math.sin(now * 2 + t.bob)) * 1.2 : 0;
+      m4.compose(pos.set(t.x, t.y + lift, t.z), q.setFromEuler(e.set(0, t.turn, 0)), size.set(t.size, t.size * (1 + beat), t.size)); put(mesh);
     }
     for (const m of root.children) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
   }

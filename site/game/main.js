@@ -6,6 +6,7 @@ import { makeRaceAudio, pickRaceCue } from "./graphics/race-audio.js";
 import { SPRING_SHORTCUT_TICKS } from "./shared/spring-shortcut.js";
 import { PLAYER, SIM } from "./shared/constants.js";
 import { CHARACTERS, characterById } from "./shared/characters.js";
+import { paintSky } from './graphics/sky.js';
 import { impactPose } from './shared/item-impact.js';
 import { COURSE_RECORD_KEY, FINISH_Z, districtLabelAt, obstacleLabelAt, ROCKET_PLATFORM, obstacleState } from "./shared/course.js";
 import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
@@ -38,15 +39,15 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#0b1326");
 scene.fog = new THREE.Fog("#0b1326", 60, 170);
 
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 260);
 
 // Lights: one hemisphere + one directional, no shadows (phone budget)
-scene.add(new THREE.HemisphereLight("#9fc4ff", "#2a1d12", 0.9));
+const hemi = new THREE.HemisphereLight("#d8e4ff", "#2a1d12", 1.7); scene.add(hemi);
 const sun = new THREE.DirectionalLight("#ffe7b8", 1.6); sun.position.set(-18, 40, -20); scene.add(sun);
 const rim = new THREE.DirectionalLight("#65e6c1", 0.5); rim.position.set(20, 15, 40); scene.add(rim);
+const paintLevel = (level) => paintSky({ scene, sun, rim, hemi }, level); paintLevel(1);
 
 const arena = new Arena(scene);
 const rocketRunway = makeRocketRunway(ROCKET_PLATFORM.platformHalf);
@@ -205,11 +206,7 @@ const lobby = connectLobby({
     phase="running"; raceTime=accumulator=slowUntil=impactUntil=0;
     ui.overlay.classList.add("hidden");
     presentation=makeRacePresentation();
-    const [sky,sunlight,edge]=[
-      ["#0b1326","#ffe7b8","#65e6c1"],["#15114b","#87cdff","#ef7af5"],
-      ["#391021","#ffbf6f","#ff5532"],["#0b303e","#aafffa","#bed7ff"]
-    ][state.level-1];
-    scene.background.set(sky); scene.fog.color.set(sky); sun.color.set(sunlight); rim.color.set(edge);
+    const edge=paintLevel(state.level);
     field.theme(state.level);
     ui.app.style.setProperty("--race-accent", edge);
     $(".brand small").textContent=state.theme+" · #"+m.seat;

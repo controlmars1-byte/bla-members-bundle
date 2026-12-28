@@ -36,7 +36,7 @@
   }
   function flip(n, key, wait) { play(n.firstChild, [{ transform: 'rotateY(180deg)' }, { transform: 'translateZ(26px) rotateY(80deg) scale(1.1)', offset: .5 }, { transform: 'rotateY(0deg)' }], TURN, once(key, wait)); }
   function animate(t) {
-    if (dealt !== t.hand) { dealt = t.hand; moves.clear(); turned = 0; turnAt = 0; }
+    if (dealt !== t.hand) { dealt = t.hand; moves.clear(); turned = 0; turnAt = 0; if (t.stage !== 'waiting') stage?.deal(); }
     if (t.stage === 'waiting') return;
     const n = t.seats.length, order = (i) => (i - t.button - 1 + n) % n;
     body.querySelectorAll('.pk-hand').forEach((h) => { const i = Number(h.dataset.seat); [...h.children].forEach((c, k) => { if (t.seats[i].cards.length) flip(c, `show${i}:${k}`, k * 120); else fly(c, `s${i}:${k}`, (order(i) + k * n) * 45); }); });
@@ -44,6 +44,15 @@
     body.querySelectorAll('.pk-mine .pk-card').forEach((c, k) => { fly(c, `me${k}`, (order(t.me) + k * n) * 45); if (turned === t.hand) flip(c, `mine${k}`, k * 90); });
     if (!turnAt) turnAt = Date.now() + 4500;
   }
+  // The 3D table and dealer arrive after the first draw. One stage per table, and none at all if the phone can't draw it.
+  let stage = null, stageFor = null;
+  function putStage(t) {
+    const felt = body.querySelector('.pk-felt'); if (!felt) return;
+    if (stage && stageFor === t.id) { felt.classList.add('has-stage'); felt.prepend(stage.canvas); stage.wake(); return; }
+    if (stageFor === t.id) return; dropStage(); stageFor = t.id;
+    import('/gemini/poker-stage.js').then((m) => m.makeStage(t.id)).then((made) => { if (!open || stageFor !== t.id || table?.id !== t.id) return made.free(); stage = made; putStage(table); }).catch(() => {});
+  }
+  function dropStage() { stage?.free(); stage?.canvas.remove(); stage = null; stageFor = null; }
   function turnOver() { if (table && turned !== table.hand && table.seats[table.me]?.cards.length) { turned = table.hand; paintTable(); } }
   // Swipe your cards up to turn them over. A tap or the keyboard does the same, and they turn by themselves after a few seconds.
   function mine(me, t) {
@@ -60,7 +69,7 @@
     body = el('div', 'pk-body'); foot = el('div', 'pk-foot'); const h = el('h2', '', 'Poker'); h.id = 'pk-title';
     box = el('dialog', 'pk', el('header', 'pk-top', h, purse, (() => { const b = button('\u2715', 'pk-x', () => box.close()); b.setAttribute('aria-label', 'Close poker'); return b; })()), body, note, foot, live);
     box.setAttribute('aria-labelledby', 'pk-title'); document.body.append(box);
-    box.addEventListener('close', () => { open = false; clearTimeout(wait); send({ t: 'leave' }); const s = sock; sock = null; setTimeout(() => s?.close(), 150); table = lobby = null; opener?.focus?.(); });
+    box.addEventListener('close', () => { open = false; dropStage(); clearTimeout(wait); send({ t: 'leave' }); const s = sock; sock = null; setTimeout(() => s?.close(), 150); table = lobby = null; opener?.focus?.(); });
   }
   function connect() {
     clearTimeout(wait); if (!open) return; const s = sock = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/lobby-poker/socket');
@@ -96,7 +105,7 @@
     const t = table, me = t.seats[t.me], c = choices(t), keep = document.activeElement?.dataset?.pk;
     const middle = t.result ? t.result.winners.map((w) => `${me && w.name === me.name && me.won ? 'You win' : `${w.name} wins`} ${num(w.won)}${w.hand ? ` \u00b7 ${w.hand}` : ''}`).join(', ') : t.stage === 'waiting' ? (t.seats.filter(Boolean).length < 2 ? 'Waiting for another player' : 'Next hand soon') : `Pot ${num(t.pot)}`;
     body.className = 'pk-body'; body.replaceChildren(el('div', 'pk-felt', el('i', 'pk-top3d'), el('i', 'pk-deck'), el('div', 'pk-middle', el('div', 'pk-board', ...Array.from({ length: 5 }, (_, i) => (t.board[i] ? card(t.board[i]) : el('i', 'pk-slot')))), el('p', '', middle)), ...t.seats.map(seat)), me?.cards.length ? mine(me, t) : el('div', 'pk-mine', el('p', '', me && t.stage !== 'waiting' && !me.in ? 'You are in from the next hand.' : 'Your cards show here.')));
-    animate(t);
+    putStage(t); animate(t);
     const acts = el('div', 'pk-acts'), act = (move, more) => () => { send({ t: 'act', hand: t.hand, move, ...more?.() }); };
     const tag = (b, name) => { b.dataset.pk = name; return b; };
     if (c) {

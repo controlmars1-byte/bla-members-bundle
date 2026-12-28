@@ -10,7 +10,7 @@ import { SIM } from "./shared/constants.js";
 import { COURSE, FINISH_Z, HALFWAY_CHECKPOINT, obstacleState } from "./shared/course.js";
 import { NIGHT, coursePaint, heatRimGeometry, paintGeometry } from "./graphics/night-court-art.js";
 import { bendPoint, installLoop, lookFrom } from "./graphics/loop-track.js";
-import { crowd, guests, makeTrackside } from "./graphics/trackside.js";
+import { guests, makeTrackside, props } from "./graphics/trackside.js";
 import { makeTrackLife } from "./graphics/track-life.js";
 
 installLoop(THREE); // before any material is made
@@ -78,7 +78,7 @@ export class Arena {
       finishZ: FINISH_Z, checkpointZ: HALFWAY_CHECKPOINT.ribbonZ,
     });
     s.add(this.trackside = makeTrackside({ segments, marks: art.marks, from: -60, to: L, width: W, half: SIM.laneHalfWidth, finishZ: FINISH_Z }));
-    this.life = makeTrackLife({ segments, course: COURSE, half: SIM.laneHalfWidth, finishZ: FINISH_Z, fans: crowd, guests });
+    this.life = makeTrackLife({ segments, course: COURSE, half: SIM.laneHalfWidth, finishZ: FINISH_Z, props, guests });
     s.add(this.life.root);
     const crowns = new THREE.Mesh(paintGeometry(THREE, { marks: [], crowns: art.crowns }), M.paint);
     crowns.name = "Gold crowns";
@@ -123,8 +123,6 @@ export class Arena {
       finish.setMatrixAt(i + columns * rows, m4); finish.setColorAt(i + columns * rows, color);
     }
     s.add(finish);
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(SIM.laneHalfWidth + 0.5, 0.35, 8, 24, Math.PI), M.hoop);
-    arch.position.set(0, 0.2, FINISH_Z); s.add(arch);
   }
 
   buildObstacles() {

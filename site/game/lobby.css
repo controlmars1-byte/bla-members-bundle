@@ -22,7 +22,7 @@
 #chat-status:empty{display:none}
 #spam-warning{max-width:min(340px,90vw)}
 #spam-warning::backdrop{background:#040a12c9}
-#fire,#end-practice{position:fixed;z-index:4;top:calc(105px + env(safe-area-inset-top));right:12px;min-height:46px}
+#fire,#end-practice{position:fixed;z-index:4;top:calc(94px + 64px + env(safe-area-inset-top));right:12px;min-height:46px}
 #fire{background:#f7c948}
 @media(max-width:500px){#app .card{padding:14px 10px}#app .buttons>*{font-size:11px}#app .characters{gap:5px}#app #overlay{padding:8px}}
 @media(max-width:350px){#app .card{padding-inline:6px}#app .character{padding-inline:1px}}

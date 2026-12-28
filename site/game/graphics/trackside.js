@@ -50,17 +50,12 @@ function boardMaterial() {
   return new THREE.MeshBasicMaterial({ map, toneMapped: false });
 }
 
-// People and ball characters move, so track-life.js draws them. This file only says where they are.
-export const crowd = [], guests = [];
-function stand({ solid }, side, z, seed) {
-  for (let row = 0; row < 3; row++) {
-    const a = side * (17 + row * 1.7), b = side * (18.7 + row * 1.7), y = 0.9 + row * 0.95;
-    for (let j = 0; j < 4; j++) solid.box(Math.min(a, b), Math.max(a, b), 0, y, z + j * 4, z + j * 4 + 4, tone(row % 2 ? "#33415f" : "#3d4d70"));
-    for (let i = 0; i < 9; i++) {
-      const n = (seed * 7 + row * 5 + i * 3) % 11; if (n === 4) continue; // some empty seats
-      crowd.push({ x: side * (17.75 + row * 1.7), y, z: z + 0.9 + i * 1.72 + (n % 3) * 0.12, seed: n + i * 3 + seed });
-    }
-  }
+// Characters and models are drawn by track-life.js. This file only says where they are.
+export const guests = [], props = [];
+const model = (kind, x, z, turn, size, more) => props.push({ kind, x, y: 0, z, turn, size, ...more });
+function stand({ solid, glow }, side, z, seed) {
+  field(solid, glow, side, z, tone("#2b2140"), tone("#ffc94a", 0.8));
+  model("crowd-stand", side * 21.4, z + 8, -side * Math.PI / 2, 2.4, { cheer: seed + 1 });
 }
 function field(solid, glow, side, z, ground, line) {
   const a = Math.min(side * 16.4, side * 27), b = Math.max(side * 16.4, side * 27);
@@ -73,25 +68,20 @@ function sideCourt({ solid, glow }, side, z) {
   field(solid, glow, side, z, tone("#8a4a2c"), line);
   const arc = (k, r) => [side * (far - 1.6 - Math.sin(Math.PI * k / 14) * r), 0.05, z + 8 + Math.cos(Math.PI * k / 14) * r];
   for (let i = 0; i < 14; i++) glow.quad(arc(i, 6.4), arc(i + 1, 6.4), arc(i + 1, 6.2), arc(i, 6.2), line);
-  const post = side * far, board = side * (far - 1.2);
-  solid.box(post - 0.15, post + 0.15, 0, 4.1, z + 7.85, z + 8.15, grey);
-  solid.box(Math.min(post, board), Math.max(post, board), 3.7, 3.9, z + 7.9, z + 8.1, grey);
-  solid.facing(side, board, z + 6.6, z + 9.4, 3.2, 5, tone("#eef2ff"));
-  for (const y of [3.45, 4.2]) glow.facing(side, board - side * 0.03, z + 7.45, z + 8.55, y, y + 0.1, red);
-  const rim = (k, w) => [board - side * 0.62 + Math.cos(TAU * k / 10) * w, 3.3, z + 8 + Math.sin(TAU * k / 10) * w];
-  for (let i = 0; i < 10; i++) glow.quad(rim(i, 0.5), rim(i + 1, 0.5), rim(i + 1, 0.38), rim(i, 0.38), tone("#ff7a2e"));
+  model("hoop", side * (far - 1.6), z + 8, -side * 1.95, 1.5);
 }
-function soccerPitch({ solid, glow }, side, z) {
-  const line = tone("#e9fff0", 0.85), x = side * 26.6;
-  field(solid, glow, side, z, tone("#2f7a3f"), line);
-  const box = [Math.min(side * 22.5, x), Math.max(side * 22.5, x)];
-  glow.top(...box, z + 3.4, z + 3.55, 0.05, line); glow.top(...box, z + 12.5, z + 12.65, 0.05, line);
-  glow.top(side * 22.5 - 0.08, side * 22.5 + 0.08, z + 3.4, z + 12.6, 0.05, line);
-  for (const pz of [z + 5, z + 11]) solid.box(x - 0.1, x + 0.1, 0, 2.6, pz - 0.1, pz + 0.1, tone("#ffffff"));
-  glow.facing(side, x - side * 0.1, z + 4.9, z + 11.1, 2.45, 2.65, tone("#ffffff"));
-  for (let i = 1; i < 8; i++) glow.facing(side, x + side * 0.6, z + 5 + i * 0.75, z + 5.05 + i * 0.75, 0, 2.5, tone("#9fb3bd"));
-  for (let i = 1; i < 4; i++) glow.facing(side, x + side * 0.6, z + 5, z + 11, i * 0.62, i * 0.62 + 0.05, tone("#9fb3bd"));
-  solid.ball(side * 20, 0.62, z + 7, 0.6, 8, 6, (i, j) => tone((i + j * 2) % 5 === 0 ? "#15171d" : "#f4f6f8"));
+// Soccer, ice hockey and football take turns.
+function pitch({ solid, glow }, side, z, seed) {
+  const sport = Math.floor(seed / 7) % 3, x = side * 26.6, line = tone(sport === 1 ? "#e0343f" : "#e9fff0", 0.85), away = -side * 2;
+  field(solid, glow, side, z, tone(["#2f7a3f", "#b9dcf2", "#3f7a34"][sport]), line);
+  if (sport < 2) {
+    const box = [Math.min(side * 22.5, x), Math.max(side * 22.5, x)];
+    glow.top(...box, z + 3.4, z + 3.55, 0.05, line); glow.top(...box, z + 12.5, z + 12.65, 0.05, line);
+    glow.top(side * 22.5 - 0.08, side * 22.5 + 0.08, z + 3.4, z + 12.6, 0.05, line);
+  } else for (let i = 1; i < 8; i++) glow.top(Math.min(side * 17, x), Math.max(side * 17, x), z + i * 2, z + i * 2 + 0.12, 0.05, line);
+  if (sport === 0) { model("goal", x - side, z + 8, away, 1.5); model("soccer-ball", side * 20, z + 7, 0.4, 1.9); }
+  if (sport === 1) { model("hockey-net", x - side * 1.5, z + 8, away, 2.1); model("hockey-stick", side * 20, z + 4.5, Math.PI + side * 0.5, 1.25); model("hockey-stick", side * 20.5, z + 11.5, Math.PI + side * 0.9, 1.25); }
+  if (sport === 2) model("football", side * 20.5, z + 8, Math.PI + side * 0.6, 3.2, { bob: seed + 1 });
 }
 function floodlight({ solid, glow }, side, z) {
   const x = side * 16.2;
@@ -115,7 +105,7 @@ function stage({ solid, glow }, side, z, seed) {
   }
   guests.push({ x, z, seed });
 }
-const EXTRAS = [stand, sideCourt, billboard, stage, floodlight, stand, soccerPitch];
+const EXTRAS = [stand, sideCourt, billboard, stage, floodlight, stand, pitch];
 // Arrow boards on the outside of a real bend, pointing the way it goes.
 function arrows({ solid, glow }, z, bend) {
   const way = Math.sign(bend), x = -way * 14.9, c = tone(way > 0 ? "#ffb02e" : "#4fe3ff");
@@ -170,7 +160,7 @@ export function makeTrackside({ segments, marks, from, to, width, half, finishZ 
     const decor = {solid:new Shape(), glow:new Shape(), boards:out.boards};
     skyline(decor, lo, hi, 24);
     for (let k = Math.ceil(lo / 24); k * 24 < hi; k++) {
-      const make = EXTRAS[((k * 3 + Math.floor(k / 7)) % 7 + 7) % 7], long = make === stand || make === sideCourt || make === soccerPitch;
+      const make = EXTRAS[((k * 3 + Math.floor(k / 7)) % 7 + 7) % 7], long = make === stand || make === sideCourt || make === pitch;
       if (k * 24 + 17 < to) make(decor, k % 2 ? 1 : -1, k * 24 + (long ? 0 : 8), Math.abs(k));
       if (k % 2 && make !== stage && k * 24 + 17 < to) stage(decor, -1, k * 24 + 9, Math.abs(k) + 2); // and one across the court from every second piece
     }

@@ -47,3 +47,6 @@
 @media (min-width:561px){.pk-card:not(.is-small),.pk-slot{width:46px;height:65px}.pk-seat{width:100px;font-size:13px}}
 @media (max-height:560px){.pk-felt{min-height:300px}}
 @media (prefers-reduced-motion:reduce){.pk *{transition:none!important}}
+
+.pk-stage{position:absolute;left:0;right:0;bottom:0;top:-104px;width:100%;height:calc(100% + 104px);pointer-events:none}
+.pk-felt.has-stage{margin-top:104px;min-height:300px}.has-stage .pk-top3d{display:none}
