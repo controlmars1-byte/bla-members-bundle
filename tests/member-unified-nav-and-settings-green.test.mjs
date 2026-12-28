@@ -18,11 +18,24 @@ test("unified single desktop top nav, widened layout, translucent deep-green Set
   assert.match(navJs, /All Results/);
   assert.match(navJs, /data-ck-member-settings-tab/);
   assert.match(navJs, /syncSettingsTabs/);
+  assert.match(navJs, /mountMemberBrandSpin3d/);
+  assert.match(navJs, /data-ck-brand-spin3d/);
 
   const uiCss = read("site/gemini/ck-ui-theme.css");
   assert.match(uiCss, /a\[data-ck-results-tab\]/);
   assert.match(uiCss, /settings-hub/);
   assert.match(uiCss, /rgba\(3,9,6,\.30\)/);
+  assert.match(uiCss, /\.ck-brand-spin3d/);
+  assert.match(uiCss, /overflow-x:\s*clip/);
+  assert.match(uiCss, /\.cks-rail\s*\{\s*border-image:\s*none!important/);
+  assert.match(uiCss, /\[data-filter="kingSignal"\]/);
+  assert.match(uiCss, /\[data-filter="queenSignal"\]/);
+  assert.match(uiCss, /\.cks-cat-3d-tab/);
+  assert.doesNotMatch(uiCss, /\.cks-bcard|\.cks-mcard|\.cks-drawer/);
+
+  const server = read("server.mjs");
+  assert.match(server, /stale-while-revalidate=86400/);
+  assert.match(server, /hasVersion/);
 
   const prism = read("site/theme/ck-prism.css");
   assert.match(prism, /section\[data-testid="settings-hub"\]|data-ck-settings-route/);
@@ -34,6 +47,9 @@ test("unified single desktop top nav, widened layout, translucent deep-green Set
   const stamps = read("site/court-kings/scorecard-stamps.css");
   assert.match(stamps, /clamp\(/);
   assert.match(stamps, /white-space:\s*nowrap/);
+  const guestMarker = stamps.indexOf("/* Non-member guest Top Prop Results:");
+  const kpi2x2 = stamps.indexOf("grid-template-columns: repeat(2, minmax(0, 1fr))");
+  assert.ok(guestMarker > 0 && kpi2x2 > 0 && kpi2x2 < guestMarker, "2x2 mobile scorecard grid applies to both members and guests before guest marker");
 });
 
 test("all 5 /guide/* single-screen pages exist with required guidance and zero restricted words", () => {

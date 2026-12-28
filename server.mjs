@@ -9525,10 +9525,14 @@ async function serveStatic(pathname, req, res, head) {
   }
   const ext = path.extname(file).toLowerCase();
   const image = [".webp", ".png", ".jpg", ".jpeg", ".svg", ".woff2", ".woff", ".gif", ".ico"].includes(ext);
-  // Files whose name carries a fingerprint never change. Other pictures and fonts are re-checked every 10 minutes;
-  // code and pages are checked each time, and an unchanged one costs a tiny "not modified" instead of a download.
+  const codeAsset = [".css", ".js", ".mjs"].includes(ext);
+  const hasVersion = String(req?.url || "").includes("?v=");
+  // Files whose name carries a fingerprint never change. Images/videos and versioned CSS/JS cache at the CDN edge;
+  // unversioned CSS/JS cache briefly with stale-while-revalidate; HTML pages re-check each visit.
   const cache = privateSource || noIndexShell ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
-    : image ? "public, max-age=600, stale-while-revalidate=86400" : "no-cache";
+    : image || ext === ".mp4" ? "public, max-age=3600, stale-while-revalidate=86400"
+    : codeAsset ? (hasVersion ? "public, max-age=3600, stale-while-revalidate=86400" : "public, max-age=60, stale-while-revalidate=86400")
+    : "no-cache";
   const ctype = TYPES[ext] || "application/octet-stream";
   const info = await stat(file);
   const etag = await ckFileTag(file, info);

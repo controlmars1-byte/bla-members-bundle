@@ -457,9 +457,93 @@
     document.head.appendChild(script);
   }
 
+  function mountMemberBrandSpin3d(header) {
+    if (!header || header.id !== "ck-public-nav") return;
+    if (!document.documentElement.classList.contains("ck-member-nav")) return;
+    const brand = header.querySelector(".ck-public-brand");
+    if (!brand || brand.querySelector("[data-ck-brand-spin3d]")) return;
+    const wrap = document.createElement("span");
+    wrap.className = "ck-brand-spin3d";
+    wrap.setAttribute("data-ck-brand-spin3d", "1");
+    wrap.setAttribute("aria-hidden", "true");
+    wrap.innerHTML =
+      '<svg class="ck-brand-spin3d-crown" viewBox="0 0 100 58" aria-hidden="true">' +
+      '<defs><linearGradient id="ckNavGold" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#ffe794"/><stop offset="48%" stop-color="#d4a02d"/><stop offset="100%" stop-color="#7c540b"/>' +
+      '</linearGradient></defs>' +
+      '<path d="M12 44 L6 16 L28 31 L50 5 L72 31 L94 16 L88 44 Z" fill="url(#ckNavGold)" stroke="#ffefaa" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<rect x="13" y="42" width="74" height="10" rx="4" fill="url(#ckNavGold)" stroke="#624107" stroke-width="2"/>' +
+      '<circle cx="50" cy="4" r="4" fill="#fff3be"/></svg>' +
+      '<canvas class="ck-brand-spin3d-canvas" width="180" height="180" aria-hidden="true"></canvas>' +
+      '<span class="ck-brand-spin3d-word">COURT<br>KINGZ</span>';
+    brand.appendChild(wrap);
+
+    const canvas = wrap.querySelector("canvas");
+    const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+    if (!ctx) return;
+    const size = 180, cx = 90, cy = 90, r = 68, tilt = 0.24, cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+    const proj = (lat, lon, rot) => {
+      const a = lon + rot, x0 = Math.cos(lat) * Math.sin(a), y0 = Math.sin(lat), z0 = Math.cos(lat) * Math.cos(a);
+      return { x: cx + x0 * r, y: cy - (y0 * cosT - z0 * sinT) * r, z: y0 * sinT + z0 * cosT };
+    };
+    const drawCurve = (pts, front) => {
+      ctx.beginPath();
+      let started = false;
+      for (const p of pts) {
+        if ((front && p.z >= 0) || (!front && p.z < 0)) {
+          if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+        } else started = false;
+      }
+      ctx.stroke();
+    };
+    const draw = (rot) => {
+      ctx.clearRect(0, 0, size, size);
+      const aura = ctx.createRadialGradient(cx, cy, r * 0.72, cx, cy, r * 1.28);
+      aura.addColorStop(0, "rgba(0,255,136,0.34)");
+      aura.addColorStop(1, "rgba(0,255,136,0)");
+      ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(cx, cy, r * 1.28, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+      const body = ctx.createRadialGradient(cx - r * 0.34, cy - r * 0.36, 4, cx, cy, r * 1.05);
+      body.addColorStop(0, "#243b30"); body.addColorStop(0.35, "#0d1b14"); body.addColorStop(1, "#020503");
+      ctx.fillStyle = body; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      const curves = [];
+      for (const b of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
+        const pts = []; for (let i = 0; i <= 36; i++) pts.push(proj(-Math.PI / 2 + (i / 36) * Math.PI, b, rot)); curves.push(pts);
+      }
+      const eq = []; for (let i = 0; i <= 48; i++) eq.push(proj(0, (i / 48) * Math.PI * 2, rot)); curves.push(eq);
+      for (const latOff of [0.46, -0.46]) {
+        const rib = []; for (let i = 0; i <= 48; i++) rib.push(proj(latOff, (i / 48) * Math.PI * 2, rot)); curves.push(rib);
+      }
+      ctx.lineWidth = 2; ctx.strokeStyle = "rgba(0,255,136,0.16)"; curves.forEach((c) => drawCurve(c, false));
+      ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,255,136,0.28)"; curves.forEach((c) => drawCurve(c, true));
+      ctx.lineWidth = 2.2; ctx.strokeStyle = "#2bff99"; curves.forEach((c) => drawCurve(c, true));
+      const shade = ctx.createRadialGradient(cx, cy + 3, 2, cx, cy + 3, r * 0.62);
+      shade.addColorStop(0, "rgba(2,7,5,0.58)"); shade.addColorStop(1, "rgba(2,7,5,0)");
+      ctx.fillStyle = shade; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      ctx.restore();
+      ctx.lineWidth = 2.2; ctx.strokeStyle = "rgba(52,245,161,0.75)";
+      ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, Math.PI * 2); ctx.stroke();
+    };
+    const reduce = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    let angle = 0.42, raf = 0, last = 0;
+    const tick = (now) => {
+      if (reduce || document.hidden || !wrap.isConnected) { raf = 0; return; }
+      if (now - last >= 33) { angle += 0.02; draw(angle); last = now; }
+      raf = window.requestAnimationFrame(tick);
+    };
+    draw(angle);
+    if (!reduce) {
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && !raf && wrap.isConnected) { last = 0; raf = window.requestAnimationFrame(tick); }
+      });
+      raf = window.requestAnimationFrame(tick);
+    }
+  }
+
   function boot() {
     headers().forEach((h) => {
       enhance(h);
+      mountMemberBrandSpin3d(h);
       syncDesktopActive(h);
     });
     syncHubTabs();
