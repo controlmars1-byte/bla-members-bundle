@@ -60,7 +60,7 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(html, /data-testid="approved-app-preview"/);
   assert.match(html, /FOLLOW THE <span>KING’S SIGNALS\.<\/span>/);
   assert.match(html, /We are NOT selling AI picks\./);
-  assert.match(html, /Meet the <span>King<\/span> and the <span class="is-queen">Queen<\/span>/);
+  assert.doesNotMatch(html, /id="king-and-queen"|data-testid="king-queen-section"/);
   assert.match(html, /He Does the Research and <span>Gets the Props Ready for You<\/span>/);
   assert.match(html, /5 Ways to Use <span>COURT KINGZ<\/span>/);
   assert.match(html, /The Exact Tools <span>the Owner Uses<\/span>/);
@@ -72,8 +72,6 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(html, /Play Coins have no cash value/);
   assert.match(html, /COURT KINGZ never places bets or holds betting money/);
   assert.match(html, /Past results do not promise future results\./);
-  assert.match(html, /data-live-record="king"/);
-  assert.match(html, /data-live-record="queen"/);
   assert.match(html, /data-testid="free-ladder-section"/);
   assert.match(html, /data-testid="tv-3d-showcase"/);
   assert.match(html, /\/install\/qr\.svg/);
