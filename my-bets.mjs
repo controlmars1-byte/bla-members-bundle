@@ -63,6 +63,14 @@ export function copySlipRows(follow, { slips = [], hand = [] }, names) {
   return [...(slips || []).filter(after).map((s) => slipRow(s, names)), ...(hand || []).filter(after).map((p) => handRow(p, names))]
     .map((r) => ({ ...r, id: `copy-${follow.target}-${r.id}`, type: 'Copy', kind: r.type, who: follow.targetName || 'Member', stake: null, pnl: null }));
 }
+// The part of a copied member's bets this member chose: their ladder, their Pro Bettor bets, or both (owner, 28 Dec 2026).
+export const COPY_WHAT = ['ladder', 'pro', 'both'];
+export const wants = (what, part) => what === 'both' || what === part;
+// Their open singles and parlays that can still be bet: placed after copying started, and no game has begun.
+export function copyOpenBets(follow, { slips = [], hand = [] }, names, now) {
+  const early = (x) => { const tips = (x.legs && x.legs.length ? x.legs : [x]).map((l) => Date.parse(l.tipUTC || l.tipISO)).filter(Number.isFinite); return tips.length ? Math.min(...tips) > now : now - Date.parse(x.createdAt) < 12 * 3600000; };
+  return copySlipRows(follow, { slips: (slips || []).filter((s) => s.status === 'open' && early(s)), hand: (hand || []).filter((p) => p.result === 'PENDING' && early(p)) }, names);
+}
 // Tiffany AI's published single or parlay outside the ladder.
 export function copyUnitRow(follow, value, names) {
   const since = Date.parse(follow.since || follow.joinedAt || follow.updatedAt || '') || 0, at = value && (value.postedAt || value.date);

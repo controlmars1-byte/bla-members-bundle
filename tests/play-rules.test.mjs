@@ -278,6 +278,17 @@ test("tomorrow's live board: a regular line, and two ALT lines on Pro and on the
     const seen = await palBets();
     assert.deepEqual(seen.copy.map((r) => [r.kind, r.status, r.legs.length, r.stake, r.pnl, !!r.canCancel]), [["Parlay", "PENDING", 2, null, null, false]], "a copied member's parlay lands in Copy Bets without their stake");
     assert.equal(seen.mine.length, 0, "it never mixes into My Bets");
+    assert.equal(seen.copying.what, "both");
+    const pings = async () => (await s.api(pal, "notifications")).json.items.filter((x) => x.copied && /placed a bet\. Check your Copy Bets: Example One .* \+ Example Two/.test(x.title));
+    const grok = async () => (await s.api(pal, "bot/alerts")).json.alerts.filter((x) => x.source === meId);
+    const choose = (what) => s.api(pal, "ladder/follow", "POST", { action: "copy-what", what });
+    assert.equal((await pings()).length, 1, "a copied parlay sends one alert"); assert.equal((await pings())[0].unread, true); assert.doesNotMatch((await pings())[0].title, /@/);
+    assert.deepEqual((await grok()).map((x) => [x.kind, x.legs.length, x.stake]), [["parlay", 2, null]], "the member's AI sees the same bet, never the stake");
+    const state = async () => (await s.api(pal, "ladder/follow?mode=member-copy")).json;
+    assert.deepEqual([(await state()).target, (await state()).what, typeof (await state()).targetName], [meId, "both", "string"]); assert.doesNotMatch((await state()).targetName, /@/);
+    assert.equal((await choose("everything")).status, 400); assert.equal((await choose("ladder")).status, 200);
+    assert.deepEqual([(await palBets()).copy.length, (await pings()).length, (await grok()).length], [0, 0, 0], "Ladder only: no singles or parlays, and no alerts for them");
+    assert.equal((await choose("pro")).status, 200); assert.equal((await palBets()).copy.length, 1); assert.equal((await pings()).length, 1);
     assert.deepEqual((await s.api(me, "account/my-bets")).json.mine.map((r) => r.type), ["Parlay"]);
     const lad = (b) => s.api(me, "ladder/personal", "POST", { mode: "member-game", ...b });
     assert.equal((await lad({ action: "start", startCoins: 100 })).status, 200);
@@ -285,6 +296,10 @@ test("tomorrow's live board: a regular line, and two ALT lines on Pro and on the
     const l = await lad({ action: "picks", ids: ["e1::alt-15.5", "e3::alt-3.5"], shared: true });
     assert.equal(l.status, 200, JSON.stringify(l.json));
     assert.deepEqual([l.json.run.pick.odds, l.json.run.pick.legs.map((x) => x.lineNum)], [2.1, [15.5, 3.5]]);
+    const kinds = async () => (await palBets()).copy.map((r) => r.kind).sort();
+    assert.deepEqual(await kinds(), ["Parlay"], "Pro Bettor only: the ladder pick stays out"); assert.equal((await grok()).some((x) => x.kind === "ladder"), false);
+    await choose("ladder"); assert.deepEqual(await kinds(), ["Ladder"]);
+    await choose("both"); assert.deepEqual(await kinds(), ["Ladder", "Parlay"]);
 
     const keys = ["minutes", "points", "fieldGoalsMade-fieldGoalsAttempted", "threePointFieldGoalsMade-threePointFieldGoalsAttempted", "freeThrowsMade-freeThrowsAttempted", "rebounds", "assists", "turnovers", "steals", "blocks"];
     const at = (id, name, pts, reb, ast, dnp) => ({ didNotPlay: !!dnp, athlete: { id, displayName: name }, stats: dnp ? [] : ["30", String(pts), "5-9", "2-4", "4-4", String(reb), String(ast), "1", "0", "0"] });
@@ -298,6 +313,9 @@ test("tomorrow's live board: a regular line, and two ALT lines on Pro and on the
     await s.api(boss, "blt/admin/settle", "POST", {}); await s.api(boss, "blt/admin/settle", "POST", {});
     const later = await palBets();
     assert.ok(!later.copy.some((r) => r.kind === "Parlay") && later.done.some((r) => r.kind === "Parlay" && r.status === "HIT" && r.pnl === null), "it moves to Results once settled");
+    assert.equal((await s.api(pal, "ladder/follow", "POST", { action: "stop-copy" })).status, 200);
+    assert.deepEqual([(await state()).target, (await kinds()).length, (await pings()).length], [null, 0, 0], "cancelling stops the bets and the alerts");
+    assert.equal((await choose("both")).status, 409, "nothing to change once cancelled");
     assert.equal(await coins(), 916, "one leg hit at 1.40 and one did not play: 40 pays 56, once");
   } finally { await s.stop(); }
 });
