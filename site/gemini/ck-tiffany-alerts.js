@@ -7,16 +7,6 @@
   const CHIME_SEEN_KEY = "ck.alert.chime.seenIds";
   const CHIME_MUTE_KEY = "ck.alert.chime.muted";
   const ENDPOINT = "/api/tiffany-ai/alerts";
-  const GROK_PROMPT = [
-    "Check https://court-kingz.com/api/tiffany-ai/alerts and https://court-kingz.com/api/bot/alerts every hour, only through your existing authorized signed-in session. If authentication is unavailable, report that blocker; do not request or bypass access.",
-    "Read the JSON and compare alertId with the last alertId you saved.",
-    "If alertId is new and activeCount is greater than 0, alert me that Tiffany AI has new bets waiting to be accepted.",
-    "Include the Ladder Challenge bet and the Unit Value Professional bet from the JSON: pick, player, market, line, units, odds, bookmaker, status, and postedAt.",
-    "If alertId is unchanged or activeCount is 0, stay quiet.",
-    "The bot/alerts JSON lists the open bets of the member I copy: who, kind (ladder, single or parlay), player, line, legs, odds and postedAt. Remember each id. For every new id, alert me straight away so I see it before the game starts.",
-    "Never press Place Bet, submit or confirm a bet. I do that myself. Never ask for or store a password. Court Kingz never places bets automatically.",
-  ].join(" ");
-
   const state = { payload: null, followItems: [], open: false, aiMode: false, pendingChime: false };
   let audioCtx = null;
 
@@ -294,11 +284,7 @@
         <button type="button" data-ck-tiffany-alert-close>Dismiss</button>
         <a href="/bot" class="ck-tiffany-alert-copy-btn" style="display:inline-flex;align-items:center;text-decoration:none;">Open Bot</a>
       </div>
-      <details class="ck-tiffany-alert-grok">
-        <summary>Auto-Check with Grok Bot (Every Hour)</summary>
-        <pre data-ck-tiffany-alert-prompt>${esc(GROK_PROMPT)}</pre>
-        <button type="button" class="ck-tiffany-alert-copy-btn" data-ck-tiffany-alert-copy>Copy prompt</button>
-      </details>`;
+      <a class="ck-tiffany-alert-copy-btn" href="/dashboard#/?member=settings">AI setup in Settings</a>`;
   }
 
   function ensurePanel() {
@@ -325,15 +311,6 @@
         markRead();
         closePanel();
         return;
-      }
-      const copy = event.target.closest("[data-ck-tiffany-alert-copy]");
-      if (!copy) return;
-      try {
-        await navigator.clipboard.writeText(GROK_PROMPT);
-        copy.textContent = "Copied";
-        setTimeout(() => { copy.textContent = "Copy prompt"; }, 1600);
-      } catch (e) {
-        copy.textContent = "Copy failed";
       }
     });
     return panel;
@@ -503,5 +480,5 @@
     if (document.body) obs.observe(document.body, { childList: true, subtree: true });
   }
 
-  window.CKTiffanyAlerts = { reload: load, prompt: GROK_PROMPT, playCoinChime };
+  window.CKTiffanyAlerts = { reload: load, playCoinChime };
 })();
