@@ -1,8 +1,10 @@
 // Texas Hold'em in the games lobby, for members waiting for their race (owner, 29 Dec 2026).
-// Free play chips with no value: they are not money, Play Coins or tokens, cannot be bought or cashed out, and are not kept after leaving.
+// Played with the game's own tokens: 100 to sit down, and what is in front of a member goes back to their tokens when they stand up.
+// Tokens have no value. They cannot be bought or cashed out, and nothing here reads or writes Play Coins or money.
 // The site shuffles, deals and decides everything. A browser is only ever sent its own cards until a showdown.
 import { randomInt } from 'node:crypto';
-export const SEATS = 8, TABLES = 10, STACK = 1000, SMALL = 5, BIG = 10, TURN_MS = 20000, NEXT_MS = 6000, RACE_HOLD_MS = 120000;
+import { WebSocketServer } from 'ws';
+export const SEATS = 8, TABLES = 10, STACK = 100, SMALL = 1, BIG = 2, TURN_MS = 20000, NEXT_MS = 6000, RACE_HOLD_MS = 120000;
 
 const RANKS = '23456789TJQKA', SUITS = 'shdc';
 export const freshDeck = () => { const d = []; for (const s of SUITS) for (const r of RANKS) d.push(r + s); return d; };
@@ -42,8 +44,8 @@ export function makePots(players) {
 }
 
 export class PokerTable {
-  constructor(id, { now = Date.now, deck = () => shuffle(freshDeck()), raceIn = () => Infinity } = {}) {
-    Object.assign(this, { id, now, deck, raceIn, seats: Array(SEATS).fill(null), board: [], stage: 'waiting', button: -1, turn: -1, bet: 0, raise: BIG, endsAt: 0, nextAt: 0, result: null, hand: 0 });
+  constructor(id, { now = Date.now, deck = () => shuffle(freshDeck()), raceIn = () => Infinity, onStand = () => {}, onHand = () => {} } = {}) {
+    Object.assign(this, { id, now, deck, raceIn, onStand, onHand, seats: Array(SEATS).fill(null), board: [], stage: 'waiting', button: -1, turn: -1, bet: 0, raise: BIG, endsAt: 0, nextAt: 0, result: null, hand: 0 });
   }
   get players() { return this.seats.filter(Boolean); }
   seatOf(uid) { return this.seats.findIndex((s) => s?.uid === uid); }
@@ -60,7 +62,7 @@ export class PokerTable {
     const s = this.seats[i], live = this.playing && s.in;
     if (live && !s.folded) { s.folded = true; s.acted = true; }
     if (live) this.gone = [...(this.gone || []), { id: 'gone' + i + ':' + this.hand, put: s.put, live: false }]; // their chips stay in the pot
-    this.seats[i] = null;
+    this.seats[i] = null; this.onStand(s.uid, s.chips);
     if (live) { if (this.turn === i || this.#left().length < 2) this.#advance(i); }
     else if (this.players.length < 2) { this.nextAt = 0; if (this.stage === 'done') this.#clear(); }
   }
@@ -71,9 +73,10 @@ export class PokerTable {
   // Nobody whose race is less than two minutes away is dealt a new hand.
   ready(s) { return this.raceIn(s.uid) > RACE_HOLD_MS; }
   start() {
+    for (const s of this.players) if (s.chips < BIG) this.stand(s.uid); // out of tokens: they can sit down again
     const who = this.players.filter((s) => this.ready(s)); if (who.length < 2) { this.nextAt = 0; this.#clear(); return false; }
     this.gone = []; this.hand++; this.result = null; this.board = []; this.cards = this.deck();
-    for (const s of this.players) { if (s.chips < BIG) s.chips = STACK; Object.assign(s, { cards: [], bet: 0, put: 0, folded: false, acted: false, won: 0, in: who.includes(s), last: '' }); }
+    for (const s of this.players) { Object.assign(s, { cards: [], bet: 0, put: 0, folded: false, acted: false, won: 0, in: who.includes(s), last: '' }); }
     const dealt = (s) => s.in;
     this.button = this.#after(this.button, dealt);
     const small = who.length === 2 ? this.button : this.#after(this.button, dealt), big = this.#after(small, dealt); // heads-up: the button posts the small blind
@@ -110,7 +113,7 @@ export class PokerTable {
     }
     for (const s of left) { s.won = winners.get(s.uid) || 0; s.chips += s.won; }
     this.result = { shown, winners: left.filter((s) => s.won).map((s) => ({ name: s.name, won: s.won, hand: shown ? HANDS[best.get(s.uid)[0]] : '' })) };
-    this.stage = 'done'; this.turn = -1; this.bet = 0; for (const s of this.players) s.bet = 0; this.nextAt = this.now() + NEXT_MS;
+    this.stage = 'done'; this.turn = -1; this.bet = 0; for (const s of this.players) s.bet = 0; this.nextAt = this.now() + NEXT_MS; this.onHand(this.players);
   }
   // act(uid, 'fold' | 'check' | 'call' | 'raise', amount): `amount` is the total bet for this round. Returns an error text or ''.
   act(uid, move, amount) {
@@ -178,4 +181,72 @@ export class PokerLobby {
   }
   leave(uid) { const t = this.tableOf(uid); if (!t) return; t.stand(uid); if (!t.players.length) this.tables.delete(t.id); }
   tick() { const changed = []; for (const t of [...this.tables.values()]) { if (t.tick()) changed.push(t); if (!t.players.length) this.tables.delete(t.id); } return changed; }
+}
+
+// A member's tokens while they are seated. `poker` marks what is on the table, so a site restart in the middle of a hand can give it back.
+export function buyIn(saved, seat) {
+  const s = refund(saved), have = Math.max(0, Math.floor(Number(s?.tokens) || 0));
+  return have < STACK ? { error: `You need ${STACK} tokens to sit down. You have ${have}.`, state: s } : { state: { ...s, tokens: have - STACK, poker: { seat, chips: STACK } } };
+}
+export const keepStack = (saved, seat, chips) => (saved?.poker?.seat === seat ? { ...saved, poker: { seat, chips } } : null);
+export function cashIn(saved, seat, chips) { if (saved?.poker?.seat !== seat) return null; const { poker, ...rest } = saved; return { ...rest, tokens: Math.max(0, Number(rest.tokens) || 0) + chips }; }
+export function refund(saved) { return saved?.poker ? cashIn(saved, saved.poker.seat, Math.max(0, Math.floor(Number(saved.poker.chips) || 0))) : saved; }
+
+export const POKER_SOCKET = '/api/lobby-poker/socket';
+const AWAY_MS = 30000;
+export function createPoker({ verifyMember, name, load, save, locked, origin, tokenKey, raceClock, now = Date.now, deck }) {
+  const all = new Set(), held = new Map(), away = new Map(); let server = null, timers = [], count = 0;
+  const change = (uid, fn) => locked(tokenKey(uid), async () => { const next = fn(await load(tokenKey(uid))); if (next) await save(tokenKey(uid), next); return next; });
+  const put = (uid, fn) => change(uid, fn).catch((e) => console.error('Poker tokens not saved', e?.message)); // the marker stays, so the next visit gives them back
+  const lobby = new PokerLobby({ now, ...(deck ? { deck } : {}), raceIn: raceClock ? raceInFrom(raceClock) : () => Infinity,
+    onStand(uid, chips) { const seat = held.get(uid); held.delete(uid); away.delete(uid); if (seat) put(uid, (s) => cashIn(s, seat, chips)).then(() => purse(uid)); },
+    onHand(players) { for (const p of players) { const seat = held.get(p.uid), chips = p.chips; if (seat) put(p.uid, (s) => keepStack(s, seat, chips)); } } });
+  const tell = (p, m) => { if (p.ws.readyState === 1 && p.ws.bufferedAmount < 262144) p.ws.send(JSON.stringify(m)); };
+  const mine = (uid) => [...all].filter((p) => p.uid === uid);
+  async function purse(uid) { const s = await load(tokenKey(uid)).catch(() => null); for (const p of mine(uid)) tell(p, { t: 'tokens', tokens: Math.max(0, Number(s?.tokens) || 0) }); }
+  function show(p) { const table = lobby.tableOf(p.uid); tell(p, table ? { t: 'table', ...table.view(p.uid) } : { t: 'lobby', tables: lobby.list(), buyIn: STACK, canOpen: lobby.tables.size < TABLES }); }
+  function refresh(tables = []) { const uids = new Set(tables.flatMap((t) => t.players.map((s) => s.uid))); for (const p of all) if (uids.has(p.uid) || !lobby.tableOf(p.uid)) show(p); }
+  async function sit(p, wanted) {
+    if (wanted !== undefined && wanted !== 'new' && !Number.isInteger(wanted)) return;
+    const was = lobby.tableOf(p.uid); if (was && (!wanted || was.id === wanted)) return show(p);
+    const raceIn = lobby.options.raceIn, target = Number.isInteger(wanted) ? lobby.tables.get(wanted) : null;
+    if (raceIn(p.uid) <= RACE_HOLD_MS) return tell(p, { t: 'no', error: 'Your race is about to start.' });
+    if (Number.isInteger(wanted) && (!target || target.players.length >= SEATS)) return tell(p, { t: 'no', error: 'That table is full.' });
+    if (was) lobby.leave(p.uid);
+    const seat = `${now()}-${++count}`, got = await locked(tokenKey(p.uid), async () => { const b = buyIn(await load(tokenKey(p.uid)), seat); if (b.state) await save(tokenKey(p.uid), b.state); return b; });
+    if (got.error) { tell(p, { t: 'no', error: got.error }); refresh(was ? [was] : []); return purse(p.uid); }
+    const who = await name(p.uid), res = p.ws.readyState === 1 && !lobby.tableOf(p.uid) ? lobby.join(p.uid, who, wanted) : { error: 'Please try again.' };
+    if (res.error) { await put(p.uid, (s) => cashIn(s, seat, STACK)); tell(p, { t: 'no', error: res.error }); } else held.set(p.uid, seat);
+    refresh([was, res.table].filter(Boolean)); await purse(p.uid);
+  }
+  const queue = (p, fn) => { p.work = (p.work || Promise.resolve()).then(fn).catch(() => tell(p, { t: 'no', error: 'Please try again.' })); };
+  function hear(p, raw) {
+    const t = now(); if (t - (p.window || 0) > 1000) { p.window = t; p.heard = 0; } if (++p.heard > 20) return p.ws.close(1008, 'Too fast');
+    let m; try { m = JSON.parse(String(raw)); } catch { return; } if (!m || typeof m !== 'object') return;
+    if (m.t === 'sit') return queue(p, () => sit(p, m.table));
+    if (m.t === 'leave') return queue(p, () => { const table = lobby.tableOf(p.uid); lobby.leave(p.uid); refresh(table ? [table] : []); show(p); });
+    if (m.t === 'act') { const table = lobby.tableOf(p.uid); if (!table || m.hand !== table.hand) return; const error = table.act(p.uid, m.move, m.amount); if (error) tell(p, { t: 'no', error }); refresh([table]); }
+  }
+  async function upgrade(req, raw, head) {
+    try {
+      const site = origin(); if (!site || req.headers.origin !== site) throw { status: 403 };
+      const uid = await verifyMember(req); if (!uid) throw { status: 401 };
+      if (all.size >= 1000 || mine(uid).length >= 3) throw { status: 429 }; if (raw.destroyed) return;
+      server.handleUpgrade(req, raw, head, (ws) => {
+        const p = { ws, uid, alive: true, member: () => verifyMember(req) }; all.add(p); away.delete(uid);
+        ws.on('error', () => ws.terminate()); ws.on('pong', () => { p.alive = true; }); ws.on('message', (d) => hear(p, d));
+        ws.on('close', () => { all.delete(p); if (!mine(uid).length && lobby.tableOf(uid)) away.set(uid, now() + AWAY_MS); }); // a dropped connection keeps the seat for half a minute
+        queue(p, async () => { if (!held.has(uid)) await change(uid, (s) => (s?.poker && !held.has(uid) ? refund(s) : null)); show(p); await purse(uid); });
+      });
+    } catch (e) { if (!raw.destroyed) raw.end(`HTTP/1.1 ${e?.status || 403} Rejected\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); }
+  }
+  function tick() { const t = now(); for (const [uid, at] of away) if (t >= at) lobby.leave(uid); const changed = lobby.tick(); if (changed.length) refresh(changed); }
+  function install(http) {
+    if (server) return; server = new WebSocketServer({ noServer: true, maxPayload: 512, perMessageDeflate: false });
+    const on = (req, raw, head) => { if (req.url === POKER_SOCKET) upgrade(req, raw, head); }; http.on('upgrade', on);
+    const stop = raceClock?.onStart?.(({ uid }) => { const table = lobby.tableOf(uid); if (table) { lobby.leave(uid); refresh([table]); for (const p of mine(uid)) tell(p, { t: 'race' }); } });
+    timers = [setInterval(tick, 1000), setInterval(() => { for (const p of [...all]) { if (!p.alive) { p.ws.terminate(); continue; } p.alive = false; p.ws.ping(); queue(p, async () => { if (await p.member() !== p.uid) p.ws.close(4001, 'Sign in again'); }); } }, 20000)]; timers.forEach((x) => x.unref?.());
+    http.once('close', () => { timers.forEach(clearInterval); stop?.(); http.off('upgrade', on); for (const p of all) p.ws.terminate(); server.close(); });
+  }
+  return { install, lobby, matches: (url) => url === POKER_SOCKET };
 }
