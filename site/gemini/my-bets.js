@@ -18,6 +18,9 @@
     return `${art ? `<img class="ckmb-art" src="${art}" alt="" loading="lazy" decoding="async">` : ""}<p class="ckmb-empty">${esc(empty)}</p>`;
   }
   const headHtml = (title, n) => `<h3 class="mb-subhead ckmb-head">${title}${n ? `<i>${n} pending</i>` : ""}</h3>`;
+  // The member being copied, and which of their bets come through.
+  const COPY_WHAT = [["pro", "Pro Bettor"], ["both", "Both"], ["ladder", "Ladder"]];
+  const copyingHtml = (c) => c ? `<p class="ckmb-what">Copying <b>${esc(c.name)}</b> \u00b7 ${(COPY_WHAT.find(([k]) => k === c.what) || COPY_WHAT[1])[1]} <a href="/profile#profile-copying">Change or cancel</a></p>` : "";
   const amt = (n) => { const v = Math.abs(Number(n) || 0); return Number(v).toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }); };
   const usd = (n) => (Number(n) < 0 ? "\u2212" : "") + "$" + amt(n);
   const signedUsd = (n) => (Number(n) > 0 ? "+" : Number(n) < 0 ? "\u2212" : "") + "$" + amt(n);
@@ -137,7 +140,7 @@
   }
   // New bets from someone this member copies, each shown once on this device.
   const freshCopies = (items, seen) => (items || []).filter((i) => i && i.copied && i.unread && !seen.includes(i.id));
-  const api = { rowHtml, boxHtml, lineHtml, trackHtml, chartsHtml, freshCopies };
+  const api = { rowHtml, boxHtml, lineHtml, trackHtml, chartsHtml, freshCopies, copyingHtml };
   if (!root.document) { root.CKMyBets = api; return; }
 
   let bets = null, coins = null, busy = false, last = 0;
@@ -157,7 +160,7 @@
     host.classList.toggle("ckmb-multis", !!host.querySelector(".mm-list"));
     const mine = byHand ? bets.mine.filter((r) => !r.manual) : bets.mine;
     put(host, "ckmb-mine", mine.length || !byHand ? headHtml("My Bets", mine.length) + boxHtml(mine, "No pending bets. Your singles, 2-leg parlays and Ladder Challenge picks show here.", "/art/hiw-illustrated-dribble.webp") : "");
-    put(host, "ckmb-copy", `${headHtml("Copy Bets", bets.copy.length)}${boxHtml(bets.copy, "No pending copy bets. Copy a member and their singles, 2-leg parlays and Ladder Challenge picks show here.", "/art/hiw-neon-hoop-ball.webp")}`);
+    put(host, "ckmb-copy", `${headHtml("Copy Bets", bets.copy.length)}${copyingHtml(bets.copying)}${boxHtml(bets.copy, "No pending copy bets. Copy a member and their singles, 2-leg parlays and Ladder Challenge picks show here.", "/art/hiw-neon-hoop-ball.webp")}`);
     put(host, "ckmb-done", `<h3 class="mb-subhead">Results</h3>${boxHtml(bets.done, "Hits and misses show here after the game.", "")}<p class="ckmb-empty">Play Coins only. This site never places bets.</p>`);
     const drawer = host.parentElement, charts = drawer && coins && coins.linked ? chartsHtml(coins, bets) : "";
     if (!drawer) return;
