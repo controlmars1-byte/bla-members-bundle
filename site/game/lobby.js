@@ -96,7 +96,7 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
     for (const b of document.querySelectorAll('.character,#btn-start,#ghost-practice')) b.disabled=locked;
     if (inRace) queue.textContent='Level '+level+' · '+theme+' · '+n+' racers'+(phase==='lounge'?' · '+clock:'');
     else if (locked) queue.textContent=phase==='countdown' && secs!=null?'Race starts in '+clock+' · '+waiting+(waiting===1?' racer':' racers')+' in':
-      'You are number '+place+' in line · '+clock;
+      state.joinsNext?'You are in the next round. It starts when this one ends.':'You are number '+place+' in line · '+clock;
     else queue.textContent=n?n+' racing now · '+waiting+' waiting':waiting?waiting+' waiting · join them':'Start now. Other members can join you.';
     const due=locked && (phase==='lounge'||phase==='countdown') && secs!=null && secs<=3 && msToRace!=null;
     if (due && !active) {
@@ -131,7 +131,10 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
           (m.podium.length?' · Podium '+m.podium.map(s=>'#'+s).join(' / '):'');
         break;
       case 'chat':showChat(m); break;
-      case 'notice':info.textContent=m.error; break;
+      case 'notice':
+        info.textContent=m.error;
+        if (m.join) { results.hidden=false; results.textContent=m.error; enter.disabled=false; }
+        break;
       case 'warning':if(!$('#spam-warning').open) $('#spam-warning').showModal(); break;
       case 'blocked':closed=true; break;
       case 'pong':if (m.c===sentAt) queue.dataset.rtt=Math.round(performance.now()-sentAt);break;

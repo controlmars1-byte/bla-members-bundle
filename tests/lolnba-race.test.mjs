@@ -17,7 +17,7 @@ test('clock is read-only and a member only occupies one seat', () => {
   assert.deepEqual(Object.keys(raceClock), ['forMember','onStart']);
   const {game, step, enter, see} = fixture(1);
   assert.equal(see(0).state, 'queued');
-  assert.equal(see(0).msToRace, null);
+  assert.equal(see(0).msToRace, COUNTDOWN_MS); // one member is enough
   assert.equal(see(3).state, 'idle');
   assert.ok(Object.isFrozen(see(0)));
   assert.ok(!game.join(null, 'bloop') && !game.join('uid','invalid'));
@@ -27,6 +27,8 @@ test('clock is read-only and a member only occupies one seat', () => {
   step(1000);
   assert.equal(see(0).msToRace, COUNTDOWN_MS - 1000);
   game.leave('user0');
+  assert.equal(see(1).msToRace, COUNTDOWN_MS - 1000); // the other one still races
+  game.leave('user1');
   assert.equal(see(1).msToRace, null);
   step(HEAT_MS);
   assert.equal(game.heat, null);

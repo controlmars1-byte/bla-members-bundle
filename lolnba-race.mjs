@@ -3,13 +3,18 @@ import { CHARACTERS } from './site/game/shared/characters.js';
 import { HEAT_MS, makeHeat } from './lolnba-heat.mjs';
 
 export const CAPACITY = 100, LOUNGE_MS = 60000, COUNTDOWN_MS = 15000;
+// Someone racing alone does not need the full minute between rounds.
+export const SOLO_LOUNGE_MS = 20000;
 export const CUTS = Object.freeze([50, 30, 20, 3]);
 const themes = ['Streetball City', 'Midnight Marina', 'Solar Circuit', 'Polar Crown'];
 const avatars = new Set(CHARACTERS.map(c => c.id));
 
 export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
   const waiting = new Map(), listeners = new Set();
-  let members = new Map(), round = null, level = 0, deadline = null, raceId = null;
+  let members = new Map(), round = null, level = 0, deadline = null, raceId = null, seats = 0;
+  // One shared race. Until somebody has been knocked out, newcomers come in at the next round instead of waiting for the end.
+  let open = true;
+  const canJoinNext = () => open && level > 0 && (level < CUTS.length || !round);
   const result = [];
   const stateOf = uid => members.has(uid) ? 'racing' : waiting.has(uid) ? 'queued' : 'idle';
   const estimatedNext = () => {
@@ -21,7 +26,7 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
     forMember(uid) {
       const state = stateOf(uid), at = now();
       const startsAt = state === 'racing' ? round?.startedAt ?? deadline
-        : state === 'queued' && !level && [...waiting.keys()].indexOf(uid) < CAPACITY ? estimatedNext() : null;
+        : state === 'queued' && !level && [...waiting.keys()].indexOf(uid) < CAPACITY ? estimatedNext() : null; // joining a race under way: known once they are in
       return Object.freeze({ state, raceId: state === 'racing' ? raceId : null, now: at,
         startsAt, msToRace: startsAt == null ? null : Math.max(0, startsAt - at) });
     },
@@ -34,8 +39,15 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
 
   function schedule(at) {
     if (level) return;
-    if (waiting.size < 2) deadline = null;
+    if (!waiting.size) deadline = null; // one member is enough to start
     else deadline ??= at + COUNTDOWN_MS;
+  }
+  function admit() {
+    for (const [uid, avatar] of waiting) {
+      if (members.size === CAPACITY) break;
+      members.set(uid, { uid, avatar, seat: ++seats });
+      waiting.delete(uid);
+    }
   }
   function leave(uid) {
     waiting.delete(uid);
@@ -46,11 +58,8 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
   }
   function begin(at) {
     if (!level) {
-      for (const [uid, avatar] of waiting) {
-        if (members.size === CAPACITY) break;
-        members.set(uid, { uid, avatar, seat: members.size + 1 });
-        waiting.delete(uid);
-      }
+      seats = 0; open = true;
+      admit();
       level = 1;
     }
     raceId = randomUUID();
@@ -80,9 +89,11 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
       if (!advanced) members.delete(p.uid);
     }
     round = null;
+    if (ranked.length > CUTS[level-1]) open = false;
     if (members.size) {
       level++;
-      deadline = at + LOUNGE_MS;
+      if (open) admit();
+      deadline = at + (members.size === 1 ? SOLO_LOUNGE_MS : LOUNGE_MS);
     } else {
       level = 0;
       deadline = raceId = null;
@@ -111,6 +122,12 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
       if (members.has(uid) || waiting.has(uid)) return true;
       if (waiting.size >= 500) return false;
       waiting.set(uid, avatar);
+      if (canJoinNext() && !round) { // between rounds: straight in, with the full minute for everyone to get ready
+        const alone = members.size === 1;
+        admit();
+        if (alone && members.size > 1) deadline = Math.max(deadline, now() + COUNTDOWN_MS);
+        return true;
+      }
       schedule(now());
       return true;
     },
@@ -124,7 +141,7 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
       return { ...info, t: 'lobby', level, theme: themes[Math.max(0, level-1)],
         active: members.size, waiting: waiting.size, queue: [...waiting.keys()].indexOf(uid) + 1,
         phase: round ? 'race' : level ? 'lounge' : deadline ? 'countdown' : 'waiting',
-        next: estimatedNext(), deadline, seat: members.get(uid)?.seat ?? null };
+        next: estimatedNext(), joinsNext: canJoinNext() && waiting.has(uid) && members.size < CAPACITY, deadline, seat: members.get(uid)?.seat ?? null };
     },
   };
 }

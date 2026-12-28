@@ -9504,7 +9504,11 @@ async function serveStatic(pathname, req, res, head) {
   const memberRace = /^game(?:\/|$)/i.test(p.replace(/^\/+/, ""));
   if (memberRace) {
     const uid = await raceMember(req);
-    if (!uid) return redirectPublic(res, "/sign-in");
+    if (!uid) {
+      // Signed in on a free trial: say it is for paid members, rather than sending them round the sign-in page.
+      const access = await pageMemberAccess(req);
+      return access.ok && ckTrialActive(access.account) ? serveStatic("/members-only.html", req, res, head) : redirectPublic(res, "/sign-in");
+    }
     if (await gameOnline.blocked(uid)) {
       res.writeHead(403, { ...SEC, "cache-control": "private, no-store" });
       res.end();
@@ -9614,11 +9618,20 @@ function ckPacked(file, etag, enc) {
 }
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
 import { assignStarter, cleanPlayerDp, nextAvatar, topListPlayers } from "./site/member-starter-dp.mjs";
+// LOL NBA is for paid members only (owner, 29 Dec 2026). A free trial keeps the rest of the site, but not the game.
+async function ckPaidForGame(account) {
+  if (!ckMembershipGateOn() || ckApprovedAccount(account)) return true;
+  if (ckTrialUnverified(account)) return false; // nobody has shown that this email is theirs, so a paid member's email opens nothing
+  if (!await ckHasPaidMembership(account, { skipTrial: true })) return false;
+  const paid = ckPaidMemberMap()[ckNormEmail(account && account.email)], trial = ckMembershipPlans().find((plan) => plan.id === "trial-24h");
+  return !(paid && paid.planId && trial && paid.planId === trial.planId);
+}
 async function raceMember(req) {
   const access = await pageMemberAccess(req);
   if (!access.ok || !access.user.roles.includes("member")) return null;
   const uid = access.user.id;
   if ([TEST_MEMBER_SUB, TEST_MEMBER_SUB_2, TEST_MEMBER_SUB_3].some(id => uid === CK_ACCOUNT_PREFIX + id)) return null;
+  if (!await ckPaidForGame(access.account)) return null;
   return uid;
 }
 const gameOnline = createLolnbaRoute({
@@ -9633,6 +9646,7 @@ const gameOnline = createLolnbaRoute({
   load: key => kv().get(key), save: (key,value) => kv().set(key,value), locked: blaLocked,
   // The normal KV writer is deferred. Confirm a whole heat once, before
   // emitting token receipts. Replays use the same per-member award ID.
+  canSave: () => blaDiskOn && !(blaDbOn && blaDbError),
   async confirmAwards() {
     if (blaDbOn) {
       await blaDbFlush();

@@ -9,7 +9,7 @@ export function blockLolnbaInternals(path) {
 }
 
 export function createLolnbaRoute({ origin, verifyMember, identify, load, save, locked, award,
-  confirmAwards = async () => {}, race = siteRace, now = Date.now, checkEvery = 15000 }) {
+  confirmAwards = async () => {}, canSave = () => true, race = siteRace, now = Date.now, checkEvery = 15000 }) {
   const peers = new Map(), grace = new Map(), pending = new Map();
   const chat = createGameChat({load,save,locked,now});
   const tell = (p, obj) => {
@@ -56,7 +56,8 @@ export function createLolnbaRoute({ origin, verifyMember, identify, load, save, 
   async function command(p,m) {
     if (!await check(p)) return;
     if (m.t === 'join') {
-      if (!race.join(p.uid,m.avatar)) return tell(p,{t:'notice',error:'Unable to queue'});
+      if (!canSave()) return tell(p,{t:'notice',join:true,error:'New races are paused while we fix saving. Please try again in a few minutes.'});
+      if (!race.join(p.uid,m.avatar)) return tell(p,{t:'notice',join:true,error:'That did not work. Please try again.'});
       p.hoops = false;
     } else if (m.t === 'leave') race.leave(p.uid);
     else if (m.t === 'hoops') p.hoops = m.open === true;
