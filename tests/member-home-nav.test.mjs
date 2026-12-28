@@ -406,7 +406,7 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
     await cdp.send("Input.dispatchMouseEvent",{type:"mousePressed",x:toggle.x,y:toggle.y,button:"left",clickCount:1},sessionId);
     await cdp.send("Input.dispatchMouseEvent",{type:"mouseReleased",x:toggle.x,y:toggle.y,button:"left",clickCount:1},sessionId);
     await waitFor('!!document.querySelector("[data-ck-nav-drawer].is-open")');
-    await waitFor('(()=>{const i=document.querySelector(".ck-nav-drawer.is-open .ck-nav-rail-brand img");return !!i&&i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-red-2k.webp")})()');
+    await waitFor('!!document.querySelector(".ck-nav-drawer.is-open .ck-nav-rail-brand .ck-brand-spin3d.is-drawer canvas")'); // the spinning crest since #722
     const menu=await evalJS('(()=>{const d=document.querySelector("[data-ck-nav-drawer].is-open");return {inert:d.inert,w:d.getBoundingClientRect().width,visibility:getComputedStyle(d).visibility,pointer:getComputedStyle(d).pointerEvents,focused:d.contains(document.activeElement),links:[...d.querySelectorAll("a")].map(a=>a.getAttribute("href"))}})()');
     assert.equal(menu.inert,false);assert.equal(menu.focused,true);assert.equal(menu.visibility,"visible");assert.notEqual(menu.pointer,"none");
     assert.ok(menu.w<=Math.min(width-16,320)+1);assert.ok(menu.links.includes("/dashboard#/?member=court-kings&view=scorecard"));
