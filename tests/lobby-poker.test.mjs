@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rankHand, compareHands, makePots, freshDeck, shuffle, PokerTable, PokerLobby, STACK, SEATS, TABLES, HANDS } from '../lobby-poker.mjs';
+import { rankHand, compareHands, makePots, freshDeck, shuffle, PokerTable, PokerLobby, STACK, SEATS, TABLES, HANDS, raceInFrom, RACE_HOLD_MS } from '../lobby-poker.mjs';
 const r = s => rankHand(s.split(' ')), beats = (a, b) => assert.ok(compareHands(r(a), r(b)) > 0, a + ' > ' + b);
 
 test('hands rank in the right order, with kickers, the low straight and best five of seven', () => {
@@ -56,4 +56,13 @@ test('tables hold eight, a new one opens when full, ten at most, and members can
   assert.equal(l.tables.size, TABLES); assert.ok(l.list().every(t => t.players === SEATS)); assert.match(l.join('late', 'x').error, /full/); assert.match(l.join('u0', 'x', 2).error, /full/);
   l.leave('u8'); assert.equal(l.join('u0', 'x', 2).table.id, 2); assert.equal(l.tables.get(1).players.length, 7); assert.equal(l.tableOf('u0').seats.find(s => s?.uid === 'u0').chips, STACK);
   for (let i = 0; i < SEATS * TABLES; i++) l.leave('u' + i); assert.equal(l.tables.size, 0);
+});
+test('the race clock: idle plays on, unknown pauses new hands without unseating, racing leaves at once', () => {
+  const on = { a: { state: 'idle', msToRace: null }, b: { state: 'idle', msToRace: null } }; let clock = 0;
+  const raceIn = raceInFrom({ forMember: u => on[u] }), t = new PokerTable(1, { now: () => clock, raceIn });
+  t.sit('a', 'a'); t.sit('b', 'b'); assert.ok(t.start()); t.act(t.seats[t.turn].uid, 'fold');
+  on.b = { state: 'queued', msToRace: null }; assert.equal(raceIn('b'), RACE_HOLD_MS); clock = t.nextAt; t.tick(); assert.equal(t.playing, false); assert.equal(t.seatOf('b'), 1);
+  on.b = { state: 'queued', msToRace: 120000 }; assert.equal(t.start(), false); on.b.msToRace = 120001; assert.ok(t.start());
+  on.b = { state: 'racing', msToRace: null }; t.tick(); assert.equal(t.seatOf('b'), -1); assert.equal(t.playing, false);
+  assert.equal(raceInFrom({ forMember() { throw new Error('down'); } })('a'), RACE_HOLD_MS);
 });

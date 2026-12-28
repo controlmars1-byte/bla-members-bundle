@@ -148,6 +148,17 @@ export class PokerTable {
   }
 }
 
+// Turns Worker Two's raceClock (lolnba-race.mjs) into the milliseconds the tables use.
+// Not queued: free to play. Racing: leave the table now. Queued but the time is unknown: finish this hand, deal no new one, stay seated.
+export function raceInFrom(raceClock) {
+  return (uid) => {
+    let r; try { r = raceClock.forMember(uid); } catch { return RACE_HOLD_MS; }
+    if (r?.state === 'racing') return 0;
+    if (Number.isFinite(r?.msToRace)) return r.msToRace;
+    return r?.state === 'idle' ? Infinity : RACE_HOLD_MS;
+  };
+}
+
 // Up to ten tables of eight. A new one opens when the others are full; an empty one closes. Members can swap when they like.
 export class PokerLobby {
   constructor(options = {}) { this.options = options; this.tables = new Map(); }
