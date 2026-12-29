@@ -237,6 +237,10 @@ async function apiJson(path, method = 'GET', payload = undefined) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(payload);
   }
+  // A second tab may have signed in since the public shell loaded.
+  const publicResults = document.documentElement.dataset.ckOwner === 'guest' &&
+    path.split('?')[0] === 'court-kings/scorecard';
+  if (publicResults) Object.assign(opts, { credentials: 'omit', cache: 'no-store' });
   const res = await fetch(`/api/${path}`, opts);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -244,6 +248,7 @@ async function apiJson(path, method = 'GET', payload = undefined) {
     err.status = res.status;
     throw err;
   }
+  if (publicResults && data?.guest !== true) throw new Error('Public results unavailable');
   return data;
 }
 
@@ -988,6 +993,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   container.replaceChildren(root);
 
   let scorecardRequest = 0;
+  const publicBoard = guestPreview();
+  let lastResultRequestAt = 0;
   let lastScorecardHtml = '';
   let lastScorecardPayload = '';
   function scorecardPayloadKey(data) {
@@ -1024,6 +1031,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     // Join overlapping requests. Publish the matching history and totals in one paint.
     const totals = weekInFlight ??= loadWeekResults().finally(() => { weekInFlight = null; });
     const request = ++scorecardRequest;
+    lastResultRequestAt = Date.now();
     const dateMismatch = Boolean(
       dateParam && state.scorecardData?.slateDate && dateParam !== state.scorecardData.slateDate
     );
@@ -1043,6 +1051,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       const qs = dateParam ? `?date=${encodeURIComponent(dateParam)}` : '';
       const [res, week] = await Promise.all([apiJson(`court-kings/scorecard${qs}`), totals]);
       if (disposed || request !== scorecardRequest) return;
+      if (guestPreview() !== publicBoard) return;
       if (week) { state.scorecardWeek = week; weekResultsAt = Date.now(); }
       const payload = scorecardPayloadKey(res);
       const unchanged = Boolean(state.scorecardData) && payload === lastScorecardPayload;
@@ -5101,6 +5110,15 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardDate);
     else loadAllData();
   }
+  // Score changes need not bump the dashboard version. Only read the guest
+  // projection while Results is visible, never the private weekly endpoint.
+  function refreshPublicResults() {
+    if (disposed || !guestPreview() || document.hidden || state.subPage !== 'scorecard' ||
+        Date.now() - lastResultRequestAt < 55000) return;
+    void loadScorecardData(state.scorecardDate);
+  }
+  const resultTimer = publicBoard ? window.setInterval(refreshPublicResults, 60000) : null;
+  if (publicBoard) document.addEventListener('visibilitychange', refreshPublicResults);
   window.addEventListener('ck:live-refresh', onLiveRefresh);
   window.addEventListener('hashchange', onHashChange);
   window.addEventListener('popstate', onDrawerPopState);
@@ -5145,6 +5163,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     unlockBreakdownBackground();
     unsubSlip();
     window.clearInterval(pollTimer);
+    if (resultTimer !== null) window.clearInterval(resultTimer);
+    document.removeEventListener('visibilitychange', refreshPublicResults);
     root.removeEventListener('click', onClick);
     root.removeEventListener('keydown', onKeyDown);
     root.removeEventListener('input', onInput);
