@@ -14,14 +14,30 @@
   --ck-lob-shadow: 0 22px 48px rgba(0, 0, 0, 0.62), 0 0 28px rgba(0, 255, 136, 0.12), inset 0 1px 0 rgba(190, 255, 222, 0.12);
 }
 
+/* Interactive Ghost Basketball Shot Arcs ambient canvas behind the 3D Lobby console */
+.ck-lobby-ghost-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+body.ck-challenge-court > header.ck-page-nav {
+  position: relative;
+  z-index: 5;
+}
+
 /* Outer 3D Lobby Console Shell */
 .sa-page.ck-lobby-page {
   position: relative;
+  z-index: 1;
   border-radius: 26px;
   padding: 14px;
   background:
     radial-gradient(640px 260px at 50% -60px, rgba(0, 255, 136, 0.14), transparent 70%),
-    linear-gradient(180deg, rgba(8, 19, 14, 0.86) 0%, rgba(4, 9, 7, 0.94) 100%);
+    linear-gradient(180deg, rgba(8, 19, 14, 0.72) 0%, rgba(4, 9, 7, 0.84) 100%);
   border: 1.5px solid rgba(0, 255, 136, 0.28);
   box-shadow:
     0 28px 70px rgba(0, 0, 0, 0.72),
