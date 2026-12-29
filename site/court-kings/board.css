@@ -362,7 +362,7 @@
 /* ─── 3-Column Desktop Grid ─── */
 .cks-grid {
   display: grid;
-  grid-template-columns: 305.9px minmax(0, 1fr) 314px;
+  grid-template-columns: var(--ck-rail-width, 305.9px) minmax(0, 1fr) 314px;
   gap: 12px;
   align-items: start;
 }
@@ -6520,7 +6520,7 @@ html .cks-table .cks-prop-line,
     container: ck-pro-board / inline-size;
   }
   @container ck-pro-board (max-width: 84rem) {
-    html:is(.ck-auth-on,[data-ck-owner="guest"])[data-ck-mode="pro"] .cks-grid { grid-template-columns: minmax(225.4px, 276px) minmax(0, 1fr); }
+    html:is(.ck-auth-on,[data-ck-owner="guest"])[data-ck-mode="pro"] .cks-grid { grid-template-columns: minmax(225.4px, var(--ck-compact-rail-width, 276px)) minmax(0, 1fr); }
     html:is(.ck-auth-on,[data-ck-owner="guest"])[data-ck-mode="pro"] .cks-grid > .cks-drawer { display: none; }
   }
 
@@ -8231,7 +8231,7 @@ html body .cks-root article.cks-b3 .cks-bcard-meta, html body .cks-root article.
 .cks-b3 .cks-b3-tiles span { font-size: .7rem; color: var(--cks-muted); }
 .cks-b3 .cks-compact-slip { width: 100%; min-height: 40px; }
 .cks-b3 .cks-queen-research { margin: 0; font-size: .75rem; }
-@media (min-width: 1161px) { .cks-grid.is-beginner { grid-template-columns: 305.9px minmax(0, 1fr); } }
+@media (min-width: 1161px) { .cks-grid.is-beginner { grid-template-columns: var(--ck-rail-width, 305.9px) minmax(0, 1fr); } }
 .cks-b3 .cks-b3-line b { white-space: nowrap; }
 
 /* Last Ten as real 3D columns: a front, a lit top and a shaded side. Heights still come only from the real stat. */
@@ -9286,3 +9286,18 @@ html[data-mb-style="d"] .cks-prop-line .cks-alt-odds .cks-alt-hot {
    Nothing sticks out of a card, so nothing is cut off. These heights are a first guess: props-early.js learns the real ones and keeps them. */
 html[data-ck-cards-wait] .cks-root article[data-id]:is(.cks-mcard, .cks-bcard) { content-visibility: auto; contain-intrinsic-size: auto 420px; }
 @media (max-width: 1160px) { html[data-ck-cards-wait] .cks-root article[data-id]:is(.cks-mcard, .cks-bcard) { contain-intrinsic-size: auto 600px; } }
+
+/* Only the signed-out Props shell has the guest account owner. */
+html[data-ck-owner="guest"] .cks-grid {
+  --ck-rail-width: calc(305.9px * 1.2);
+  --ck-compact-rail-width: calc(276px * 1.2);
+}
+@media (max-width: 760px) {
+  html[data-ck-owner="guest"] .cks-root { overflow-x: visible; }
+  html[data-ck-owner="guest"] body .cks-topbar .cks-top-right-tools {
+    width: min(120%, 100% + 44px, 100vw - 56px);
+    max-width: none;
+    justify-self: center;
+    align-self: center;
+  }
+}
