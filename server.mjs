@@ -9511,7 +9511,7 @@ async function serveStatic(pathname, req, res, head) {
     if (!uid) {
       // Signed in but not paid (a free trial, a failed payment): say it is for paid members, rather than sending them round the sign-in page.
       const access = await pageMemberAccess(req);
-      return access.ok ? serveStatic("/members-only.html", req, res, head) : redirectPublic(res, "/sign-in");
+      return access.ok ? serveStatic("/lolnba-members.html", req, res, head) : redirectPublic(res, "/sign-in");
     }
     if (await gameOnline.blocked(uid)) {
       res.writeHead(403, { ...SEC, "cache-control": "private, no-store" });
@@ -9656,7 +9656,8 @@ async function ckGameWhopPaid(email, userId) {
   return false;
 }
 async function ckPaidForGame(account) {
-  if (ckApprovedAccount(account)) return true; // the site's own membership switch does not open the game
+  // Owner and admin accounts only: not the demo readers, and the site's own membership switch does not open the game either.
+  if (ckApprovedAccount(account) && !/^user_BLA/.test(account.id)) return true;
   if (ckMembershipLapsed(account) || ckTrialUnverified(account)) return false; // an email nobody has checked opens nothing, even a paid member's
   const email = ckNormEmail(account && account.email); if (!email) return false;
   if (ckTestPaidEmail(email)) return true;

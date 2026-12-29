@@ -15,11 +15,12 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
   const waiting = new Map(), listeners = new Set();
   let members = new Map(), round = null, level = 0, deadline = null, raceId = null, seats = 0;
   // One shared race. Until somebody has been knocked out, newcomers come in at the next round instead of waiting for the end.
+  // The final is only for people who raced their way there.
   let open = true;
   // The site's own check that results can be saved right now, asked as each countdown ends. No yes, no start.
   let gate = null, asked = null, tries = 0;
   const refused = [];
-  const canJoinNext = () => open && level > 0 && (level < CUTS.length || !round);
+  const canJoinNext = () => open && level > 0 && (round ? level + 1 : level) < CUTS.length;
   const result = [];
   const stateOf = uid => members.has(uid) ? 'racing' : waiting.has(uid) ? 'queued' : 'idle';
   const estimatedNext = () => {
@@ -114,7 +115,7 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
     if (ranked.length > CUTS[level-1]) open = false;
     if (members.size) {
       level++;
-      if (open) admit();
+      if (canJoinNext()) admit();
       deadline = at + (members.size === 1 ? SOLO_LOUNGE_MS : LOUNGE_MS);
     } else {
       level = 0;

@@ -18,7 +18,7 @@ This is a proposed integration for review. No membership or payment action is pa
 
 ## Starting and joining (owner, 29 December 2026)
 
-One member can start the race alone. The first person in starts the 15-second countdown and others can join during it. Until somebody has been knocked out, anyone who arrives mid-round comes in at the next round. A knockout closes the field until the race ends. Someone racing alone waits 20 seconds between rounds instead of 60. The game is for paid members only: a free trial, a free account and a visitor are refused at the page and at both sockets.
+One member can start the race alone. The first person in starts the 15-second countdown and others can join during it. Until somebody has been knocked out, anyone who arrives mid-round comes in at the next round, up to round three. A knockout closes the field until the race ends, and nobody can walk straight into the final. Someone racing alone waits 20 seconds between rounds instead of 60. The game is for paid members only: a free trial, a free account and a visitor are refused at the page and at both sockets.
 
 ## Saving has to work (29 December 2026)
 
