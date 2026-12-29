@@ -70,101 +70,6 @@
     }
   }
 
-  // Truthful settled-record helpers matching GET /api/public/signal-records (no-store):
-  // { from, to, king: { hits, misses, decided, hitRatePct, voids, pushes }, queen: { hits, misses, decided, hitRatePct, voids, pushes } }
-  // Queen represents Queen Alt Lines only. Decided = hits + misses; voids/pushes excluded; null means unavailable. Never invent numbers.
-  function readCount(v) {
-    if (v === null || v === undefined || v === "") return null;
-    const n = Number(v);
-    return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : null;
-  }
-
-  function parseSignalStat(stat) {
-    if (!stat || typeof stat !== "object") return null;
-    const hits = readCount(stat.hits);
-    const misses = readCount(stat.misses);
-    const decidedRaw = readCount(stat.decided);
-    const decided = hits !== null && misses !== null ? hits + misses : decidedRaw !== null ? decidedRaw : 0;
-    const voids = readCount(stat.voids);
-    const pushes = readCount(stat.pushes);
-    const rateRaw = stat.hitRatePct === null || stat.hitRatePct === undefined ? null : Number(stat.hitRatePct);
-    const pct = decided > 0 && Number.isFinite(rateRaw)
-      ? Math.round(rateRaw)
-      : decided > 0 && hits !== null
-        ? Math.round((100 * hits) / decided)
-        : null;
-    if (decided <= 0 || hits === null || pct === null) {
-      return { empty: true, hits: 0, misses: 0, decided: 0, voids, pushes, pct: null };
-    }
-    const safeMisses = misses !== null ? misses : Math.max(0, decided - hits);
-    return { empty: false, hits, misses: safeMisses, decided, voids, pushes, pct };
-  }
-
-  function formatExcluded(parsed) {
-    if (!parsed) return "";
-    const parts = [];
-    if (parsed.voids !== null) parts.push(`${parsed.voids} ${parsed.voids === 1 ? "void" : "voids"}`);
-    if (parsed.pushes !== null && parsed.pushes > 0) parts.push(`${parsed.pushes} ${parsed.pushes === 1 ? "push" : "pushes"}`);
-    if (parts.length) return parts.join(", ");
-    if (parsed.voids === null && parsed.pushes === null) return "voids unavailable";
-    return `${parsed.voids ?? 0} voids`;
-  }
-
-  function formatHeadline(label, parsed) {
-    if (!parsed || parsed.empty) return `${label}: No settled picks yet`;
-    return `${label}: ${parsed.pct}% (${parsed.hits} of ${parsed.decided})`;
-  }
-
-  function formatDetail(parsed, periodLabel) {
-    if (!parsed || parsed.empty) {
-      return periodLabel
-        ? `0 decided (${periodLabel} ET) · live Results sync`
-        : "Settled hits, misses, sample & voids load live";
-    }
-    const base = `${parsed.hits}H-${parsed.misses}M · ${parsed.decided} decided · ${formatExcluded(parsed)}`;
-    return periodLabel ? `${base} · ${periodLabel} ET` : base;
-  }
-
-  async function loadLiveSignalRecords() {
-    const kingEl = document.querySelector('[data-live-record="king"]');
-    const queenEl = document.querySelector('[data-live-record="queen"]');
-    const kingDetailEl = document.querySelector('[data-live-record-detail="king"]');
-    const queenDetailEl = document.querySelector('[data-live-record-detail="queen"]');
-    const metaEl = document.querySelector("[data-live-record-meta]");
-    if (!kingEl && !queenEl) return;
-
-    const paint = (rawKing, rawQueen, periodLabel, spanSentence) => {
-      const k = parseSignalStat(rawKing);
-      const q = parseSignalStat(rawQueen);
-      if (kingEl) kingEl.textContent = formatHeadline("King Props", k);
-      if (queenEl) queenEl.textContent = formatHeadline("Queen Alt Lines", q);
-      if (kingDetailEl) kingDetailEl.textContent = formatDetail(k, periodLabel);
-      if (queenDetailEl) queenDetailEl.textContent = formatDetail(q, periodLabel);
-      if (metaEl) metaEl.textContent = spanSentence;
-    };
-
-    try {
-      const res = await fetch("/api/public/signal-records", { credentials: "same-origin", cache: "no-store" });
-      if (res.ok) {
-        const d = await res.json();
-        const from = typeof d?.from === "string" ? d.from.trim() : "";
-        const to = typeof d?.to === "string" ? d.to.trim() : "";
-        const periodLabel = from && to && from !== to ? `${from} to ${to}` : to || from || "";
-        const hasAny = (readCount(d?.king?.decided) || 0) > 0 || (readCount(d?.queen?.decided) || 0) > 0;
-        if (hasAny) {
-          const spanSentence = periodLabel
-            ? `Settled ${periodLabel} ET · Past results do not promise future results.`
-            : "Settled Results · Past results do not promise future results.";
-          paint(d.king, d.queen, periodLabel, spanSentence);
-          return;
-        }
-        paint(d?.king, d?.queen, periodLabel, "No settled picks recorded yet · Past results do not promise future results.");
-        return;
-      }
-    } catch {}
-    paint(null, null, "", "Live settled results load automatically once slates finish · Past results do not promise future results.");
-  }
-
   // Guest privacy rule: never display saved token balances or prior member data to guests.
   function clearGuestTokenPill() {
     const pill = document.getElementById("ck-guest-token-pill");
@@ -857,12 +762,10 @@
   setupWayCards();
   setupPitchVideo();
   clearGuestTokenPill();
-  void loadLiveSignalRecords();
   void syncMemberSession();
   window.addEventListener("pageshow", (event) => {
     clearGuestTokenPill();
     if (!event.persisted) return;
-    void loadLiveSignalRecords();
     void syncMemberSession();
   });
 })();
