@@ -1,5 +1,5 @@
 // Research & verified BallDontLie ~30%-reduced alternate Over line selector for Queen Alt Lines.
-import { evaluateTopGroupQualification } from './top-group.mjs?v=two-greens-1';
+import { evaluateTopGroupQualification, lowestQueenRows } from './top-group.mjs?v=two-greens-1';
 
 import { normalizeCkMarket } from './scoring.mjs';
 import { LEADERBOARD_BY_CODE, SEASON_RANK_PRESETS, computePerGameLeaders } from './player-stats.mjs';
@@ -197,15 +197,8 @@ export function queenPicks(rows, {postedRows = rows, includePace = true, slateSt
     // Elite itself now needs the last 5 at 70% or better of decided games, so Queen inherits it.
     return q.qualifies;
   });
-  // Two regular lines can lead to the same alternate offer. Keep one: the higher score, whatever the view order.
-  const score = r => Number.isFinite(r.rawScore) ? r.rawScore : Number(r.score) || 0;
-  const best = new Map();
-  const offer = r => r.playerKey || r.player ? [r.playerKey || r.player, r.gameKey || r.game || r.tipISO, r.market, r.queenAltLine.line].join('|') : r.id;
-  for (const r of picks) {
-    const prev = best.get(offer(r));
-    if (!prev || score(r) > score(prev) || (score(r) === score(prev) && String(r.id) < String(prev.id))) best.set(offer(r), r);
-  }
-  return picks.filter(r => best.get(offer(r)) === r);
+  const keep = lowestQueenRows(picks);
+  return picks.filter(r => keep.has(r));
 }
 
 export function queenResearchLabel(row, name = 'Queen Alt Line') {

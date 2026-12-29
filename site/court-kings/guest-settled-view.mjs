@@ -181,38 +181,51 @@ export async function newestCompletedGuestScorecard(kv,dates,readGraded,requeste
  }
  return {...guestSettledScorecard({slateDate:null,allResults:[]}),slateDate:null,unavailable:true,availableDates:[],archivedDates:[]};
 }
-export async function guestSignalRecords(kv,dates,readGraded){
- const totals={King:{hits:0,misses:0},Queen:{hits:0,misses:0}};
- const counted=[];
- for(const date of rows(dates)){
-  let sc=await readPublishedGuestScorecard(kv,{slateDate:date});
-  if(!sc && typeof readGraded==='function'){
-   const graded=await readGraded(date);
-   if(isSettledSlate(graded))sc=guestSettledScorecard(graded);
+export async function guestSignalRecords(kv, dates, readGraded, replay) {
+  const days = new Set();
+  const kingHistory = [];
+  const saved = [];
+  const queenHistory = [];
+  for (const date of new Set(rows(dates))) {
+    const published = await readPublishedGuestScorecard(kv, { slateDate: date });
+    const graded = (!published || replay) && readGraded ? await readGraded(date) : null;
+    const fresh = graded && (isSettledSlate(graded) || replay) ? guestSettledScorecard(graded) : null;
+    const kings = rows(graded?.signalsBreakdown?.King?.allResults);
+    for (const r of kings) saved.push({ ...r, date });
+    if (!published && !fresh) continue;
+    for (const sig of GUEST_SIGNALS) {
+      const unique = new Map();
+      for (const day of [published, fresh]) {
+        for (const row of rows(day?.signalsBreakdown?.[sig]?.allResults)) {
+          const key = [row.espnGameId || row.game, row.espnPlayerId || row.player, row.market, row.side, row.line].join('|');
+          unique.set(key, { ...row, date, snapshotKey: date + '-' + row.snapshotKey });
+        }
+      }
+      if (unique.size || published || isSettledSlate(graded)) days.add(date);
+      const target = sig === 'King' ? kingHistory : queenHistory;
+      target.push(...unique.values());
+    }
   }
-  if(!sc)continue;
-  counted.push(date);
-  for(const sig of GUEST_SIGNALS){
-   const b=sc.signalsBreakdown?.[sig];
-   if(!b)continue;
-   totals[sig].hits+=Number(b.summary?.hits)||0;
-   totals[sig].misses+=Number(b.summary?.misses)||0;
+  const additions = replay ? replay([...saved, ...kingHistory]) : [];
+  for (const row of additions) {
+    const [safe] = publicSettledRows([{ ...row, publicSettledEligible: true }], false, 'King');
+    if (!safe) continue;
+    days.add(row.date);
+    kingHistory.push({ ...safe, date: row.date, replay: true, snapshotKey: 'public-replay-' + kingHistory.length });
   }
- }
- const pack=t=>{
-  const decided=t.hits+t.misses;
-  return {hits:t.hits,misses:t.misses,decided,hitRatePct:decided?Math.round((100*t.hits)/decided):null};
- };
- const sorted=[...counted].sort();
- return {
-  ok:true,
-  guest:true,
-  slatesCounted:sorted.length,
-  from:sorted[0]||null,
-  to:sorted[sorted.length-1]||null,
-  king:pack(totals.King),
-  queen:pack(totals.Queen),
- };
+  kingHistory.sort((a,b) => b.date.localeCompare(a.date));
+  const pack = entries => {
+    const decided = entries.length;
+    const hits = entries.filter(r => r.grade === 'hit').length;
+    return { hits, misses: decided - hits, decided, hitRatePct: decided ? Math.round(100 * hits / decided) : null };
+  };
+  const sorted = [...days].sort();
+  const king = pack(kingHistory), queen = pack(queenHistory);
+  const result = { ok: true, guest: true, slatesCounted: sorted.length, from: sorted[0] || null,
+    to: sorted.at(-1) || null, king, queen };
+  if (replay) result.settledHistory = { guest: true, from: result.from, kingHistory,
+    kingReplay: kingHistory.some(r => r.replay), signals: { King: king, Queen: queen } };
+  return result;
 }
 const done = r => {
  const values=[r?.outcome,r?.statResult,r?.result].map(v=>String(v||'').toUpperCase());
