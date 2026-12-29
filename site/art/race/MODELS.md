@@ -8,7 +8,7 @@ Static GLB, Y up, +Z forward. Original fictional designs. No source files or pre
 | far/hex-drift.glb | 70428 | 1198 | +Z / +Y up | d86d95d21d283e3521879b67f74db71ccd05635f8c0229c22cfdceb96e9b4eed |
 | far/nix-orbit.glb | 69268 | 1198 | +Z / +Y up | db856f682e5507ea599ff1c47ea70d2c37870763c47d742fba6b12a70553a64f |
 | far/pip-pop.glb | 49208 | 1185 | +Z / +Y up | 7d9be4e5d91714183240c4afe485cbc2d5b42130cb6ab2523e8aed60607a5316 |
-| far/zest-puffer.glb | 91764 | 1198 | +Z / +Y up | ff732acba490a4c615134dd7235fb11328cecf963514335387decc649d76b70c |
+| far/zest-puffer.glb | 81096 | 1129 | +Z / +Y up | cc6441ad504f7011dee9eea11a2ff22bbb687b42a3fd546cb53d1fdda0330e61 |
 | items/banana.glb | 15512 | 448 | +Z / +Y up | 49bc7913c46dbce1ccc4fc96228745857bccfa0ef826037f46389d8cb57f8985 |
 | items/laser.glb | 20804 | 560 | +Z / +Y up | e0b828182d3d0b4464f53bed41ddc5cee9721afdbe6b1bc274dd6247117d9a59 |
 | items/rocket.glb | 20096 | 518 | +Z / +Y up | 04807071b4471feaafeff823190cd1d967b48d4cd16120881cfd0b1c1bdfe904 |
@@ -18,7 +18,7 @@ Static GLB, Y up, +Z forward. Original fictional designs. No source files or pre
 | near/hex-drift.glb | 407524 | 4986 | +Z / +Y up | fae05ea3f7da59990a384c5b2ec2b2e2400458dfec876cc0cf168d7ac257c0a6 |
 | near/nix-orbit.glb | 410592 | 4742 | +Z / +Y up | b5ded7ae0447fce34f6fcd9d4149dcf6dc00f64533428112d17c0eaa822841ea |
 | near/pip-pop.glb | 203520 | 5260 | +Z / +Y up | f59cad9033856945be6a2674c03dad9750ba441000a8a5ab06df6c040a38fd24 |
-| near/zest-puffer.glb | 598596 | 5616 | +Z / +Y up | 37094450bdd291c4c561da775b426e4cbf8284847b7dcaf67918f59a60d778ab |
+| near/zest-puffer.glb | 566708 | 5099 | +Z / +Y up | bdae3d4ac5017b90ce5ee9135731dc46beb818b4ce25a4e2cb9ac617e696323f |
 | track/american-football.glb | 77216 | 2392 | +Z / +Y up | 4f857404742d6c848257ec2e37d018f98fb06f2b682f394fd7242ef68ed41751 |
 | track/basketball-hoop.glb | 54568 | 1340 | +Z / +Y up | bb73cf073f8925797e4b15afcf3a63fe559ba0364a84071e9dfa797c66992ede |
 | track/cheering-fan-a.glb | 74056 | 1810 | +Z / +Y up | fd8398c7029674cb9148f5679f9de1f263234ba6255858fabd1eb3f90d0d26b4 |
@@ -35,3 +35,5 @@ Static GLB, Y up, +Z forward. Original fictional designs. No source files or pre
 | track/soccer-goal.glb | 61300 | 1552 | +Z / +Y up | 7b6bfa6f7f1b5a1ead570f8161c0f2916ff27d019b985434c4db01f5ca80333f |
 | track/start-finish-arch.glb | 103652 | 1958 | +Z / +Y up | 1836a176950aba51498fb98c18f2617ba22b50ec3d9cdbbb0ab4b8ac5362da44 |
 | track/trophy.glb | 66916 | 1448 | +Z / +Y up | 035118b0ae0c122ffa47bbf91a1296a7d73952f3508cefc733d60439e6604084 |
+
+The chef (zest-puffer) wears a red scarf over his mouth and chin, here and as a poker dealer (29 December 2026).
