@@ -3,7 +3,7 @@
 @font-face{font-family:"CK Matchup Plain";src:url("/fonts/CKMatchupPlain.woff2") format("woff2");font-display:swap}
 #app:has(#overlay:not(.hidden)) .hud{display:none}
 #app #overlay.rl{display:block;padding:0;overflow:hidden auto;background:linear-gradient(180deg,#12062e8c,#12062e00 22%,#12062e00 44%,#0b0524d9 60%,#0b0524);scrollbar-width:none}
-#app #overlay.rl.hidden{display:none}
+#app #overlay.rl.hidden{display:none!important}
 .rl-hero{position:relative;height:max(300px,57dvh);padding-top:calc(12px + env(safe-area-inset-top));text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .rl-hero .eyebrow{margin:0;color:#ffd9a0;font:800 12px/1 Inter,system-ui,sans-serif;letter-spacing:.34em;text-indent:.34em;text-shadow:0 1px 6px #000}
 .rl-hero h1{margin:4px 0 0;font:400 clamp(50px,16vw,86px)/.95 "CK Matchup",Impact,sans-serif;letter-spacing:.01em;color:#ffcf5c;filter:drop-shadow(0 0 16px #ff5fae99) drop-shadow(0 4px 0 #1b0c24)}

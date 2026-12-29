@@ -67,7 +67,7 @@ try {
   const starts = [], fields = [];
   for (let i=0;i<count;i++) {
     const mobile=i%2===1;
-    const context = await browser.newContext({viewport:mobile?{width:390,height:750}:{width:880,height:710},isMobile:mobile,hasTouch:mobile});
+    const context = await browser.newContext({viewport:mobile?{width:390,height:750}:{width:i?880:1180,height:710},isMobile:mobile,hasTouch:mobile});
     const signup=await context.request.post(origin+"/api/auth/signup",{headers:{origin},data:{
       email:racerEmails[i],displayName:"Street Racer "+i,password:pass}});
     assert.equal(signup.status(),201);
@@ -140,6 +140,8 @@ try {
   assert.equal(new Set(starts.map(m=>m.seat)).size,count);
   assert.equal(new Set(starts.map(m=>m.raceId)).size,1);
   assert.equal(starts[0].roster.length,count);
+  // The lobby has to be out of the way while racing, on a wide screen as well as on a phone.
+  for (const p of pages) assert.equal(await p.locator("#overlay").isVisible(),false);
   console.log("Jump");
   await b.waitForFunction(()=>document.querySelector("#app>#game-chat summary")?.textContent==="Race chat",
     undefined,{polling:100});
