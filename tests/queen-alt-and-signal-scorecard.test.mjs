@@ -337,3 +337,26 @@ test('pending Queen keeps lowest per game, player and stat, independent of order
     assert.equal(result.allResults.length, entries.length);
   }
 });
+
+test('settlement and cached Queen totals keep Tatum 18.5 once, independent of outcome and order', async () => {
+  const { guestSettledScorecard, guestSignalRecords } = await import('../site/court-kings/guest-settled-view.mjs');
+  const entries = [18.5,19.5,19.5].map((line,i) => ({
+    id:String(i), player:'Jayson Tatum', gameKey:'CLE-BOS', market:'pts', side:'over',
+    line:[26.5,28.5,27.5][i], queenAltLine:{line}, signalsEvaluated:true,
+    signals:['Queen'], originalScore:80, publicSettledEligible:true
+  }));
+  for (const pts of [22,17]) for(const order of [entries,[...entries].reverse()]) {
+    const finals=new Map([['CLE-BOS',{officialFinal:true,playersByKey:new Map([['jayson tatum',{played:true,pts}]])}]]);
+    const grade=rows=>gradeScorecardSnapshot({entries:rows},finals).signalsBreakdown.Queen;
+    const q=grade(order);
+    assert.deepEqual(q.allResults.map(r=>r.line),[18.5]);
+    assert.equal(q.summary[pts===22?'hits':'misses'],1);
+    assert.equal(q.regularSummary.misses,1);
+    const legacy=order.map(row=>grade([row]).allResults[0]);
+    const doc={slateDate:'2026-12-28',signalsBreakdown:{Queen:{available:true,allResults:legacy}}};
+    assert.deepEqual(guestSettledScorecard(doc).allResults.map(r=>r.line),[18.5]);
+    const totals=await guestSignalRecords({get:async()=>null},[doc.slateDate],async()=>doc,()=>[]);
+    assert.equal(totals.queen.decided,1);
+    assert.equal(entries.length,3);
+  }
+});
