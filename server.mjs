@@ -9782,6 +9782,21 @@ blaBoot().then(async () => {
       .then(({ getPlayerStats }) => getPlayerStats(kv()))
       .catch(() => {});
     setTimeout(() => { void warmCkSlate(); void warmCkPlayerStats(); }, 1000).unref?.();
+    let archiveRunning = false;
+    const archiveRecentResults = async () => {
+      if (archiveRunning) return;
+      archiveRunning = true;
+      try {
+        const { archiveRecentGuestScorecards } = await import("./site/court-kings/scorecard-server.mjs");
+        await archiveRecentGuestScorecards(kv());
+      } catch (error) {
+        console.error("[scorecard] could not archive settled results", error?.message);
+      } finally {
+        archiveRunning = false;
+      }
+    };
+    setTimeout(archiveRecentResults, 5000).unref?.();
+    setInterval(archiveRecentResults, 5 * 60 * 1000).unref?.();
     setInterval(warmCkSlate, 15 * 60 * 1000).unref?.();
     setInterval(() => { void ckKingTick().catch(() => {}); }, 90_000).unref?.();
     setInterval(warmCkPlayerStats, 60 * 60 * 1000).unref?.();

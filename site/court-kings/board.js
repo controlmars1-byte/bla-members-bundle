@@ -1002,21 +1002,21 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return '';
     }
   }
+  let weekInFlight;
   let weekResultsAt = 0;
   async function loadWeekResults() {
     if (guestVisitor() || Date.now() - weekResultsAt < 60000) return;
-    weekResultsAt = Date.now();
     try {
       const week = await apiJson('court-kings/week-results');
       if (disposed || week?.ok !== true) return;
-      state.scorecardWeek = week;
-      render();
+      return week;
     } catch {
       weekResultsAt = 0;
     }
   }
   async function loadScorecardData(dateParam = state.scorecardDate) {
-    void loadWeekResults();
+    // Join overlapping requests. Publish the matching history and totals in one paint.
+    const totals = weekInFlight ??= loadWeekResults().finally(() => { weekInFlight = null; });
     const request = ++scorecardRequest;
     const dateMismatch = Boolean(
       dateParam && state.scorecardData?.slateDate && dateParam !== state.scorecardData.slateDate
@@ -1035,8 +1035,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     try {
       const qs = dateParam ? `?date=${encodeURIComponent(dateParam)}` : '';
-      const res = await apiJson(`court-kings/scorecard${qs}`);
+      const [res, week] = await Promise.all([apiJson(`court-kings/scorecard${qs}`), totals]);
       if (disposed || request !== scorecardRequest) return;
+      if (week) { state.scorecardWeek = week; weekResultsAt = Date.now(); }
       const payload = scorecardPayloadKey(res);
       const unchanged = Boolean(state.scorecardData) && payload === lastScorecardPayload;
       if (!unchanged) {
@@ -1048,7 +1049,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       }
       state.scorecardError = '';
       state.scorecardLoading = false;
-      if (initialLoad || !unchanged) render();
+      if (initialLoad || !unchanged || week) render();
     } catch (err) {
       if (disposed || request !== scorecardRequest) return;
       if (!state.scorecardData) {
@@ -4551,7 +4552,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       state.savedBoardScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
       state.subPage = 'scorecard';
       setScorecardHash(true);
-      render();
+      state.scorecardData = null;
       if (typeof window !== 'undefined') window.scrollTo(0, 0);
       void loadScorecardData(state.scorecardDate);
       return;
@@ -4560,6 +4561,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       state.subPage = 'board';
       setScorecardHash(false);
       render();
+      loadAllData();
       if (typeof window !== 'undefined') {
         window.scrollTo(0, state.savedBoardScrollY || 0);
       }
@@ -4892,9 +4894,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const nextSub = readHashSubPage();
     if (nextSub !== state.subPage) {
       state.subPage = nextSub;
-      render();
-      if (nextSub === 'scorecard' && !state.scorecardData && !state.scorecardLoading) {
+      if (nextSub === 'scorecard') {
+        state.scorecardData = null;
         void loadScorecardData(state.scorecardDate);
+      } else {
+        render();
+        loadAllData();
       }
     }
   };
@@ -5055,8 +5060,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const active = document.activeElement;
     if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) && active.type !== 'checkbox' && active.type !== 'radio' && active.type !== 'button') return;
     // render() keeps the scroll position itself; never move the page again after the data arrives.
-    void loadAllData();
     if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardDate);
+    else loadAllData();
   }
   window.addEventListener('ck:live-refresh', onLiveRefresh);
   window.addEventListener('hashchange', onHashChange);
@@ -5074,7 +5079,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   // Automatic 15-minute slate poll; filter & mode changes never trigger NBA.com or paid AI requests
   const pollTimer = window.setInterval(() => {
-    if (!document.hidden && !disposed) {
+    if (!document.hidden && !disposed && state.subPage !== 'scorecard') {
       apiJson('court-kings/slate')
         .then(slate => {
           if (!disposed && slate?.props) {
@@ -5086,10 +5091,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
   }, 15 * 60 * 1000);
 
-  render();
-  void loadAllData();
   if (state.subPage === 'scorecard') {
     void loadScorecardData(state.scorecardDate);
+  } else {
+    render();
+    loadAllData();
   }
 
   return () => {

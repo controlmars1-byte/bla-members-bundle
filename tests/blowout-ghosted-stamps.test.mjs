@@ -13,12 +13,12 @@ const keys = ['minutes', 'points', 'rebounds', 'assists'];
 const team = (abbr, homeAway, score) => ({ homeAway, team: { abbreviation: abbr }, score: String(score) });
 let day = 10;
 // One finished game: `sb` is the scoreboard score, `box` what the event's own box-score header says.
-async function finals({ sb = [100, 121], box = sb, completed = true, headerId = '401000001' } = {}) {
-  const date = `2026-11-${day++}`;
+async function finals({ sb = [100, 121], box = sb, completed = true, headerId = '401000001', slateDate = null } = {}) {
+  const date = slateDate || `2026-11-${day++}`;
   const comp = s => [team('DEN', 'away', s[0]), team('LAL', 'home', s[1])];
   const type = { state: completed ? 'post' : 'in', completed, name: completed ? 'STATUS_FINAL' : 'STATUS_IN_PROGRESS' };
   const fetchImpl = async url => ({ ok: true, json: async () => String(url).includes('scoreboard')
-    ? { events: [{ id: '401000001', competitions: [{ status: { type }, competitors: comp(sb) }] }] }
+    ? { events: [{ id: '401000001', date: date + 'T22:00:00Z', competitions: [{ status: { type }, competitors: comp(sb) }] }] }
     : { header: { id: headerId, competitions: [{ id: headerId, status: { type }, competitors: comp(box) }] },
         boxscore: { players: [{ statistics: [{ keys, athletes: [
           { athlete: { id: '11', displayName: 'Hit Man' }, stats: ['30', '25', '5', '5'] },
@@ -171,4 +171,27 @@ test('ghosted leaves only its own labelled number, on Top Prop Results only, hit
     const page = selectedSignal => renderPropScorecardHtml({ scorecardData: data, tab: 'all', selectedSignal });
     assert.match(page(''), /ck-scorecard-hitrate"[^>]*>50\.0%/);
   }
+});
+
+test('a cold guest retains an archived Queen result without a member visit', async () => {
+  const date = '2026-12-28';
+  const now = Date.parse('2026-12-29T12:00:00Z');
+  const { fetchImpl } = await finals({ slateDate: date });
+  const { archiveRecentGuestScorecards } = await import('../site/court-kings/scorecard-server.mjs?archiver');
+  const cold = await import('../site/court-kings/scorecard-server.mjs?cold');
+  const { guestSignalRecords, newestCompletedGuestScorecard } = await import('../site/court-kings/guest-settled-view.mjs');
+  const values = new Map([
+    ['court-kings/scorecard/v1/index', {dates:[date]}],
+    ['court-kings/scorecard/v1/' + date, {slateDate:date, entries:[
+      entry(11, 'Hit Man', {signals:['Queen'], queenRule:true, queenAltLine:{line:10.5}})
+    ]}]
+  ]);
+  const kv = { get: async k => values.get(k), set: async (k,v) => values.set(k, structuredClone(v)) };
+  const read = requestedDate => cold.getGradedScorecardFromKv({kv, requestedDate, nowMs:now, cachedOnly:true, fetchImpl:assert.fail});
+  const tally = () => guestSignalRecords(kv,[date],read,()=>[]);
+  assert.equal((await tally()).queen.hits,0);
+  await archiveRecentGuestScorecards(kv,now,fetchImpl);
+  assert.equal((await tally()).queen.hits,1);
+  assert.equal((await newestCompletedGuestScorecard(kv,[date],read)).signalsBreakdown.Queen.summary.hits,1);
+  await archiveRecentGuestScorecards(kv,now,assert.fail);
 });
