@@ -1,4 +1,4 @@
-/* My Progress > Charts & Bets: My Bets, Copy Bets and Results, read from /api/account/my-bets.
+/* My Progress > Bets: My Bets, Copy Bets and Results, read from /api/account/my-bets.
    Shows saved bets only. It never places, settles or changes one. The pictures show only when a box has no pending bets. */
 (function (root) {
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -6,7 +6,9 @@
   const day = (at) => { const d = new Date(at); return isNaN(d) ? "" : d.toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Sydney" }); };
   const SAY = { HIT: "Hit", MISS: "Missed", VOID: "Void", PENDING: "Pending" };
   function rowHtml(r) {
-    const kind = r.type === "Copy" ? `Copy · ${r.who || "Member"}${r.level ? ` · Day ${r.level}` : ""}` : r.type === "Ladder" ? `Ladder Challenge${r.level ? ` · Level ${r.level}` : ""}` : r.type;
+    const play = r.type === "Copy" ? r.kind : r.type;
+    const what = play === "Ladder" ? `Ladder Challenge${r.level ? ` · Level ${r.level}` : ""}` : play === "Parlay" ? `${(r.legs || []).length || 2}-leg parlay` : play || "Bet";
+    const kind = r.type === "Copy" ? `${r.who || "Member"} · ${what}` : what;
     const legs = r.legs && r.legs.length ? r.legs.map((l) => `<b>${esc(l.player)}</b>${l.pick ? " " + esc(l.pick) : ""}`).join("<br>") : "Pick details were not saved";
     const facts = [r.odds ? `${r.odds.toFixed(2)}x` : "", r.stake ? `Stake ${num(r.stake)}${r.unit ? " " + r.unit : ""}` : "", r.pnl != null && r.status !== "PENDING" ? `${r.pnl > 0 ? "+" : r.pnl < 0 ? "\u2212" : ""}${num(Math.abs(r.pnl))}${r.unit ? " " + r.unit : ""}` : "", day(r.at)].filter(Boolean).join(" · ");
     return `<li class="ckmb-row" data-status="${esc(r.status)}"><span class="ckmb-main"><small>${esc(kind)}</small><span>${legs}</span><small>${esc(facts)}</small></span><span class="ckmb-side"><em>${r.cancelled ? "Cancelled" : SAY[r.status] || "Pending"}</em>${r.canCancel ? `<button type="button" class="ckmb-cancel" data-ckmb-cancel="${esc(r.id)}">Cancel bet</button>` : ""}</span></li>`;
@@ -15,6 +17,10 @@
     if (rows.length) return `<ul class="ckmb-list">${rows.map(rowHtml).join("")}</ul>`;
     return `${art ? `<img class="ckmb-art" src="${art}" alt="" loading="lazy" decoding="async">` : ""}<p class="ckmb-empty">${esc(empty)}</p>`;
   }
+  const headHtml = (title, n) => `<h3 class="mb-subhead ckmb-head">${title}${n ? `<i>${n} pending</i>` : ""}</h3>`;
+  // The member being copied, and which of their bets come through.
+  const COPY_WHAT = [["pro", "Pro Bettor"], ["both", "Both"], ["ladder", "Ladder"]];
+  const copyingHtml = (c) => c ? `<p class="ckmb-what">Copying <b>${esc(c.name)}</b> \u00b7 ${(COPY_WHAT.find(([k]) => k === c.what) || COPY_WHAT[1])[1]} <a href="/profile#profile-copying">Change or cancel</a></p>` : "";
   const amt = (n) => { const v = Math.abs(Number(n) || 0); return Number(v).toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }); };
   const usd = (n) => (Number(n) < 0 ? "\u2212" : "") + "$" + amt(n);
   const signedUsd = (n) => (Number(n) > 0 ? "+" : Number(n) < 0 ? "\u2212" : "") + "$" + amt(n);
@@ -134,7 +140,7 @@
   }
   // New bets from someone this member copies, each shown once on this device.
   const freshCopies = (items, seen) => (items || []).filter((i) => i && i.copied && i.unread && !seen.includes(i.id));
-  const api = { rowHtml, boxHtml, lineHtml, trackHtml, chartsHtml, freshCopies };
+  const api = { rowHtml, boxHtml, lineHtml, trackHtml, chartsHtml, freshCopies, copyingHtml };
   if (!root.document) { root.CKMyBets = api; return; }
 
   let bets = null, coins = null, busy = false, last = 0;
@@ -144,8 +150,21 @@
     if (!el) { el = document.createElement("section"); el.className = "ckmb " + cls; host.append(el); }
     if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
   }
+  // The app leaves its own bets section out for some accounts (the owner's admin login, or a hidden box).
+  // The Bets panel must never open empty, so it gets a section here when the app gives it none.
+  function hostOf() {
+    const all = [...document.querySelectorAll("#bla-mybets")], own = all.find((h) => h.dataset.ckmbOwn), app = all.find((h) => !h.dataset.ckmbOwn);
+    if (app) { if (own) own.remove(); return app; }
+    if (own) return own;
+    const drawer = document.querySelector(".ck-prog3d-drawer");
+    if (!drawer) return null;
+    const host = document.createElement("div");
+    host.className = "bla-pmy"; host.id = "bla-mybets"; host.dataset.ckmbOwn = "1";
+    drawer.append(host);
+    return host;
+  }
   function paint() {
-    const host = document.getElementById("bla-mybets");
+    const host = hostOf();
     if (!host || !bets) return;
     host.classList.add("ckmb-on");
     // Bets typed in by hand keep their Won / Lost / Void buttons in the older table, so they are not listed twice.
@@ -153,9 +172,9 @@
     host.classList.toggle("ckmb-hand", byHand);
     host.classList.toggle("ckmb-multis", !!host.querySelector(".mm-list"));
     const mine = byHand ? bets.mine.filter((r) => !r.manual) : bets.mine;
-    put(host, "ckmb-mine", mine.length || !byHand ? boxHtml(mine, "No pending bets.", "/art/hiw-illustrated-dribble.webp") : "");
-    put(host, "ckmb-copy", `<h3 class="mb-subhead">Copy bets</h3>${boxHtml(bets.copy, "No pending copy bets.", "/art/hiw-neon-hoop-ball.webp")}`);
-    put(host, "ckmb-done", `<h3 class="mb-subhead">Results</h3>${boxHtml(bets.done, "Hits and misses show here after the game.", "")}<p class="ckmb-empty">Play Coins only. This site never places bets.</p>`);
+    put(host, "ckmb-mine", mine.length || !byHand ? headHtml("My Bets", mine.length) + boxHtml(mine, "No pending bets. Your singles, 2-leg parlays and Ladder Challenge picks show here.", "/art/hiw-illustrated-dribble.webp") : "");
+    put(host, "ckmb-copy", `${headHtml("Copy Bets", bets.copy.length)}${copyingHtml(bets.copying)}${boxHtml(bets.copy, "No pending copy bets. Copy a member and their singles, 2-leg parlays and Ladder Challenge picks show here.", "/art/hiw-neon-hoop-ball.webp")}`);
+    put(host, "ckmb-done", `<h3 class="mb-subhead">Results</h3>${boxHtml(bets.done, "Hits and misses show here after the game.", "")}`);
     const drawer = host.parentElement, charts = drawer && coins && coins.linked ? chartsHtml(coins, bets) : "";
     if (!drawer) return;
     drawer.classList.toggle("ckmb-has-charts", !!charts);
@@ -164,11 +183,12 @@
     if (c && c.dataset.html !== charts) { c.dataset.html = charts; c.innerHTML = charts; }
   }
   async function load() {
-    if (busy || !document.getElementById("bla-mybets")) return;
+    if (busy || !hostOf()) return;
     busy = true; last = Date.now();
     const [b, c] = await Promise.all([get("my-bets"), get("my-coins")]);
     busy = false;
     if (b && Array.isArray(b.mine)) bets = b;
+    else if (!bets) { const host = hostOf(); if (host) { host.classList.add("ckmb-on"); put(host, "ckmb-mine", `${headHtml("My Bets", 0)}<p class="ckmb-empty">Your bets could not load. Trying again shortly.</p>`); } }
     if (c) coins = c;
     paint();
   }
@@ -180,7 +200,7 @@
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      if (!document.getElementById("bla-mybets")) return;
+      if (!hostOf()) return;
       if (bets) paint();
       if (Date.now() - last > (bets ? 30000 : 5000)) load();
     });

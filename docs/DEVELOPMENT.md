@@ -1,8 +1,8 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 27 Dec 2026 (Sign-in Top 15 Ladder Challenge and Professional Bettors boards). Keep this file current: update it in the same PR as your change.
+Last updated: 29 Dec 2026 (Sign-in Top 15 Ladder Challenge and Professional Bettors boards). Keep this file current: update it in the same PR as your change.
 
-## Sign-in Top 15 leaderboards — 27 Dec 2026
+## Sign-in Top 15 leaderboards — 29 Dec 2026
 
 - `/sign-in` serves the street sign-in page in `site/sign-in.html`. `/` is the red and black landing page and links to `/sign-in`.
 - Under the Sign In panel, after **Sign in with Whop** and the existing email form, the page now shows live **Ladder Challenge** and **Professional Bettors** Top 15 previews. The Ladder Challenge board is the same public ladder ranking previously called Rocket Ladder.

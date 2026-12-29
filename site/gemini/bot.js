@@ -356,7 +356,7 @@
     host.replaceChildren();
     for(const a of alerts) {
       const card=document.createElement('article'), text=document.createElement('p'), accept=document.createElement('button');
-      text.textContent=[a.player,a.prop,a.line,a.odds!=null?'Odds '+a.odds:null,a.stake!=null?a.stake+' '+a.stakeUnit:'Stake not posted'].filter(Boolean).join(' · ');
+      text.textContent=[a.who?a.who+(a.kind==='parlay'?' · 2-leg parlay':a.kind==='ladder'?' · Ladder Challenge':' · Single'):null,...(a.legs?a.legs.map(l=>l.player+' '+l.pick):[a.player,a.prop,a.line]),a.odds!=null?'Odds '+a.odds:null,a.stake!=null?a.stake+' '+a.stakeUnit:'Stake not posted'].filter(Boolean).join(' · ');
       const msg=document.createElement('p');
       msg.textContent=a.accepted?'Accepted for review':'Your bet is ready, waiting for you to press Accept';
       accept.type='button';accept.className='btn-emerald px-3 py-2 rounded-xl';accept.textContent='Accept';accept.disabled=a.accepted;

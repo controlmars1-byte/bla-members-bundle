@@ -1,5 +1,5 @@
 // Research & verified BallDontLie ~30%-reduced alternate Over line selector for Queen Alt Lines.
-import { evaluateTopGroupQualification } from './top-group.mjs?v=two-greens-1';
+import { evaluateTopGroupQualification, closestQueenRows } from './top-group.mjs?v=two-greens-1';
 
 import { normalizeCkMarket } from './scoring.mjs';
 import { LEADERBOARD_BY_CODE, SEASON_RANK_PRESETS, computePerGameLeaders } from './player-stats.mjs';
@@ -93,7 +93,7 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
     const line = Math.round(Number(raw.line) * 10) / 10;
     const dec = Number(raw.decimalOdds);
     if (!Number.isFinite(line) || line <= 0 || line >= base - 1e-9) continue;
-    if (!Number.isFinite(dec) || dec <= 1.001 || dec > 1000) continue;
+    if (!eligibleAltPrice(dec)) continue;
 
     const vendor = String(raw.vendor || raw.bookmaker || '').trim() || null;
     const sameVendor = Boolean(preferredVendor && vendor && vendor.toLowerCase() === preferredVendor);
@@ -147,14 +147,19 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
 }
 
 // Saved with each new frozen Queen result. Entries without it were frozen under the earlier Queen rule.
-export const QUEEN_RULE_VERSION = 'elite-alt-3-2026-12-25';
+export const QUEEN_RULE_VERSION = 'elite-alt-4';
 
 /** A real posted Over quote below the regular line, with a real price. Never an estimate. */
+// Apply the floor to the two-decimal price members actually see.
+export function eligibleAltPrice(price) {
+  return Number.isFinite(price) && price <= 1000 && Math.round(price * 100) > 110;
+}
+
 export function genuineQueenAlt(row) {
   const alt = row?.queenAltLine;
   return Boolean(alt && row.side === 'over' && Number.isFinite(row.line) &&
     Number.isFinite(alt.line) && alt.line > 0 && alt.line < row.line &&
-    Number.isFinite(alt.decimalOdds) && alt.decimalOdds > 1.001 &&
+    eligibleAltPrice(alt.decimalOdds) &&
     alt.stale !== true && alt.oddsStale !== true);
 }
 
@@ -169,7 +174,7 @@ export function queenLeaders(stats) {
 }
 
 /**
- * Queen Alt Lines = Elite Overs that have a genuine posted alternate Over quote (owner decision, 25 Dec 2026).
+ * Queen Alt Lines require an Elite Over and a glowing posted alternate quote.
  * Elite (score over 60, any two greens, last 5 at 70%+), 28+ minutes, and the player ranks in the locked season table for the prop's own stat. No games-played rule.
  */
 export const QUEEN_MIN_MPG = 28;
@@ -182,10 +187,14 @@ export function queenPicks(rows, {postedRows = rows, includePace = true, slateSt
     // General board scoring has legacy defaults to points/over. Don't inherit those for Queen.
     if (!original || original.side !== 'over' || normalizeCkMarket(original.market) !== r.market ||
         original.line == null || Number(original.line) !== r.line) return false;
+    // Drop a ranked card if its posted alternate moved or expired during refresh.
+    if (!genuineQueenAlt(original) || original.queenAltLine.line !== r.queenAltLine?.line ||
+        original.oddsStale === true || original.queenAltLine.side && original.queenAltLine.side !== 'over') return false;
+    // Use the same unfiltered game window as the card glow. Ranked logs can omit voids.
     const tip = Date.parse(r?.tipISO);
     if (!r?.id || (r.gameState && r.gameState !== 'pre') || !Number.isFinite(tip) || tip <= nowMs ||
         r.side !== 'over' || !Number.isFinite(r.line) || r.line <= 0 || r.oddsStale === true ||
-        !genuineQueenAlt(r)) return false;
+        !altAllGreen(r, original.logs ?? r.logs, includePace)) return false;
     // Owner rule, 25 Dec 2026: 28+ minutes, a top-ranked player for this prop's own stat (locked table), no games-played rule.
     const ns = r.nbaStats;
     if (!Number.isFinite(ns?.seasonMpg) || ns.seasonMpg < QUEEN_MIN_MPG || !leaders.get(r.market)?.has(ns?.nbaPlayerId)) return false;
@@ -193,15 +202,8 @@ export function queenPicks(rows, {postedRows = rows, includePace = true, slateSt
     // Elite itself now needs the last 5 at 70% or better of decided games, so Queen inherits it.
     return q.qualifies;
   });
-  // Two regular lines can lead to the same alternate offer. Keep one: the higher score, whatever the view order.
-  const score = r => Number.isFinite(r.rawScore) ? r.rawScore : Number(r.score) || 0;
-  const best = new Map();
-  const offer = r => r.playerKey || r.player ? [r.playerKey || r.player, r.gameKey || r.game || r.tipISO, r.market, r.queenAltLine.line].join('|') : r.id;
-  for (const r of picks) {
-    const prev = best.get(offer(r));
-    if (!prev || score(r) > score(prev) || (score(r) === score(prev) && String(r.id) < String(prev.id))) best.set(offer(r), r);
-  }
-  return picks.filter(r => best.get(offer(r)) === r);
+  const keep = closestQueenRows(picks);
+  return picks.filter(r => keep.has(r));
 }
 
 export function queenResearchLabel(row, name = 'Queen Alt Line') {
@@ -221,8 +223,7 @@ export function exactLineHitRate(logs, line, side, games) {
 }
 
 /** Pro alternate row: the line, then its own last 5 and last 10 hit rates. The price is beside the regular one; the book is in the breakdown. */
-// The Alt price lights up only when matchup, shot zones and pace are all green and all of the last 5 decided games cleared the Alt line.
-// Markets with no shot zones never qualify. It describes past games; it is not a prediction.
+// Both the price glow and Queen selection require five hits in the latest five slots.
 export function altAllGreen(row, logs, includePace = true) {
   const b = row && row.breakdown;
   if (!b || !genuineQueenAlt(row)) return false;

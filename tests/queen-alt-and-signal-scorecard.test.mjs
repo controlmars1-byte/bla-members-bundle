@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { findClosestQueenAltLine, queenPicks, queenLeaders, queenResearchLabel, QUEEN_RULE_VERSION } from '../site/court-kings/queen-signal.mjs';
 import { createCourtKingsSlateService } from '../site/court-kings/pipeline.mjs';
 import { freezePregameQualifyingProps, gradeScorecardSnapshot } from '../site/court-kings/top-group.mjs';
-import { evaluatePreTipSignalSets } from '../site/court-kings/scorecard-signals.mjs';
+import { evaluatePreTipSignalSets } from '../king-signal.mjs';
 import { renderPropScorecardHtml } from '../site/court-kings/scorecard.js';
 import { rankCourtKingsBoard } from '../site/court-kings/scoring.mjs';
 
@@ -264,10 +264,12 @@ test('Top Prop Results 54-play Elite slate filters exclusively through 1 Signal 
   const kingHtml = renderPropScorecardHtml({ scorecardData: graded, tab: 'all', selectedSignal: 'King' });
   assert.match(kingHtml, /ck-sc-count-total">4</);
   assert.match(kingHtml, /ck-sc-count-hits">4</);
-  assert.match(kingHtml, /Show All Elite \(54\)/);
+  assert.match(kingHtml, /data-testid="ck-scorecard-signal-name">Kingz Prop</); // owner, 29 Dec 2026: only the tab name
+  assert.doesNotMatch(kingHtml, /Show All/);
 
   // Clicking Queen Alt Lines exclusively filters to Elite + Queen Alt Lines -> 54 changes to 3 & displays Saved Alt Line: Over 14.5!
   const queenHtml = renderPropScorecardHtml({ scorecardData: graded, tab: 'all', selectedSignal: 'Queen' });
+  assert.match(queenHtml, /ck-scorecard-signal-name">Queens Signal</);
   assert.match(queenHtml, /ck-sc-count-total">3</);
   assert.match(queenHtml, /ck-sc-count-hits">3</);
   assert.match(queenHtml, /Saved Alt Line:/);
@@ -321,4 +323,42 @@ test('dashboard Challenge Center removes in-page Rocket Ladder mount and routes 
   assert.doesNotMatch(bundle, /challenge:"Rocket Ladder Challenge"/);
   assert.doesNotMatch(bundle, /\["ladder","Rocket Ladder Challenge"/);
   assert.match(bundle, /if\(\(c==="challenges"\|\|c==="ladder"\)&&window\.location\.pathname!=="\/index\.html"\)\{window\.location\.assign\("\/challenge-center"\);return\}/);
+});
+
+test('pending Queen keeps closest to 70% of regular per game, player and stat, independent of order', () => {
+  const entries = [4.5, 2.5, 3.5, 2.5, 8.5, 5.5, 7.5, 2.5, 4.5].map((line, i) => ({
+    id: String(i), player: i === 7 ? 'Other' : 'Jayson Tatum', gameKey: i === 8 ? 'B' : 'A',
+    market: ['pts','pts','pts','pts','reb','ast','ast','pts','pts'][i],
+    line: line + 2, queenAltLine: {line}, side:'over', signalsEvaluated:true, signals:['Queen'], originalScore:80
+  }));
+  for (const rows of [entries, [...entries].reverse()]) {
+    const result = gradeScorecardSnapshot({entries: rows});
+    const q = result.signalsBreakdown.Queen;
+    assert.deepEqual(q.allResults.map(r=>r.id).sort(), ['0','4','5','7','8']);
+    assert.equal(q.summary.pending, 5);
+    assert.equal(result.allResults.length, entries.length);
+  }
+});
+
+test('settlement and cached Queen totals keep Tatum 18.5 once, independent of outcome and order', async () => {
+  const { guestSettledScorecard, guestSignalRecords } = await import('../site/court-kings/guest-settled-view.mjs');
+  const entries = [18.5,19.5,19.5,16.5].map((line,i) => ({
+    id:String(i), player:'Jayson Tatum', gameKey:'CLE-BOS', market:'pts', side:'over',
+    line:[26.5,28.5,27.5,26.5][i], queenAltLine:{line}, signalsEvaluated:true,
+    signals:['Queen'], originalScore:80, publicSettledEligible:true
+  }));
+  for (const pts of [22,17]) for(const order of [entries,[...entries].reverse()]) {
+    const finals=new Map([['CLE-BOS',{officialFinal:true,playersByKey:new Map([['jayson tatum',{played:true,pts}]])}]]);
+    const grade=rows=>gradeScorecardSnapshot({entries:rows},finals).signalsBreakdown.Queen;
+    const q=grade(order);
+    assert.deepEqual(q.allResults.map(r=>r.line),[18.5]);
+    assert.equal(q.summary[pts===22?'hits':'misses'],1);
+    assert.equal(q.regularSummary.misses,1);
+    const legacy=order.map(row=>grade([row]).allResults[0]);
+    const doc={slateDate:'2026-12-28',signalsBreakdown:{Queen:{available:true,allResults:legacy}}};
+    assert.deepEqual(guestSettledScorecard(doc).allResults.map(r=>r.line),[18.5]);
+    const totals=await guestSignalRecords({get:async()=>null},[doc.slateDate],async()=>doc,()=>[]);
+    assert.equal(totals.queen.decided,1);
+    assert.equal(entries.length,4);
+  }
 });

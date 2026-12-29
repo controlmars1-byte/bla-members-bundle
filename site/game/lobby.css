@@ -1,0 +1,33 @@
+#app [hidden],body>button[hidden]{display:none!important}
+#app #overlay{align-items:safe center;overscroll-behavior:contain}
+#app .card{width:min(550px,100%);min-width:0}
+#queue,#classification{color:var(--mint);margin:8px 0 14px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+#classification{color:var(--gold)}
+#app .buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#app .buttons>*{min-width:0;padding:12px 6px;line-height:1.25;cursor:pointer}
+#btn-race{grid-column:1/-1}
+#app .buttons :disabled{opacity:.6;cursor:default}
+#hoops{margin:18px auto;position:relative}
+#hoops .canvas-shell{overflow:hidden;position:relative}
+#hoops .sa-lol,#hoops .sa-full{display:none}
+#game-chat,#spam-warning{border:1px solid #465774;background:#0c1524;color:#f4f8ff;border-radius:14px;padding:12px;text-align:left;font-size:14px;line-height:1.5}
+#game-chat{margin-top:16px}
+#game-chat summary{cursor:pointer;font-weight:700}
+#game-chat form{display:flex;gap:6px}
+#game-chat input{flex:1;min-width:0;font-size:16px;background:#182538;border:1px solid #657c97;border-radius:7px;padding:7px;color:#fff}
+#game-chat button,#spam-warning button,#fire,#end-practice{font:700 13px system-ui;background:#65e6c1;color:#0b1326;border:none;border-radius:9px;padding:9px;cursor:pointer}
+#game-chat li button{background:#263750;color:#fff;font-size:11px;margin-left:6px}
+#messages{list-style:none;max-height:185px;overflow:auto;margin:12px 0;padding:0}
+#messages li,#reports p{overflow-wrap:anywhere;margin:4px 0}
+#chat-status:empty{display:none}
+#spam-warning{max-width:min(340px,90vw)}
+#spam-warning::backdrop{background:#040a12c9}
+#fire,#end-practice{position:fixed;z-index:4;top:calc(94px + 64px + env(safe-area-inset-top));right:12px;min-height:46px}
+#fire{background:#f7c948}
+@media(max-width:500px){#app .card{padding:14px 10px}#app .buttons>*{font-size:11px}#app .characters{gap:5px}#app #overlay{padding:8px}}
+@media(max-width:350px){#app .card{padding-inline:6px}#app .character{padding-inline:1px}}
+#app>#game-chat{position:fixed;z-index:6;bottom:calc(12px + env(safe-area-inset-bottom));left:12px;margin:0;max-width:min(360px,calc(100% - 24px));max-height:58dvh;overflow:auto}
+#app>#game-chat[open]{width:340px}
+#app>#game-chat:not([open]){padding:9px;background:#0c1524da;font-size:12px}
+#app #overlay{background:radial-gradient(ellipse at 20% 0%,#214b6177,transparent 58%),linear-gradient(140deg,#081121eb,#11182ee8)}
+#app .brand small{color:var(--race-accent,var(--muted))}

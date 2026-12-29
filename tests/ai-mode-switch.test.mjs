@@ -41,3 +41,24 @@ test("Settings and Profile both carry the switch, and Settings uses one AI Mode 
   assert.match(js, /\.ck-ai-mode-note\{[^}]*color:#fff!important/, "the note is white (owner, 26 Dec 2026)");
   assert.doesNotMatch(js, /ai-mode-manual|Manual Research/);
 });
+
+test("Profile hides the AI Mode note and the bankroll starting-choice note (owner, 28 Dec 2026)", async () => {
+  const profile = await readFile(new URL("../site/profile.html", import.meta.url), "utf8");
+  assert.match(profile, /data-ck-ai-mode data-ck-ai-note="off"/);
+  assert.doesNotMatch(profile, /usual starting choice|can still cap a slip/);
+  const draw = (note) => {
+    const el = { dataset: {}, innerHTML: "", getAttribute: () => note, addEventListener() {} };
+    mode.render(el, mem());
+    return el.innerHTML;
+  };
+  assert.doesNotMatch(draw("off"), /ck-ai-mode-note/);
+  assert.match(draw("off"), /AI Mode OFF/);
+  assert.match(draw(null), /ck-ai-mode-note/);
+});
+
+test("shared phone header logo is 1.3x (54px to 70px) without a taller bar (owner, 28 Dec 2026)", async () => {
+  const css = await readFile(new URL("../site/gemini/ck-ui-theme.css", import.meta.url), "utf8");
+  const rule = css.slice(css.indexOf("/* Phone logo 1.3x"));
+  assert.match(rule, /@media\(min-width:350px\) and \(max-width:700px\)/);
+  assert.match(rule, /height:70px!important;width:70px!important;max-width:70px!important;margin-block:-8px!important/);
+});

@@ -1,6 +1,6 @@
 /* Dashboard live refresh: props board + picks, without resetting filters or modals. */
 (function () {
-  const PATH = (location.pathname.replace(/\/+$/, "") || "/");
+  const PATH = (location.pathname.replace(/\/+$/, "") || "/props");
   if (PATH !== "/dashboard" && PATH !== "/props" && PATH !== "/app") return;
 
   async function refreshDashboard() {
