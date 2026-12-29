@@ -82,3 +82,14 @@ test('the original Top Prop Results masthead comes first, directly above the mem
   assert.equal(html.match(/Top-Prop-Results-Masthead.webp/g).length, 1);
   assert.doesNotMatch(renderPropScorecardHtml({ scorecardData: {guest: true} }), /ck-week-results/);
 });
+
+test('upcoming tips keep only King points and Queen alternates without changing older snapshots', async () => {
+ const {syncPregameScorecardToKv}=await import('../site/court-kings/scorecard-server.mjs');
+ const tipISO='2026-12-27T22:00:00Z';
+ const rows=[e(10,'King',80,{tipISO}),e(11,'Queen',80,{tipISO,...queen(10)}),
+ e(12,'Generic',80,{tipISO,signals:[]}),e(13,'Earlier',80,{tipISO:'2026-12-27T18:00:00Z',signals:[]})];
+ const key='court-kings/scorecard/v1/2026-12-27';
+ const store=new Map([[key,{slateDate:'2026-12-27',entries:rows}]]);
+ await syncPregameScorecardToKv({kv:store,nowMs,slate:{props:[{tipISO,side:'under'}]}});
+ assert.deepEqual(store.get(key).entries.map(r=>r.player).sort(),['Earlier','King','Queen']);
+});
