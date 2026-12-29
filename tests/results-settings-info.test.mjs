@@ -12,7 +12,7 @@ test('selected signal detail uses graded rows, not other signals or unders', () 
  assert.match(describeSignalAudit(d,day,''),/No decided hit rate yet/);
  const html=renderPropScorecardHtml({scorecardData:d,selectedSignal:'King'});
  assert.doesNotMatch(html,/>RESULTS<|of \d+ Elite\)/); // owner, 27 Dec 2026: no heading or line above the counts
- assert.match(html,/Show All Results/);
+ assert.match(html,/ck-scorecard-signal-name">Kingz Prop</);
  assert.match(html,/slate=2026-12-22&amp;signal=King#signal-results-info/);
 });
 
