@@ -8755,7 +8755,7 @@ const CK_PUBLIC_CHECKOUT_HOLD="/signup";
 function ckPublicHeldPlans(){
   return [
     {id:"trial-30d",name:"30 Day Free Ladder Trial",priceLabel:"Free",detail:"Full member access for one 30-day trial, with virtual Play Coins. Sign up on the website with email only: no password, no card, no automatic charge. (On Whop the free month asks for a card.) To keep your account after the month, pay on Whop with the same email.",checkoutPath:"/join",altPath:"/membership/checkout/trial-24h"},
-    {id:"monthly",name:"Monthly",priceLabel:"US$9.99 / month",detail:"Renews monthly until cancelled. Virtual Play Coins. Pay on Whop with the same email as your account to keep it.",checkoutPath:"/membership/checkout/monthly"},
+    {id:"monthly",name:"Monthly",priceLabel:"US$9.99 / month",detail:"After 30 free days, eligible new Whop customers pay US$2.99 for month two when they upgrade. From month three, US$9.99 per month until cancelled. Check for the US$7 discount before paying. Pay on Whop with the same email.",checkoutPath:"/membership/checkout/monthly"},
     {id:"lifetime",name:"Lifetime",priceLabel:"US$99.99 once",detail:"One payment, no renewal or expiry. Virtual Play Coins. Pay on Whop with the same email as your account to keep it.",checkoutPath:"/membership/checkout/lifetime"},
   ].map(t=>({...t,available:true}));
 }
@@ -8765,6 +8765,11 @@ function ckMembershipOffer() {
 function ckMembershipCheckoutUrl(plan) {
   const plans = ckMembershipPlans();
   const match = plans.find((row) => row.id === plan) || plans.find((row) => row.id === "monthly") || plans[0];
+  if (match.id === "monthly" && match.checkoutUrl === CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT) {
+    const url = new URL(match.checkoutUrl);
+    url.searchParams.set("promoCode", "KINGZMONTH2");
+    return url.href;
+  }
   return match.checkoutUrl;
 }
 var CK_WHOP_ACCOUNT_ID_DEFAULT = "biz_Nyls2heYiHLR5A";
@@ -9494,7 +9499,7 @@ function ckPublicHoldCopy(html,kind){
     // Admin asked public prompt and setup copy removed before new landing assets arrive.
     out=out.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"").replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/textarea>\s*<\/div>/g,"");
   }
-  if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: US$9.99 / month. Lifetime: US$99.99 once. Free month: sign up with email only, no password. To keep your account, pay on Whop with the same email.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
+  if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: Eligible new Whop customers pay US$2.99 for the first paid month, then US$9.99 / month until cancelled. Lifetime: US$99.99 once. Free month: sign up with email only, no password. To keep your account, pay on Whop with the same email.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
   return out.replace(/data-whop-checkout="[^"]*"/g,"").replace(/Open monthly trial checkout/g,"Pay on Whop (monthly)").replace(/Open yearly season pass checkout/g,"Pay on Whop (lifetime)").replace(/Pay US\$9\.99\/mo/g,"Pay on Whop");
 }
 async function serveStatic(pathname, req, res, head) {
