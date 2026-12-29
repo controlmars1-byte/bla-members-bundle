@@ -223,7 +223,15 @@ export function createLolnbaRoute({ origin, verifyMember, identify, load, save, 
       else if (http.listenerCount('upgrade')===1) raw.destroy();
     };
     http.on('upgrade',on);
-    const updates=setInterval(tick,20);
+    // 50 looks a second while a race is on or coming up. Members who only sit in the lobby need four, and with nobody here one is enough.
+    let updates=null, pace=0;
+    const keepPace=()=>{
+      const want = race.heat || race.resting !== true ? 20 : peers.size || grace.size || pending.size ? 250 : 1000;
+      if (want === pace) return;
+      pace = want; clearInterval(updates);
+      updates = setInterval(()=>{ tick(); keepPace(); },pace); updates.unref();
+    };
+    keepPace();
     const auth=setInterval(()=>{
       for(const p of peers.values()) {
         if (!p.alive) { p.ws.terminate(); continue; }
@@ -231,7 +239,7 @@ export function createLolnbaRoute({ origin, verifyMember, identify, load, save, 
         check(p).catch(()=>p.ws.terminate());
       }
     },checkEvery);
-    auth.unref(); updates.unref();
+    auth.unref();
     http.once('close',()=>{
       clearInterval(auth); clearInterval(updates);
       http.off('upgrade',on);

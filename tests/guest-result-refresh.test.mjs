@@ -54,7 +54,10 @@ test('guest Results refresh while open, keep the last good result on error, omit
     for(stage=1;stage<=4;stage++){
       const count=reads;
       const response=p.waitForResponse(r=>new URL(r.url()).pathname==='/api/court-kings/scorecard');
-      await p.evaluate(()=>{const now=Date.now();Date.now=()=>now+61000;window.tickResults()});
+      await p.evaluate(returning=>{const now=Date.now();Date.now=()=>now+61000;
+        if(returning) document.dispatchEvent(new Event('visibilitychange'));
+        else window.tickResults();
+      },stage===2);
       await (await response).finished();
       await p.waitForTimeout(250);
       assert.ok(reads>count);

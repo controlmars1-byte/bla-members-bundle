@@ -57,6 +57,7 @@ import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 import { nativePortraitFor } from './approved-native-portraits.mjs?v=1';
 import { dvpMark } from './dvp-grade.mjs';
 import { createStableRenderer } from './stable-render.mjs';
+import { alike, moment, readList } from './fresh-list.mjs';
 
 const WATCHLIST_KEY = 'ck.stats.watchlist.v1';
 const LOCAL_LIST_KEY = 'ck.universal.props.v1';
@@ -263,7 +264,10 @@ function fetchSharedPlayerStats() {
     return sharedPlayerStatsPromise;
   }
   sharedPlayerStatsUntil = now + 60_000;
-  sharedPlayerStatsPromise = apiJson('court-kings/player-stats').catch(err => {
+  sharedPlayerStatsPromise = apiJson('court-kings/player-stats').then(stats => {
+    if (stats?.players?.length) sharedPlayerStatsUntil = Date.now() + 10 * 60_000; // season averages: they change after a night of games
+    return stats;
+  }).catch(err => {
     sharedPlayerStatsUntil = 0;
     throw err;
   });
@@ -3987,20 +3991,32 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   hydrateSessionCache();
 
-  let slateRequest = 0;
+  // Nothing new came in. The cards are drawn again only when the clock changes them: a card goes when its game starts. Every five minutes to be sure.
+  let drawnFor = '', drawnAt = 0;
+  function drawNow() {
+    drawnFor = moment(state.slate, formatEtSlateDate);
+    drawnAt = Date.now();
+    render();
+  }
+  function stillTheSame() {
+    if (moment(state.slate, formatEtSlateDate) !== drawnFor || Date.now() - drawnAt > 5 * 60_000) drawNow();
+  }
+
+  let slateRequest = 0, homeSizing = null;
   function loadAllData() {
     const attempt=++slateRequest;
     // Progressive independent fetches so slow NBA.com stats never block rendering the prop board
-    apiJson('court-kings/slate')
+    readList(state.slate)
       .then(slateRes => {
         if (disposed || attempt!==slateRequest) return;
+        if (slateRes === state.slate) return stillTheSame();
         if (slateRes && typeof slateRes === 'object') {
           state.slate = slateRes;
           state.error = '';
           if (!canSeePremium()) state.kingSignal=false;
         }
         state.loading = false;
-        render();
+        drawNow();
       })
       .catch(err => {
         if (disposed) return;
@@ -4011,7 +4027,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
     fetchSharedPlayerStats()
       .then(statsRes => {
-        if (disposed) return;
+        if (disposed || statsRes === state.statsData) return;
         if (statsRes && typeof statsRes === 'object') {
           state.statsData = statsRes;
           try { sessionStorage.setItem(STATS_SESSION_KEY, JSON.stringify({ at: Date.now(), data: statsRes })); } catch {}
@@ -4045,7 +4061,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     apiJson('court-kings/list')
       .then(listRes => {
         if (disposed) return;
-        if (Array.isArray(listRes?.items) && listRes.items.length) {
+        if (Array.isArray(listRes?.items) && listRes.items.length && !alike(listRes.items, state.universalList)) {
           state.universalList = listRes.items;
           for (const item of state.universalList.slice(0, 4)) state.tickedIds.add(item.id);
           broadcastUniversalList();
@@ -4056,7 +4072,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
     apiJson('home')
       .then(homeRes => {
-        if (disposed || !homeRes?.sizing) return;
+        if (disposed || !homeRes?.sizing || alike(homeRes.sizing, homeSizing)) return;
+        homeSizing = homeRes.sizing;
         if (typeof homeRes.sizing.available === 'number' && homeRes.sizing.available > 0) {
           state.bankroll = homeRes.sizing.available;
         } else if (typeof homeRes.sizing.bankroll === 'number' && homeRes.sizing.bankroll > 0) {
@@ -4077,6 +4094,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     apiJson('blt')
       .then(bltRes => {
         if (disposed || !bltRes || typeof bltRes !== 'object') return;
+        if (alike([Boolean(bltRes.enabled), bltRes.account || null], [state.coinsEnabled, state.coinsAccount])) return;
         state.coinsEnabled = Boolean(bltRes.enabled);
         state.coinsAccount = bltRes.account || null;
         render();
@@ -5119,12 +5137,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   const pollTimer = window.setInterval(() => {
     if (!document.hidden && !disposed && state.subPage !== 'scorecard') {
       const attempt=++slateRequest;
-      apiJson('court-kings/slate')
+      readList(state.slate)
         .then(slate => {
+          if (!disposed && attempt===slateRequest && slate === state.slate) return stillTheSame();
           if (!disposed && attempt===slateRequest && slate?.props) {
             if (slate.premiumSignals===false) state.kingSignal=false;
             state.slate = slate;
-            render();
+            drawNow();
           }
         })
         .catch(() => {});

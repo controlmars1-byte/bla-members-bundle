@@ -140,7 +140,7 @@ test('parallel scorecard requests commit history and totals together, even on a 
   const src=readFileSync(join(ROOT,'site/court-kings/board.js'),'utf8');
   const requests=[], paints=[],state={scorecardDate:''};
   const load=vm.runInNewContext(src.slice(src.indexOf('  let scorecardRequest ='),src.indexOf('  function setScorecardHash'))+'\nloadScorecardData',{
-    state,disposed:false,guestVisitor:()=>false,
+    state,disposed:false,guestVisitor:()=>false,guestPreview:()=>false,
     render:()=>paints.push([state.scorecardData?.slateDate,state.scorecardWeek?.ok]),
     apiJson:url=>new Promise(resolve=>requests.push({url,resolve}))
   });

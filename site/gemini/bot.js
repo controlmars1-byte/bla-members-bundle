@@ -523,7 +523,8 @@
   paintChoices();
   boot().catch(() => {});
   window.CKBotPage = { refresh: () => boot() };
-  const hookLive = () => { if (window.CKLiveRefresh) window.CKLiveRefresh.register(() => boot()); };
+  let hooked = false; // once: signed up twice, it loaded everything twice
+  const hookLive = () => { if (!hooked && window.CKLiveRefresh) { hooked = true; window.CKLiveRefresh.register(() => boot()); } };
   hookLive();
   document.addEventListener("DOMContentLoaded", hookLive);
 })();
