@@ -935,10 +935,11 @@ html.tv[data-mb-style]:not([data-ck-theme="legacy"]):not([data-tv-style="d"]) {
 }
 
 /* ==========================================================================
-   5. 3D GAME (site/game/index.html) AND KINGZ CITY
+   5. 3D GAME (site/game/index.html)
    ========================================================================== */
 
-html:has(#gl):not([data-ck-theme="legacy"]) {
+/* A :has() on the whole page made the phone work out every style again after each tap. */
+html:not(#ck-a):not([data-ck-theme="legacy"]):where([data-ck-game]) {
   --bg: #0b0719;
   --panel: rgba(30, 19, 70, 0.8);
   --line: rgba(198, 188, 255, 0.28);
@@ -1037,15 +1038,6 @@ html:has(#gl):not([data-ck-theme="legacy"]) {
     outline-offset: 3px;
     box-shadow: 0 0 0 5px rgba(124, 92, 255, 0.5);
   }
-}
-
-html:has(link[href$="city.css"]):not([data-ck-theme="legacy"]) {
-  --bg: #0b0719;
-  --panel: rgba(30, 19, 70, 0.8);
-  --edge: rgba(198, 188, 255, 0.3);
-  --gold: #a58bff;
-  --text: #f6f4ff;
-  --muted: #c6c0ea;
 }
 
 /* ==========================================================================

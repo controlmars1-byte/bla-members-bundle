@@ -74,7 +74,7 @@ try {
     const session=await context.request.get(origin+"/api/session");
     assert.equal(session.status(),200);
     assert.ok((await session.json()).roles.includes("member"));
-    if (vendor) await context.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    if (vendor) await context.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\/build\/three\.module(\.min)?\.js$/,
       r=>r.fulfill({status:200,contentType:"text/javascript",body:vendor}));
     const p=await context.newPage();
     p.setDefaultTimeout(60000);

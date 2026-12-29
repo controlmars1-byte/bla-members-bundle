@@ -55,7 +55,6 @@ html:is([data-ck-page-look="black-white"],[data-ck-ui-theme="black-white"]:not([
 
 /* Labels */
 [data-gfx="filters-sorting"] { --gh: 40px; }
-.cks-rail-head:has([data-gfx]) { flex-wrap: wrap; }
 [data-gfx="filters-sorting"][data-gfx-count]:not([data-gfx-count=""]) { overflow: visible; text-indent: 0; font-size: 0 !important; margin-right: 46px; }
 [data-gfx="filters-sorting"][data-gfx-count]:not([data-gfx-count=""])::after { content: attr(data-gfx-count); position: absolute; left: calc(100% + 5px); top: 50%; transform: translateY(-50%); font: 800 .8rem Inter, sans-serif; color: #ffd45a; -webkit-text-fill-color: #ffd45a; }
 [data-gfx="player-details"], [data-gfx="players-cards"] { --gh: 34px; }
@@ -138,7 +137,7 @@ html body .cks-topbar .cks-search-filter-row > .cks-search-wrap:focus-within { o
    moves to the signed-in header (header-mode.js). Phones, 760px and under, keep their approved layout.
    The backplate is sliced so its lettering never stretches. */
 html.ck-guest .ckx-mode-switch { display: none !important; }
-.cks-top-mode-tools:empty, .cks-top-mode-tools:not(:has(*)) { display: none; }
+.cks-top-mode-tools:empty { display: none; } /* header-mode.js empties it. A :has() here made the phone style the whole page again after every change. */
 @media (min-width: 761px) {
   html body .cks-topbar .cks-top-actions { gap: 10px 16px; flex-wrap: wrap; }
   html body .cks-topbar .cks-search-filter-row { flex: 1 1 260px; max-width: none; }

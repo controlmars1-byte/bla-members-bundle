@@ -82,7 +82,7 @@
     if (document.querySelector('script[src^="/gemini/ck-nav-ball3d.js"]')) return;
     const script = document.createElement("script");
     script.type = "module";
-    script.src = "/gemini/ck-nav-ball3d.js?v=4";
+    script.src = "/gemini/ck-nav-ball3d.js?v=5";
     document.head.appendChild(script);
   }
 
@@ -222,6 +222,8 @@
     decorateAuthors(session);
     let decorateTimer = 0;
     const obs = new MutationObserver(() => {
+      const floating = document.getElementById("ck-float-profile");
+      if (floating && headerHasProfile()) floating.remove(); // at once, so the two are never seen together
       if (decorateTimer) return;
       decorateTimer = setTimeout(() => {
         decorateTimer = 0;

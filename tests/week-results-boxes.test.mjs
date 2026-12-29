@@ -63,7 +63,9 @@ test('the all-time card has a box for King and Queen plus best signal and pendin
 
 test('My Progress is hidden on Top Prop Results only', () => {
   const css = readFileSync(new URL('../site/court-kings/scorecard-stamps.css', import.meta.url), 'utf8');
-  assert.match(css, /html:has\(\[data-testid="prop-scorecard-page"\]\) \[data-testid="ck-compact-progress"\] \{ display: none !important; \}/);
+  assert.match(css, /html\[data-ck-results\] \[data-testid="ck-compact-progress"\] \{ display: none !important; \}/);
+  assert.match(readFileSync(new URL('../site/gemini/header-mode.js', import.meta.url), 'utf8'), /toggleAttribute\("data-ck-results", Boolean\(document\.querySelector\("\.cks-neon-scorecard"\)\)\)/);
+  assert.match(readFileSync(new URL('../site/court-kings/scorecard.js', import.meta.url), 'utf8'), /class="cks-scorecard cks-neon-scorecard" data-testid="prop-scorecard-page"/);
 });
 
 test('all time: every slate since the fresh start counts, however old, and King Signal is the first box', async () => {

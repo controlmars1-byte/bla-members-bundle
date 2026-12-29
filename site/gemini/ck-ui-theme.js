@@ -18,10 +18,15 @@
   window.addEventListener('hashchange', settingsRoute);
   // Dashboard uses replaceState for its real tab controls, which does not dispatch hashchange.
   // Observe child mounts only; attribute updates cannot re-trigger this observer.
+  // Only what can change the route or a logo counts. A long list of cards being drawn does not.
+  const watched = 'header,.mb-top,.ck-nav-rail-brand,[data-main-nav],section.bla-set,img[data-ck-ui-logo],img[src="/brand/ck-logo.png"]';
+  const holds = node => node.nodeType === 1 && (node.matches(watched) || node.childElementCount > 0 && node.querySelector(watched) !== null);
+  const counts = record => record.type === 'childList' ? [...record.addedNodes, ...record.removedNodes].some(holds)
+    : record.target === document.documentElement || record.target.matches(watched) || /\bck-(?:page|public|site)-brand\b|\bck-brand-word\b|\bck-logo\b/.test(record.target.getAttribute('class') || '');
   let routeQueued = false;
   if (typeof MutationObserver !== 'undefined') {
-    new MutationObserver(() => {
-      if (!routeQueued) {
+    new MutationObserver(records => {
+      if (!routeQueued && records.some(counts)) {
         routeQueued = true;
         requestAnimationFrame(() => {
           routeQueued = false;

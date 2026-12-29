@@ -1074,10 +1074,6 @@
 .cks-neg { color: var(--cks-red); font-weight: 700; }
 .cks-neu { color: var(--cks-muted); }
 
-body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
-  display: none;
-}
-
 /* Mini 10-bar L10 Sparkline */
 .cks-spark {
   display: inline-flex;
@@ -1985,7 +1981,7 @@ section.mb-box[data-box="court-kings"] > header.mb-box-h {
   overflow: visible !important;
 }
 
-body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
+body:not(.ck-none) [data-testid="ck-board-mode-switch"] {
   display: inline-flex !important;
 }
 
@@ -4636,7 +4632,7 @@ a.ckx-settings-tab { display: inline-flex; align-items: center; justify-content:
 
 /* Mobile (<= 760px): hide Beginner | Pro mode switch and onboarding mode picker */
 @media (max-width: 760px) {
-  body:has(.mb-top) [data-testid="ck-board-mode-switch"],
+  body:not(.ck-none) [data-testid="ck-board-mode-switch"],
   [data-testid="ck-board-mode-switch"],
   .ckx-mode-switch,
   [data-testid="ck-welcome-banner"] {
@@ -9284,3 +9280,8 @@ html[data-mb-style="d"] .cks-prop-line .cks-alt-odds .cks-alt-hot {
     overflow-wrap: normal;
   }
 }
+
+/* Player cards far from the screen are not drawn until they come near it, so opening the list, a filter or a player is much quicker on a phone.
+   Nothing sticks out of a card, so nothing is cut off. These heights are a first guess: props-early.js learns the real ones and keeps them. */
+html[data-ck-cards-wait] .cks-root article[data-id]:is(.cks-mcard, .cks-bcard) { content-visibility: auto; contain-intrinsic-size: auto 420px; }
+@media (max-width: 1160px) { html[data-ck-cards-wait] .cks-root article[data-id]:is(.cks-mcard, .cks-bcard) { contain-intrinsic-size: auto 600px; } }

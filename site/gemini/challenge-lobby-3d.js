@@ -10,6 +10,11 @@
 
   const qs = (sel, root = document) => root.querySelector(sel);
   const qsa = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  // Written only when it really changes. A change wakes the watcher below, so writing the same thing again would keep it running for ever.
+  const setText = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
+  const setBar = (el, pct) => { if (el && el.style.getPropertyValue("--pct") !== pct) el.style.setProperty("--pct", pct); };
+  const setClass = (el, name, on) => { if (el.classList.contains(name) !== on) el.classList.toggle(name, on); };
+  const desktop = window.matchMedia(`(min-width: ${DESKTOP_BP}px)`);
 
   function readHoopStats() {
     let tokens = 0;
@@ -55,18 +60,18 @@
 
     // Level HUD & Milestone
     const hudLevel = qs("[data-lobby-level-text]");
-    if (hudLevel) hudLevel.textContent = level ? `Level ${level} / 10` : "10 Levels";
+    setText(hudLevel, level ? `Level ${level} / 10` : "10 Levels");
 
     const achLevelVal = qs("[data-lobby-ach-level-val]");
     const achLevelBar = qs("[data-lobby-ach-level-bar]");
-    if (achLevelVal) achLevelVal.textContent = level ? `${level} / 10` : "— / 10";
-    if (achLevelBar) achLevelBar.style.setProperty("--pct", `${Math.min(100, Math.max(level ? 10 : 6, level * 10))}%`);
+    setText(achLevelVal, level ? `${level} / 10` : "— / 10");
+    setBar(achLevelBar, `${Math.min(100, Math.max(level ? 10 : 6, level * 10))}%`);
 
     // Hot Streak Milestone
     const achStreakVal = qs("[data-lobby-ach-streak-val]");
     const achStreakBar = qs("[data-lobby-ach-streak-bar]");
-    if (achStreakVal) achStreakVal.textContent = `${best} / 10`;
-    if (achStreakBar) achStreakBar.style.setProperty("--pct", `${Math.min(100, Math.max(best ? 10 : 4, best * 10))}%`);
+    setText(achStreakVal, `${best} / 10`);
+    setBar(achStreakBar, `${Math.min(100, Math.max(best ? 10 : 4, best * 10))}%`);
 
     // Token Vault HUD & Milestone (target milestone next 1,000 tokens)
     const target = Math.max(1000, Math.ceil((tokens + 1) / 1000) * 1000);
@@ -74,16 +79,14 @@
     const tokFormatted = tokens.toLocaleString("en-US");
     const targetFormatted = target.toLocaleString("en-US");
 
-    qsa("[data-lobby-tokens-val]").forEach((el) => {
-      el.textContent = tokFormatted;
-    });
+    qsa("[data-lobby-tokens-val]").forEach((el) => setText(el, tokFormatted));
     const hudTokBar = qs("[data-lobby-tokens-bar]");
-    if (hudTokBar) hudTokBar.style.setProperty("--pct", `${pct}%`);
+    setBar(hudTokBar, `${pct}%`);
 
     const achTokVal = qs("[data-lobby-ach-tokens-val]");
     const achTokBar = qs("[data-lobby-ach-tokens-bar]");
-    if (achTokVal) achTokVal.textContent = `${tokFormatted} / ${targetFormatted}`;
-    if (achTokBar) achTokBar.style.setProperty("--pct", `${pct}%`);
+    setText(achTokVal, `${tokFormatted} / ${targetFormatted}`);
+    setBar(achTokBar, `${pct}%`);
 
     // Coins pill mirrors real #header-balance when visible
     const coinPill = qs("[data-lobby-coins-text]");
@@ -91,18 +94,17 @@
     const isGuest = document.documentElement.classList.contains("ck-guest");
     if (coinPill) {
       if (!isGuest && headerBal && headerBal !== "—") {
-        coinPill.textContent = `$${headerBal} Coins`;
+        setText(coinPill, `$${headerBal} Coins`);
       } else {
-        coinPill.textContent = isGuest ? "Free Play" : "Play Coins";
+        setText(coinPill, isGuest ? "Free Play" : "Play Coins");
       }
     }
 
     // Sound pill mirrors real sound button
     const hudSound = qs('[data-lobby-action="sound"]');
     if (hudSound) {
-      hudSound.setAttribute("aria-pressed", String(!mute));
-      const label = qs("span", hudSound);
-      if (label) label.textContent = mute ? "Sound Off" : "Sound On";
+      if (hudSound.getAttribute("aria-pressed") !== String(!mute)) hudSound.setAttribute("aria-pressed", String(!mute));
+      setText(qs("span", hudSound), mute ? "Sound Off" : "Sound On");
     }
   }
 
@@ -114,24 +116,24 @@
 
     const chat = qs(".lc-chat");
     const isFull = arena.classList.contains("is-full");
-    const isDesktop = window.innerWidth >= DESKTOP_BP;
+    const isDesktop = desktop.matches;
     const shouldDock = Boolean(chat && isDesktop && !isFull);
 
     if (shouldDock) {
       if (chat.parentElement !== slot) {
         slot.appendChild(chat);
       }
-      dock.classList.add("has-live-chat");
-      dock.classList.remove("is-mobile-hidden");
+      setClass(dock, "has-live-chat", true);
+      setClass(dock, "is-mobile-hidden", false);
     } else {
       if (chat && chat.parentElement === slot) {
         const anchor = qs(".lc-tab", arena) || qs(".sa-full", arena) || qs(".canvas-shell", arena);
         if (anchor) anchor.after(chat);
         else arena.appendChild(chat);
       }
-      dock.classList.toggle("has-live-chat", false);
+      setClass(dock, "has-live-chat", false);
       // On mobile/tablet, avoid showing a redundant empty dock card when live chat is already visible inside .sa-arena
-      dock.classList.toggle("is-mobile-hidden", Boolean(chat && !isDesktop));
+      setClass(dock, "is-mobile-hidden", Boolean(chat && !isDesktop));
     }
   }
 
@@ -270,9 +272,11 @@
       trail: [],
     }));
 
+    const arena = qs(".sa-arena");
+    let inView = true;
     function shouldRun() {
       const full = Boolean(qs(".sa-arena.is-full"));
-      return !reduceMotion && !document.hidden && !full;
+      return !reduceMotion && !document.hidden && !full && inView;
     }
 
     function syncLoop() {
@@ -287,11 +291,14 @@
       }
     }
 
-    function hoopPos() {
-      const narrow = width < 640;
-      const px = mx * 18 + Math.sin(elapsed * 0.36) * 10;
-      const py = my * 10 + Math.cos(elapsed * 0.29) * 6;
-      const slot = qs(".tb-slot");
+    // The frame the hoop hangs on is measured a few times a second. Measuring it in every frame kept the phone busy.
+    const slot = qs(".tb-slot");
+    let hang = null;
+    let hungAt = -1e9;
+    function hangSpot(narrow) {
+      const now = performance.now();
+      if (hang && now - hungAt < 250) return hang;
+      hungAt = now;
       let hx = width * (narrow ? 0.80 : 0.68);
       let hy = narrow ? 185 : 210;
       if (slot) {
@@ -303,6 +310,15 @@
           hy = Math.max(125, (sr.top - cr.top) + sr.height * (narrow ? 0.45 : 0.34));
         }
       }
+      hang = { hx, hy };
+      return hang;
+    }
+
+    function hoopPos() {
+      const narrow = width < 640;
+      const px = mx * 18 + Math.sin(elapsed * 0.36) * 10;
+      const py = my * 10 + Math.cos(elapsed * 0.29) * 6;
+      const { hx, hy } = hangSpot(narrow);
       return {
         hx: hx + px * 0.5,
         hy: hy + py * 0.5,
@@ -602,7 +618,7 @@
 
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const slot = qs(".tb-slot");
+      hang = null;
       let bandH = 620;
       if (slot) {
         const sr = slot.getBoundingClientRect();
@@ -670,9 +686,12 @@
     window.addEventListener("resize", resize, { passive: true });
     document.addEventListener("visibilitychange", syncLoop);
 
-    const arena = qs(".sa-arena");
     if (arena && typeof MutationObserver !== "undefined") {
       new MutationObserver(syncLoop).observe(arena, { attributes: true, attributeFilter: ["class"] });
+    }
+    // Nobody sees the balls once the page is scrolled past them.
+    if (typeof IntersectionObserver !== "undefined") {
+      new IntersectionObserver((entries) => { inView = entries[entries.length - 1].isIntersecting; syncLoop(); }).observe(canvas);
     }
 
     resize();
