@@ -82,7 +82,7 @@ test('hosted rollout serves permanent free signup and keeps checkout closed',asy
   const offer=await (await fetch(origin+'/api/membership')).json();
   assert.equal(offer.checkoutOpen,false);
   assert.deepEqual(offer.plans.map(p=>p.id),['free','weekly']);
-  for(const path of ['/','/signup','/join','/sign-in','/public-shell.js','/foundations/accounts.js']){
+  for(const path of ['/','/signup','/join','/sign-in','/guide/copy-other-members','/guide/ladder-challenge','/guide/short-on-time','/guide/do-your-own-research','/guide/follow-the-kings-props','/get-the-app','/nba-ladder-challenge-guide.html','/what-is-an-nba-player-prop.html','/public-shell.js','/foundations/accounts.js']){
     const response=await fetch(origin+path,{redirect:'manual'});
     assert.equal(response.status,200,path);
     const text=await response.text();
