@@ -17,7 +17,9 @@ test('weekly draft: access, receipt transitions, account switch, direct routes a
     return verified.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');
   };
   const root=await req('/');
-  assert.match(await root.text(),/canonical" href="https:\/\/court-kingz.com\/"/);
+  const markup=await root.text();
+  assert.match(markup,/<a href="\/nba\/players">NBA player statistics/);
+  assert.match(markup,/canonical" href="https:\/\/court-kingz.com\/"/);
   assert.equal((await req('/props')).headers.get('location'),'/');
   assert.equal((await req('/signup')).status,200);
   for(const p of ['monthly','lifetime','weekly','trial-30d']) assert.equal((await req('/membership/checkout/'+p)).headers.get('location'),'/signup');
@@ -28,6 +30,14 @@ test('weekly draft: access, receipt transitions, account switch, direct routes a
   assert.deepEqual(await door(''),[false,401,401]);
   const free=await join(email);
   assert.equal((await req('/dashboard',free)).status,200);
+  for (const cookie of ['',free]) {
+    for(const alias of ['/props','/home','/home.html','/install','/install.html','/landing','/landing.html','/sign-up']){
+      const r=await req(alias+'?source=example',cookie);
+      assert.equal(r.status,308);
+      assert.equal(r.headers.get('location'),(alias==='/props'?'/':'/signup')+'?source=example');
+    }
+  }
+  assert.equal((await req('/',free)).status,302);
   assert.equal((await req('/api/session',free)).status,200);
   assert.deepEqual(await door(free),[true,101,101]);
   const alt=cookie=>req('/api/account/pro-pick',cookie,{ids:['test::alt-1','other::alt-2']}).then(r=>r.status);

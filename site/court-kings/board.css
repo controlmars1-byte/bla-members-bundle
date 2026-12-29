@@ -6520,12 +6520,12 @@ html .cks-table .cks-prop-line,
 }
 
 @media (min-width: 1161px) {
-  html.ck-auth-on[data-ck-mode="pro"] .cks-board-body {
+  html:is(.ck-auth-on,[data-ck-owner="guest"])[data-ck-mode="pro"] .cks-board-body {
     container: ck-pro-board / inline-size;
   }
   @container ck-pro-board (max-width: 84rem) {
-    html.ck-auth-on[data-ck-mode="pro"] .cks-grid { grid-template-columns: minmax(225.4px, 276px) minmax(0, 1fr); }
-    html.ck-auth-on[data-ck-mode="pro"] .cks-grid > .cks-drawer { display: none; }
+    html:is(.ck-auth-on,[data-ck-owner="guest"])[data-ck-mode="pro"] .cks-grid { grid-template-columns: minmax(225.4px, 276px) minmax(0, 1fr); }
+    html:is(.ck-auth-on,[data-ck-owner="guest"])[data-ck-mode="pro"] .cks-grid > .cks-drawer { display: none; }
   }
 
 }
@@ -8628,9 +8628,10 @@ html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data
 [data-box="progress"] .mb-chart-empty { display: none !important; }
 
 /* Signed-out Props presentation only; server still enforces private actions. */
-html.ck-guest .cks-root :is(.cks-dock,.cks-coin-tag,.cks-rail,.cks-active-chips,.cks-top-filters-btn,[data-role="top-leaders-btn"],[data-act="toggle-list"],[data-act="star"],[data-act="toggle-slip"]),
+html.ck-guest:not([data-ck-owner="guest"]) .cks-root :is(.cks-rail,.cks-top-filters-btn),
+html.ck-guest .cks-root :is(.cks-dock,.cks-coin-tag,.cks-active-chips,[data-role="top-leaders-btn"],[data-act="toggle-list"],[data-act="star"],[data-act="toggle-slip"]),
 html.ck-guest [data-testid="ck-compact-progress"] { display:none !important; }
-@media (min-width: 1161px) { html.ck-guest .cks-root .cks-grid { grid-template-columns: minmax(0, 1fr); } html.ck-guest .cks-grid > .cks-drawer { display: none; } }
+@media (min-width: 1161px) { html.ck-guest:not([data-ck-owner="guest"]) .cks-root .cks-grid { grid-template-columns: minmax(0, 1fr); } html.ck-guest .cks-grid > .cks-drawer { display: none; } }
 
 /* Court Kings player cards: LAST 5 MPG and role-trend pills sit in the centre of the card. */
 html body .cks-root article.cks-mcard .cks-nba-subline {

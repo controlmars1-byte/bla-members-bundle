@@ -319,6 +319,20 @@
       session = initial;
       document.documentElement.style.visibility = "";
     }
+    // Recheck a foreground subscription at expiry, independently of the board poll.
+    if (owner && initial?.premiumSignals) {
+      if (initial.accessRemainingMs>0 && initial.accessRemainingMs<2147483647)
+        window.setTimeout(check,initial.accessRemainingMs);
+      let busy = false;
+      window.setInterval(async () => {
+        if (document.hidden || !session || busy) return;
+        busy = true;
+        const ticket = generation;
+        const r = await cookieJson("/api/session?scope=1").catch(()=>null);
+        busy = false;
+        if (ticket===generation && (!r?.ok || identity !== key(r.json))) check();
+      },60000);
+    }
     window.addEventListener("focus", check);
     window.addEventListener("pagehide", suspend);
     window.addEventListener("pageshow", e => { if (e.persisted) check(); });

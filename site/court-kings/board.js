@@ -651,7 +651,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   // Visitors see the same cards and breakdown as members; filters, slip and saving stay members-only.
-  const PUBLIC_PAGE = location.pathname.replace(/\/+$/, '') === '/props';
+  const guestPreview = () => document.documentElement.dataset.ckOwner === 'guest';
+  const PUBLIC_PAGE = !guestPreview() && location.pathname.replace(/\/+$/, '') === '/props';
   const GUEST_BLOCKED_ACTS = new Set(['toggle-list','star','toggle-dock','toggle-slip','open-filters','toggle-filter','reset-filters','toggle-pro-alt','quick-start','ps-leaderboard','pick-market','sort-select','sort-col']);
   const GUEST_BLOCKED_VIEWS = new Set(['movers', 'mylist', 'watchlist']);
   const GUEST_BLOCKED_QS = new Set(['leaders', 'cushion', 'minutes_up', 'threes', 'form', 'defense', 'saved']);
@@ -3296,10 +3297,19 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   function renderFiltersSectionsHtml(ds, ranked, diagnostics, isBeginner) {
-    if (guestVisitor()) return '';
-    return renderKingQueenFilters() + renderViewsShortcutsSection(isBeginner) + (isBeginner
+    if (guestVisitor() && !guestPreview()) return '';
+    const sections = renderKingQueenFilters() + renderViewsShortcutsSection(isBeginner) + (isBeginner
       ? renderBeginnerFiltersHtml(ds, ranked, diagnostics)
       : renderProFiltersHtml(ds, ranked, diagnostics));
+    if (!guestPreview()) return sections;
+    // Public filters mirror the free layout. Private actions remain unavailable.
+    const preview = document.createElement('template');
+    preview.innerHTML = sections;
+    for (const field of preview.content.querySelectorAll('button,input,select,textarea')) {
+      field.disabled = true;
+      field.title = 'Sign in to use member filters';
+    }
+    return preview.innerHTML;
   }
 
   function renderInlineRailFilters(ds, ranked, diagnostics, totalActiveFilters, isBeginner) {
@@ -4297,7 +4307,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const el = ev.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act;
-    if (guestVisitor() && GUEST_BLOCKED_ACTS.has(act)) {
+    if (guestVisitor() && GUEST_BLOCKED_ACTS.has(act) && !(guestPreview() && act === 'open-filters')) {
       ev.preventDefault();
       return;
     }
@@ -5089,9 +5099,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   // Automatic 15-minute slate poll; filter & mode changes never trigger NBA.com or paid AI requests
   const pollTimer = window.setInterval(() => {
     if (!document.hidden && !disposed && state.subPage !== 'scorecard') {
+      const attempt=++slateRequest;
       apiJson('court-kings/slate')
         .then(slate => {
-          if (!disposed && slate?.props) {
+          if (!disposed && attempt===slateRequest && slate?.props) {
+            if (slate.premiumSignals===false) state.kingSignal=false;
             state.slate = slate;
             render();
           }

@@ -52,7 +52,7 @@
   }
 
   if (!location.hash || location.hash === "#") {
-    history.replaceState(null, "", PATH + location.search + PUBLIC[PATH]);
+    history.replaceState(null, "", location.pathname + location.search + PUBLIC[PATH]);
   }
 
   const gate = "/sign-in";
@@ -109,6 +109,7 @@
         </a>
       </div>`;
     document.body.prepend(nav);
+    if (signedIn && PATH === "/dashboard") document.dispatchEvent(new Event("ck:member-nav-mounted"));
     const hash = location.hash || "";
     const current = PATH === "/challenge-center" ? "challenge" : PATH === "/leaderboard" ? "leaderboard" : PATH === "/bot" ? "bot" : PATH === "/hub" ? "hub" : PATH === "/dashboard" && /member=court-kings/.test(hash) ? "props" : AUTH ? "" : PATH === "/dashboard" || PATH === "/props" ? "props" : "home";
     nav.querySelector(`[data-nav="${current}"]`)?.classList.add("is-on");

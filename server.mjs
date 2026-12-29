@@ -3910,7 +3910,7 @@ function ckPublicApiRoute(route) {
 function ckAiWatchingSource(value) {
   return /AI Watching/i.test(String(value || ""));
 }
-async function weeklyPremium(user,now) {
+async function weeklyPremium(user,now,scope) {
   if (!weeklyDraft()) return true;
   if (user.roles?.includes('admin')) return true;
   const account=ckUsers.get(String(user.id).replace(CK_ACCOUNT_PREFIX,""));
@@ -3923,7 +3923,13 @@ async function weeklyPremium(user,now) {
   const stored=ckPaidMemberMap()[email];
   const legacy=ckTrialActive(account) || ckTestPaidEmail(email) ||
     Boolean(stored?.active && (stored.status ? ckGamePaidRow(stored.status,stored.planId) : await ckPaidForGame(account)));
-  return premiumAccess({legacy,proof,plan,now:Number(now)});
+  const active=premiumAccess({legacy,proof,plan,now:Number(now)});
+  if (scope && active) {
+    const trial=Number(ckTrialMap()[ckTrialEmailKey(email)]?.endsAt);
+    const expiry=legacy ? trial : proof?.until;
+    if (expiry>Number(now)) scope.accessRemainingMs=expiry-Number(now);
+  }
+  return active;
 }
 function ckPublicSlate(slate) {
   const props = Array.isArray(slate && slate.props) ? slate.props.filter((row) => !ckAiWatchingSource(row && row.source) && !/tiffany/i.test(`${row?.source || ""} ${row?.bookmaker || ""}`))
@@ -8686,7 +8692,8 @@ async function authRoute(req, route, cfg, f, nowSec) {
     if (!s2) return json4(401, { error: "signed out" });
     const live = ckUsers.get(s2.sub);
     if (live && !await ckHasPaidMembership(live)) return json4(401, { error: "signed out" });
-    const scope = weeklyDraft() ? {premiumSignals:await weeklyPremium({id:CK_ACCOUNT_PREFIX+s2.sub,roles:s2.roles},nowSec*1000)} : {};
+    const scope = {};
+    if (weeklyDraft()) scope.premiumSignals=await weeklyPremium({id:CK_ACCOUNT_PREFIX+s2.sub,roles:s2.roles},Date.now(),scope);
     if (weeklyDraft() && new URL(req.url,"http://localhost").searchParams.has("scope"))
       return json4(200,{id:CK_ACCOUNT_PREFIX+s2.sub,...scope});
     const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
@@ -9434,14 +9441,18 @@ async function servePublicPage(req, res, head) {
     if (clean === "/") {
       if (await signedInMember(req)) return redirectPublic(res,"/dashboard"+u.search);
       const html=(await accountShell("guest"))
+        .replace('<div id="root"></div>', '<div id="root"><noscript><h1>COURT KINGZ NBA Player Props</h1><p>Explore public NBA statistics and settled King Props and Queen Alt results. Enable JavaScript for player breakdowns and filters.</p><a href="/nba/players">NBA player statistics</a> · <a href="/signup">Membership options</a> · <a href="/sign-in">Sign in</a></noscript></div>')
         .replace('<meta name="robots" content="noindex" />','<link rel="canonical" href="https://court-kingz.com/" />');
       res.writeHead(200,{...SEC,"content-type":"text/html; charset=utf-8","cache-control":"private, no-store","vary":"Cookie"});
       return res.end(head?undefined:html);
     }
     if (clean === "/signup") return serveStatic("/install.html",req,res,head);
-    if (["/home","/home.html","/landing","/landing.html","/install","/install.html","/sign-up"].includes(clean))
-      return redirectPublic(res,"/signup"+u.search);
-    if (clean==="/props") return redirectPublic(res,"/"+u.search);
+    const marketing = ["/home","/home.html","/landing","/landing.html","/install","/install.html","/sign-up"].includes(clean);
+    if (marketing || clean==="/props") {
+      // Only static aliases are permanent. Session-dependent destinations stay temporary.
+      res.writeHead(308,{location:(marketing?"/signup":"/")+u.search,"cache-control":"no-store",...SEC});
+      return res.end();
+    }
     if (/^\/membership\/checkout(?:\/|$)/.test(clean) && !["/membership/checkout/coins-again","/membership/checkout/coins-add"].includes(clean)) return redirectPublic(res,"/signup");
   }
   if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {

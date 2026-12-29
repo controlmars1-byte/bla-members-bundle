@@ -1,3 +1,6 @@
+html[data-ck-owner] .mb-top,
+html[data-ck-owner] .mb-side,
+html[data-ck-owner] #root [aria-label="Sign out"],
 html.ck-public-page .mb-top,
 html.ck-public-page .mb-tabbar,
 html.ck-public-page .mb-side,

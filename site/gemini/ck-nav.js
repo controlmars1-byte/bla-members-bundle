@@ -587,6 +587,8 @@
   window.addEventListener("hashchange",()=>{
     headers().forEach(header=>{closeDrawer(header);syncDesktopActive(header);const drawer=header.querySelector("[data-ck-nav-drawer]");if(drawer)drawer.innerHTML=drawerHtml();});
   });
+  // Initial member header needs the existing enhanced menu and spinning brand before first paint.
+  document.addEventListener("ck:member-nav-mounted", boot);
   let bootTimer = 0;
   function scheduleBoot() {
     if (bootTimer) return;
