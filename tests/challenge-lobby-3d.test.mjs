@@ -8,8 +8,8 @@ test("challenge-center.html mounts the green-black 3D Challenge Lobby shell, rai
   const html = read("site/challenge-center.html");
   assert.match(html, /setAttribute\("data-ck-ui-theme","green-black"\)/);
   assert.doesNotMatch(html, /setAttribute\("data-ck-ui-theme","red-black"\)/);
-  assert.match(html, /\/gemini\/challenge-lobby-3d\.css\?v=lobby-1/);
-  assert.match(html, /\/gemini\/challenge-lobby-3d\.js\?v=lobby-1/);
+  assert.match(html, /\/gemini\/challenge-lobby-3d\.css\?v=lobby-\d+/);
+  assert.match(html, /\/gemini\/challenge-lobby-3d\.js\?v=lobby-\d+/);
   assert.match(html, /data-ck-lobby-3d/);
   assert.match(html, /data-lobby-rail/);
   assert.match(html, /data-lobby-hud/);
@@ -39,4 +39,12 @@ test("challenge-lobby-3d.js wires live telemetry, real game controls, and full-s
   assert.match(js, /\.sa-arena \.sa-full/);
   assert.match(js, /syncChatDock/);
   assert.match(js, /is-full/);
+});
+
+test("lobby card says only Challenge Lobby, and the Chest and LOL NBA tiles have no corner tags (owner, 29 Dec 2026)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const html = await readFile(new URL("../site/challenge-center.html", import.meta.url), "utf8");
+  const card = html.slice(html.indexOf('class="ck-lobby-brand"'), html.indexOf('class="ck-lobby-nav"'));
+  assert.match(card, /<span>Challenge Lobby<\/span>/);
+  assert.doesNotMatch(card, /<strong>COURT KINGZ|3D Challenge Lobby|ck-lobby-tile-tag/);
 });

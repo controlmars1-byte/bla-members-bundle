@@ -14,14 +14,51 @@
   --ck-lob-shadow: 0 22px 48px rgba(0, 0, 0, 0.62), 0 0 28px rgba(0, 255, 136, 0.12), inset 0 1px 0 rgba(190, 255, 222, 0.12);
 }
 
+/* Interactive Ghost Basketball Shot Arcs band right under the header behind translucent Token Leaders */
+body.ck-challenge-court {
+  position: relative;
+}
+.ck-lobby-ghost-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 620px;
+  z-index: 1;
+  pointer-events: none;
+  display: block;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 80%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 80%, transparent 100%);
+}
+body.ck-challenge-court > header.ck-page-nav {
+  position: relative;
+  z-index: 5;
+}
+body.ck-challenge-court > .tb-slot {
+  position: relative;
+  z-index: 2;
+}
+/* Translucent Token Leaders interior so ghost basketballs arcing into the hoop shine through clearly */
+html body.ck-challenge-court .tb-frame {
+  background: linear-gradient(rgba(7, 26, 18, 0.24), rgba(4, 11, 8, 0.32)) no-repeat 8.5cqw 14cqw/83cqw calc(100% - 24cqw) border-box !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+}
+html body.ck-challenge-court .tb li {
+  background: rgba(6, 22, 15, 0.42) !important;
+}
+html body.ck-challenge-court .tb p {
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+}
+
 /* Outer 3D Lobby Console Shell */
 .sa-page.ck-lobby-page {
   position: relative;
+  z-index: 2;
   border-radius: 26px;
   padding: 14px;
   background:
     radial-gradient(640px 260px at 50% -60px, rgba(0, 255, 136, 0.14), transparent 70%),
-    linear-gradient(180deg, rgba(8, 19, 14, 0.86) 0%, rgba(4, 9, 7, 0.94) 100%);
+    linear-gradient(180deg, rgba(8, 19, 14, 0.84) 0%, rgba(4, 9, 7, 0.92) 100%);
   border: 1.5px solid rgba(0, 255, 136, 0.28);
   box-shadow:
     0 28px 70px rgba(0, 0, 0, 0.72),

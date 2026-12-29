@@ -173,14 +173,22 @@ a {
 
 .ck-wave-canvas {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: min(100%, 1080px);
   z-index: 0;
   pointer-events: none;
   display: block;
   will-change: transform;
   contain: layout paint;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
+}
+@media (max-width: 639.98px) {
+  .ck-wave-canvas {
+    height: min(100%, 920px);
+  }
 }
 
 /* ===========================
