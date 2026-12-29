@@ -34,19 +34,11 @@ test("Hub Forums topic pills, copy, filters, posts, and modal inputs are white o
   assert.match(glass, /html\[data-mb-style="g"\] \.fm-chip,/);
 });
 
-test("My Props Picks heading, body copy, and rows stay white on the dark card", () => {
-  const prism = read("site/theme/ck-prism.css");
+test("the My Props Picks box is gone, and the Bet Slip units tally stays (owner, 29 Dec 2026)", () => {
   const picks = read("site/gemini/props-picks.js");
-  assert.match(picks, /My Props Picks/);
-  assert.match(picks, /ck-picks-title/);
-  assert.match(picks, /color:#ffffff/);
-  assert.match(picks, /ck-picks-lead/);
-  assert.match(picks, /No props picks yet/);
-  assert.match(prism, /\.ck-picks-panel strong,/);
-  assert.match(prism, /\.ck-picks-panel \.ck-picks-title,/);
-  assert.match(prism, /\.ck-picks-panel \.ck-picks-row span \{[\s\S]*color: #ffffff !important;/);
-  assert.match(prism, /\.ck-picks-panel \.ck-picks-lead,/);
-  assert.match(prism, /color: #cbd5e1 !important;/);
+  assert.doesNotMatch(picks, /ck-picks-title|data-picks-list|createElement\("section"\)/);
+  assert.match(picks, /data-units-tally/);
+  assert.match(picks, /window\.CKPropsPicks/);
 });
 
 test("public header BELL control is removed from Court Kingz nav markup", () => {

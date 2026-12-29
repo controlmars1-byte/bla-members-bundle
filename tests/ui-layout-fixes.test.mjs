@@ -186,7 +186,6 @@ test("props-picks MutationObserver is guarded, debounced, and does not observe d
   assert.match(src, /setTimeout\(\(\) => \{[\s\S]*paintSlipTallies\(\);[\s\S]*\}, 150\)/);
   assert.match(src, /tallyObs\.observe\(\s*document\.body/);
   assert.doesNotMatch(src, /observe\(\s*document\.documentElement,\s*\{\s*childList:\s*true,\s*subtree:\s*true\s*\}/);
-  assert.match(src, /ck-picks-panel/);
   assert.match(src, /if \(tally\.textContent !== next\) tally\.textContent = next/);
   assert.match(src, /tallyObs\.disconnect\(\)/);
 });
@@ -195,7 +194,6 @@ test("Court Kings My Progress sits under the header without a body-level picks s
   const src = readFileSync(join(ROOT, "site/gemini/props-picks.js"), "utf8");
   const css = readFileSync(join(ROOT, "site/public-shell.css"), "utf8");
   assert.doesNotMatch(src, /querySelector\("\.mb-main"\) \|\| document\.body/);
-  assert.match(src, /if \(!host\) return;/);
   assert.match(css, /body > #ck-props-picks \{\s*display: none !important;/);
 });
 
