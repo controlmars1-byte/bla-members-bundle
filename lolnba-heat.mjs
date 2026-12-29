@@ -122,11 +122,12 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
     }
   }
 
-  // It appears on the next rocket spot in front of the racer in the middle, so whoever is behind has the better chance of it.
+  // It appears on the next rocket spot in front of the racer in the middle, so whoever is behind has the better chance of it. When they are too
+  // near the finish for that, it appears in front of the last one.
   function bringRocket() {
     const next = ROCKET_SECONDS[rocketsOut.length], going = racers.filter(r => !r.dnf && !r.sim.finished).sort((a, b) => a.sim.z - b.sim.z);
     if (!crowd || next === undefined || tick < next / SIM.dt || going.length < 2) return;
-    const from = going[Math.floor((going.length - 1) / 2)].sim.z + 65, place = rocketPlaces.find(c => c.z >= from && !rocketsOut.some(r => r.z === c.z));
+    const ahead = p => rocketPlaces.find(c => c.z >= p.sim.z + 65 && !rocketsOut.some(r => r.z === c.z)), place = ahead(going[Math.floor((going.length - 1) / 2)]) ?? ahead(going[0]);
     if (place) rocketsOut.push({ id: rocketsOut.length + 1, x: place.x, z: place.z });
   }
 

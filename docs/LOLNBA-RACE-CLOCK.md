@@ -42,7 +42,7 @@ Everybody starts side by side on one line, up to eleven racers. A bigger field h
 
 ## Rockets, turtles and tokens (owner, 29 December 2026)
 
-- Three rockets a race. One appears at each minute (60, 120 and 180 seconds) on the next rocket spot ahead of the racer in the middle, so whoever is behind has the better chance. This replaces the ten rockets there used to be.
+- Three rockets a race. One appears at each minute (60, 120 and 180 seconds) on the next rocket spot ahead of the racer in the middle, so whoever is behind has the better chance. If the middle racer is too near the finish it appears ahead of the last one. This replaces the ten rockets there used to be.
 - A fired rocket flies, with flames, to whoever is in first when it is fired. They are thrown up and come back at the start line, even if they had passed halfway. The racer in first cannot fire one until somebody is in front of them.
 - A turtle goes straight ahead, or to the side its racer is steering. It only slows: one flip and two seconds.
 - A token or any other pick-up goes the moment the kart reaches it, with a coin sound for a token. The phone shows it at once and the server confirms it a moment later.

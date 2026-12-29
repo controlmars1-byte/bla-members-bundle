@@ -14,6 +14,7 @@ test('three rockets a race, one at each minute, in front of whoever is behind', 
   assert.deepEqual([...ROCKET_SECONDS], [60, 120, 180]); const h = make(), seen = []; let last = 0;
   for (let s = 1; s < 240; s++) { wait(h, s, [100, 2000]); const out = h.frame().rockets; if (out.length !== last) { seen.push(s); last = out.length; } }
   assert.deepEqual(seen, [60, 120, 180]); const out = h.frame().rockets; assert.equal(new Set(out.map((r) => r[2])).size, 3); assert.ok(out[0][2] >= 165 && out[0][2] < 1000, 'near the one who is behind: ' + out[0][2]);
+  const late = make(3); wait(late, 61, [900, 3700, 3750]); assert.deepEqual(late.frame().rockets.map((r) => r[2] > 965 && r[2] < 1500), [true], 'most are nearly there, so it goes in front of the last one');
   const alone = make(1); wait(alone, 61, [100]); assert.deepEqual(alone.frame().rockets, [], 'nobody to fire it at');
 });
 
