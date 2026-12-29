@@ -146,3 +146,14 @@ test('guestSignalRecords sums settled King and Queen records across completed sl
  assert.deepEqual(empty.king,{hits:0,misses:0,decided:0,hitRatePct:null});
  assert.deepEqual(empty.queen,{hits:0,misses:0,decided:0,hitRatePct:null});
 });
+
+test('public King replay and saved grade count once, including misses, without pending picks', async () => {
+ const {replayAdditions}=await import('../king-prop-replay.mjs');
+ const replay=saved=>replayAdditions(saved,'2026-12-29');
+ const saved={...replay([])[0], publicSettledEligible:true};
+ const day={slateDate:saved.date,allResults:[saved,pending],signalsBreakdown:{King:{available:true,allResults:[saved,pending]}}};
+ const result=await guestSignalRecords({get:async()=>null},[saved.date],async()=>day,replay);
+ assert.deepEqual(result.king,{hits:10,misses:2,decided:12,hitRatePct:83});
+ assert.equal(result.settledHistory.kingHistory.length,12);
+ assert.doesNotMatch(JSON.stringify(result),/must not disclose/);
+});

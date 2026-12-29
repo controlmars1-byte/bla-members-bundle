@@ -322,3 +322,18 @@ test('dashboard Challenge Center removes in-page Rocket Ladder mount and routes 
   assert.doesNotMatch(bundle, /\["ladder","Rocket Ladder Challenge"/);
   assert.match(bundle, /if\(\(c==="challenges"\|\|c==="ladder"\)&&window\.location\.pathname!=="\/index\.html"\)\{window\.location\.assign\("\/challenge-center"\);return\}/);
 });
+
+test('pending Queen keeps lowest per game, player and stat, independent of order', () => {
+  const entries = [4.5, 2.5, 3.5, 2.5, 8.5, 5.5, 7.5, 2.5, 4.5].map((line, i) => ({
+    id: String(i), player: i === 7 ? 'Other' : 'Jayson Tatum', gameKey: i === 8 ? 'B' : 'A',
+    market: ['pts','pts','pts','pts','reb','ast','ast','pts','pts'][i],
+    line: line + 2, queenAltLine: {line}, side:'over', signalsEvaluated:true, signals:['Queen'], originalScore:80
+  }));
+  for (const rows of [entries, [...entries].reverse()]) {
+    const result = gradeScorecardSnapshot({entries: rows});
+    const q = result.signalsBreakdown.Queen;
+    assert.deepEqual(q.allResults.map(r=>r.id).sort(), ['1','4','5','7','8']);
+    assert.equal(q.summary.pending, 5);
+    assert.equal(result.allResults.length, entries.length);
+  }
+});

@@ -151,14 +151,11 @@ test('scope: only the results page uses the stamps; settlement, Ladder and Coins
   }
   const server = read('server.mjs');
   assert.equal(server.split('quarterMinutes: ckQuarterMinutes').length - 1, 1);
-  // Both public results views must stay cache-only. A third reader, a missing
-  // reader, or a live lookup in either view must fail this scope check.
-  const readers = server.split('\n').filter(line => line.includes('quarterMinutes: ckCachedQuarterMinutes'));
-  assert.equal(readers.length, 2);
+  // Both guest views share a single cache-only day reader.
+  assert.equal(server.split('quarterMinutes: ckCachedQuarterMinutes').length - 1, 1);
+  assert.match(server, /const readDay = requestedDate => [^;]*getGradedScorecardFromKv\(\{[^}]*cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes\s*\}\)/);
   for (const reader of ['newestCompletedGuestScorecard', 'guestSignalRecords']) {
-    const calls = readers.filter(line => line.includes('await ' + reader + '('));
-    assert.equal(calls.length, 1, reader);
-    assert.match(calls[0], /getGradedScorecardFromKv\(\{[^}]*cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes\s*\}\)/);
+    assert.equal(server.split('await ' + reader + '(kv2, dates, readDay,').length - 1, 1);
   }
   assert.doesNotMatch(server, /blowout/i);
 });

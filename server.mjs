@@ -5591,25 +5591,29 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
     return json2(200, await getPlayerStats(kv2));
   }
-  if (route === "court-kings/scorecard") {
-    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard }] = await Promise.all([
+  if (route === "court-kings/scorecard" || route === "public/signal-records") {
+    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard, guestSignalRecords }, { replayAdditions }, { formatEtSlateDate }] = await Promise.all([
       import("./site/court-kings/scorecard-server.mjs"),
       import("./site/court-kings/guest-settled-view.mjs"),
+      import("./king-prop-replay.mjs"),
+      import("./site/court-kings/top-group.mjs"),
     ]);
-    // Guest date input never selects unfinished rows or invokes pregame/provider writes.
-    const dates=await listGuestScorecardDates(kv2,now);
-    return json2(200,await newestCompletedGuestScorecard(kv2,dates,requestedDate=>getGradedScorecardFromKv({kv:kv2,requestedDate,nowMs:now,cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes}),str(url.searchParams.get("date"),16)||""));
+    const dates = await listGuestScorecardDates(kv2, now);
+    const cache = new Map();
+    const readDay = requestedDate => {
+      if (!cache.has(requestedDate)) cache.set(requestedDate, getGradedScorecardFromKv({
+        kv: kv2, requestedDate, nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes
+      }));
+      return cache.get(requestedDate);
+    };
+    const { settledHistory, ...records } = await guestSignalRecords(kv2, dates, readDay,
+      saved => replayAdditions(saved, formatEtSlateDate(now)));
+    if (route === "public/signal-records") return json2(200, records);
+    const day = await newestCompletedGuestScorecard(kv2, dates, readDay, str(url.searchParams.get("date"), 16) || "");
+    return json2(200, { ...day, settledHistory });
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
-  if (route === "public/signal-records") {
-    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { guestSignalRecords }] = await Promise.all([
-      import("./site/court-kings/scorecard-server.mjs"),
-      import("./site/court-kings/guest-settled-view.mjs"),
-    ]);
-    const dates = await listGuestScorecardDates(kv2, now);
-    return json2(200, await guestSignalRecords(kv2, dates, requestedDate => getGradedScorecardFromKv({ kv: kv2, requestedDate, nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes })));
-  }
   if (route === "public/leaderboards") {
     const board = await ckBuildPublicLeaderboards(kv2,{guestReadOnly:viewerIsGuest});
     if (!viewerIsGuest) return json2(200,board);
