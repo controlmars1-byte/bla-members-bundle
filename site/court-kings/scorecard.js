@@ -327,7 +327,7 @@ export function renderPropScorecardHtml({
         </div>
       ` : `
         <section class="cks-card-box cks-sc-markets" data-testid="ck-scorecard-rows">
-          <p class="cks-sc-markets-head">${activeSignal ? `<strong><span data-gfx-label="overs-by-market">Overs by market</span> · ${esc(activeSignalLabel)}</strong>` : `<strong class="cks-sc-slate-head">${allDates ? `Latest ${overallSummary.total} results` : 'Full slate / 60+'}</strong>`}</p>
+          <p class="cks-sc-markets-head">${activeSignal ? `<strong><span data-gfx-label="overs-by-market">Overs by market</span></strong>` : `<strong class="cks-sc-slate-head">${allDates ? `Latest ${overallSummary.total} results` : 'Full slate / 60+'}</strong>`}</p>
           <p>Tap a market to see its players.</p>
           <div class="cks-sc-market-list">
             ${markets.map(m => ({ ...m, rows: visibleRows.map((row, idx) => ({ row, idx })).filter(x => (x.row.marketLabel || x.row.market || 'Other') === m.label) })).filter(m => m.rows.length).map(m => `<details class="cks-sc-market" data-market="${esc(m.label)}" data-testid="ck-scorecard-market" ${filtered ? `data-auto="${esc(view + m.label)}" ${shutMarkets.has(view + m.label) ? '' : 'open'}` : openMarkets.has(m.label) ? 'open' : ''}>
@@ -385,7 +385,7 @@ export function renderPropScorecardHtml({
       ${signalCards(SIGNAL_CODES)}
       <!-- Actual Hit Rate & Complete Grade Counts Summary -->
       <section class="cks-neon-summary" style="padding-top:14px" aria-label="${activeSignal ? `Results: ${esc(activeSignalLabel)}` : 'All Results Summary'}">
-        ${activeSignal ? `<p class="cks-neon-summary-sub"><button type="button" class="cks-btn cks-btn-sm cks-sc-clear-signal" data-act="scorecard-signal" data-signal="" data-testid="ck-scorecard-clear-signal">Show All Elite (${overallSummary.total}) ✕</button></p>` : ''}
+        ${activeSignal ? `<p class="cks-neon-summary-sub"><strong class="cks-sc-signal-name" data-testid="ck-scorecard-signal-name">${activeSignal === 'King' ? 'Kingz Prop' : 'Queens Signal'}</strong></p>` : ''}
         <div class="cks-sc-kpis" data-testid="ck-scorecard-summary">
           <div class="cks-sc-kpi"><small>Total Props</small><strong data-testid="ck-sc-count-total">${summary.total}</strong></div>
           <div class="cks-sc-kpi is-green"><small>Wins</small><strong data-testid="ck-sc-count-hits">${summary.hits}</strong></div>
