@@ -14,9 +14,40 @@ const crosses = (p, previousZ, sim) => previousZ < p.z && p.z <= sim.z && Math.a
 export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites, takes = crosses, aimed = false }) {
   const charges = new Map(), turtles = [], beams = [];
   const pads = sites.map(p => ({ ...p, readyTick: 0 }));
+  const sorted = pads.every((p, i) => !i || p.z >= pads[i - 1].z);
+  const bucketCount = sorted ? ((Math.ceil(finishZ || 4096) + 64) >> 5) + 1 : 0;
+  const padBuckets = sorted ? new Array(bucketCount).fill(null) : null;
+  if (sorted) {
+    for (let i = 0; i < pads.length; i++) {
+      const p = pads[i];
+      if (!types.has(p.kind)) continue;
+      const b = Math.max(0, Math.min(bucketCount - 1, Math.floor(p.z) >> 5));
+      if (!padBuckets[b]) padBuckets[b] = [p];
+      else padBuckets[b].push(p);
+    }
+  }
   function collect(r, previousZ, tick) {
     if (!active(r) || r.bot || !r.sim.grounded || charges.has(r.id)) return false;
-    const box = pads.find(p => p.readyTick <= tick && types.has(p.kind) && takes(p, previousZ, r.sim));
+    let box = null;
+    if (sorted) {
+      const zMin = previousZ < r.sim.z ? previousZ : r.sim.z;
+      const zMax = previousZ > r.sim.z ? previousZ : r.sim.z;
+      const b0 = Math.max(0, Math.floor(zMin - 2) >> 5);
+      const b1 = Math.min(bucketCount - 1, Math.floor(zMax + 2) >> 5);
+      outer: for (let b = b0; b <= b1; b++) {
+        const list = padBuckets[b];
+        if (!list) continue;
+        for (let i = 0; i < list.length; i++) {
+          const p = list[i];
+          if (p.readyTick <= tick && takes(p, previousZ, r.sim)) { box = p; break outer; }
+        }
+      }
+    } else {
+      for (let i = 0; i < pads.length; i++) {
+        const p = pads[i];
+        if (p.readyTick <= tick && types.has(p.kind) && takes(p, previousZ, r.sim)) { box = p; break; }
+      }
+    }
     if (!box) return false;
     box.readyTick = tick + PICKUP_COOLDOWN;
     charges.set(r.id, box.kind);

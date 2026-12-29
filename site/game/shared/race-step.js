@@ -15,8 +15,8 @@ export function raceStep(p, input, tick, slowUntil = 0, impactUntil = 0) {
   const events = stepPlayer(p, input, tick * SIM.dt, isHit(tick, impactUntil));
   if (p.purpleFlight) p.purpleUsed = true;
   const section = Math.min(DISTRICT_NAMES.length - 1, Math.floor(p.z / DISTRICT_LENGTH));
-  if (events.includes("respawn")) { p.clearUntil = tick + 1 + BACK_TICKS; p.z = Math.max(p.z, (p.section ?? 0) * DISTRICT_LENGTH); }
-  else if (!p.falling && section > (p.section ?? 0)) { p.section = section; events.push("section"); }
+  if (events.length && events.includes("respawn")) { p.clearUntil = tick + 1 + BACK_TICKS; p.z = Math.max(p.z, (p.section ?? 0) * DISTRICT_LENGTH); }
+  else if (!p.falling && section > (p.section ?? 0)) { p.section = section; return events.length ? (events.push("section"), events) : ["section"]; }
   return events;
 }
 
@@ -42,10 +42,18 @@ const HOLES = Array.from({ length: Math.ceil(SIM.courseLength / 10) + 1 }, (_, i
 // How far a racer can be pushed sideways, up to `want`: never into the wall, and never off a piece of track they would have stayed on.
 function room(p, way, want, tick) {
   const wall = Math.max(0, SIM.laneHalfWidth - way * p.x), most = Math.min(want, wall); if (!HOLES[Math.floor(Math.max(0, p.z) / 10)]) return most;
-  for (const far of [most, Math.min(want / 2, wall)]) {
-    const v = shove(p, far), stop = v / brake(p), slide = (s) => (v * s - brake(p) * s * s / 2) * pace(p);
-    const holds = (k) => { const s = k * SIM.dt, z = p.z + Math.max(0, p.vz) * pace(p) * s, t = (tick + k) * SIM.dt, x = p.x + way * slide(Math.min(s, stop)); return !groundAt(p.x, z, t) || groundAt(x, z, t) && groundAt(x + way * 0.3, z, t); };
-    if (far > 0.05 && [2, 4, 6, 8, 10, 12, 14, 16].every(holds)) return far;
+  const pc = pace(p), br = brake(p), vzPos = Math.max(0, p.vz) * pc;
+  for (let pass = 0; pass < 2; pass++) {
+    const far = pass === 0 ? most : Math.min(want / 2, wall);
+    if (!(far > 0.05)) continue;
+    const v = shove(p, far), stop = v / br;
+    let ok = true;
+    for (let k = 2; k <= 16; k += 2) {
+      const s = k * SIM.dt, z = p.z + vzPos * s, t = (tick + k) * SIM.dt, st = s < stop ? s : stop;
+      const x = p.x + way * ((v * st - br * st * st / 2) * pc);
+      if (groundAt(p.x, z, t) && !(groundAt(x, z, t) && groundAt(x + way * 0.3, z, t))) { ok = false; break; }
+    }
+    if (ok) return far;
   }
   return 0;
 }
@@ -53,14 +61,21 @@ function room(p, way, want, tick) {
 // Two racers at the same step, each { seat, x, y, z, vx, vz, grounded, hit }. Null when they do not touch. Otherwise their new speeds:
 // both are pushed apart sideways, and one who came from behind cannot drive through the one in front. Nobody is ever pushed forward.
 export function touch(a, b, tick) {
-  if (a.seat > b.seat) return touch(b, a, tick)?.reverse() ?? null;
+  let swapped = false;
+  if (a.seat > b.seat) { const tmp = a; a = b; b = tmp; swapped = true; }
   const dx = b.x - a.x, dz = b.z - a.z, wide = KART.wide - Math.abs(dx), long = KART.long - Math.abs(dz);
   if (wide <= 0 || long <= 0 || Math.abs(b.y - a.y) >= KART.high) return null;
-  const way = Math.abs(dx) < 0.1 ? 1 : Math.sign(dx); if (way * (b.vx * pace(b) - a.vx * pace(a)) > 1) return null; // already on their way apart
-  const rear = dz > 0 ? a : b, front = rear === a ? b : a, behind = long < wide && rear.vz * pace(rear) > front.vz * pace(front) + 1;
-  const need = wide + SPARE, share = (p) => pace(p) * (behind && p === rear ? 2 : 1), first = room(a, -way, need * share(a) / (share(a) + share(b)), tick), farB = room(b, way, need - first, tick);
-  const farA = need - farB > first ? Math.max(first, room(a, -way, need - farB, tick)) : first, stop = (p) => (behind && p === rear ? Math.min(rear.vz, Math.max(0, front.vz) * pace(front) * 0.9 / pace(rear)) : p.vz);
-  return [{ vx: -way * shove(a, farA), vz: stop(a) }, { vx: way * shove(b, farB), vz: stop(b) }];
+  const pa = pace(a), pb = pace(b);
+  const way = Math.abs(dx) < 0.1 ? 1 : Math.sign(dx); if (way * (b.vx * pb - a.vx * pa) > 1) return null; // already on their way apart
+  const rear = dz > 0 ? a : b, front = rear === a ? b : a, pRear = rear === a ? pa : pb, pFront = front === a ? pa : pb;
+  const behind = long < wide && rear.vz * pRear > front.vz * pFront + 1;
+  const need = wide + SPARE, shareA = pa * (behind && a === rear ? 2 : 1), shareB = pb * (behind && b === rear ? 2 : 1);
+  const first = room(a, -way, need * shareA / (shareA + shareB), tick), farB = room(b, way, need - first, tick);
+  const farA = need - farB > first ? Math.max(first, room(a, -way, need - farB, tick)) : first;
+  const rearVz = behind ? Math.min(rear.vz, Math.max(0, front.vz) * pFront * 0.9 / pRear) : 0;
+  const outA = { vx: -way * shove(a, farA), vz: behind && a === rear ? rearVz : a.vz };
+  const outB = { vx: way * shove(b, farB), vz: behind && b === rear ? rearVz : b.vz };
+  return swapped ? [outB, outA] : [outA, outB];
 }
 
 // ---------- what others need to know about a racer to guess the next moment ----------

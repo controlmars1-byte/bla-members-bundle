@@ -36,45 +36,47 @@ export function jumpVelocityAt(z) {
   return PLAYER.jumpStartVelocity + progress * (PLAYER.jumpEndVelocity - PLAYER.jumpStartVelocity);
 }
 
+const NO_EVENTS = Object.freeze([]);
+
 // Advances p by one SIM.dt using `input`. `t` is raceTime at the START of the step.
 // Returns an array of events for feedback (sfx/camera shake/HUD).
 export function stepPlayer(p, input, t, impact = false) {
-  if (p.finished) return [];
+  if (p.finished) return NO_EVENTS;
   const dt = SIM.dt;
-  const events = [];
+  let events = null;
+  const emit = (e) => { if (events) events.push(e); else events = [e]; };
   const previousX = p.x, previousY = p.y, previousZ = p.z;
 
   if (p.courtLiftId) {
     const lift=courtLiftAt(p.x,p.z,t);
     if (lift?.id===p.courtLiftId && lift.dropped) {
       rideCourtLift(p,lift,dt);
-      return events;
+      return NO_EVENTS;
     }
     p.courtLiftId=null;
     p.y=0;p.vy=0;p.grounded=true;
     p.jumpHeld=input.jump;p.diveHeld=input.dive;
-    events.push("court-lift-up");
-    return events;
+    return ["court-lift-up"];
   }
 
   // A hit in the air slows the whole jump down, so the racer still lands where they were going to.
   // On the ground the speed is cut instead, further down.
   const flying = !p.falling && (!!p.purpleFlight || !!p.springShortcut || !p.grounded);
-  if (impact && flying && Math.round(t / dt) % 4 !== 0) return events;
+  if (impact && flying && Math.round(t / dt) % 4 !== 0) return NO_EVENTS;
   const slow = impact && !flying && !p.falling ? 0.25 : 1;
   if (p.purpleFlight) {
     const e = advancePurpleFlight(p, input);
-    return e ? [e] : [];
+    return e ? [e] : NO_EVENTS;
   }
 
   if (p.springShortcut) {
     const landed = advanceSpringShortcut(p);
     if (!p.checkpointReached && previousZ < HALFWAY_CHECKPOINT.ribbonZ && p.z >= HALFWAY_CHECKPOINT.ribbonZ) {
       p.checkpointReached = true;
-      events.push("checkpoint");
+      emit("checkpoint");
     }
-    if (landed) events.push("land");
-    return events;
+    if (landed) emit("land");
+    return events || NO_EVENTS;
   }
 
   if (p.stun > 0) p.stun = Math.max(0, p.stun - dt);
@@ -85,14 +87,14 @@ export function stepPlayer(p, input, t, impact = false) {
 
   // ----- dive -----
   if (canAct && input.dive && !p.diveHeld && p.diveCd <= 0 && p.grounded) {
-    p.dive = PLAYER.diveDuration; p.diveCd = PLAYER.diveCooldown; events.push("dive");
+    p.dive = PLAYER.diveDuration; p.diveCd = PLAYER.diveCooldown; emit("dive");
   }
   p.diveHeld = input.dive;
   if (p.dive > 0) p.dive = Math.max(0, p.dive - dt);
 
   // ----- jump -----
   if (canAct && input.jump && !p.jumpHeld && p.grounded && p.dive <= 0) {
-    p.vy = jumpVelocityAt(p.z); p.grounded = false; events.push("jump");
+    p.vy = jumpVelocityAt(p.z); p.grounded = false; emit("jump");
   }
   p.jumpHeld = input.jump;
 
@@ -128,7 +130,8 @@ export function stepPlayer(p, input, t, impact = false) {
     if (lift?.dropped) {
       p.courtLiftId=lift.id;
       rideCourtLift(p,lift,dt);
-      return events.concat("court-lift-wait");
+      emit("court-lift-wait");
+      return events;
     }
     const solid = groundAt(p.x, p.z, t);
     if (p.y <= 0) {
@@ -139,27 +142,30 @@ export function stepPlayer(p, input, t, impact = false) {
       if (solid && (touchdown === 1 || groundAt(
         previousX + touchdown * (p.x - previousX), previousZ + touchdown * (p.z - previousZ), t,
       ))) {
-        if (!p.grounded) events.push("land");
+        if (!p.grounded) emit("land");
         p.y = 0; p.vy = 0; p.grounded = true;
       } else {
-        p.grounded = false; p.falling = true; events.push("fall");
+        p.grounded = false; p.falling = true; emit("fall");
       }
     } else {
       p.grounded = false;
     }
   }
 
-  if (!p.falling && tryPurpleLaunch(p,t)) return events.concat("purple-launch");
+  if (!p.falling && tryPurpleLaunch(p,t)) { emit("purple-launch"); return events; }
 
   // ----- obstacles -----
   if (!p.falling) {
-    for (const e of resolveObstacles(p, t)) {
+    const obsEvents = resolveObstacles(p, t);
+    for (let i = 0; i < obsEvents.length; i++) {
+      const e = obsEvents[i];
       if (e === "hoop-contact" || e === "red-pad-contact") {
         // No knockback: keep the old view at the contact point and use the same
         // BENCHED/fall progression, safe spawn selection and race clock as water.
         p.hits += 1;
         p.falling = true; p.grounded = false; p.dive = 0; p.vy = Math.min(0, p.vy);
-        events.push(e === "red-pad-contact" ? "hit:red-pad" : "hit:hoop", "fall");
+        emit(e === "red-pad-contact" ? "hit:red-pad" : "hit:hoop");
+        emit("fall");
       } else if (e.startsWith("green-pad:")) {
         const id = e.slice("green-pad:".length);
         const route = makeSpringShortcut(id, p.x, p.z);
@@ -167,13 +173,13 @@ export function stepPlayer(p, input, t, impact = false) {
           p.springShortcut = route;
           p.vz = SPRING_SHORTCUT_INITIAL_SPEED; p.vy = 0; p.vx = 0;
           p.grounded = false; p.dive = 0;
-          events.push("spring-shortcut");
+          emit("spring-shortcut");
         } else {
           p.vy = 15; p.grounded = false;
-          events.push("spring");
+          emit("spring");
         }
       } else {
-        events.push(e);
+        emit(e);
         if (e === "fall") p.falling = true;
       }
     }
@@ -183,7 +189,7 @@ export function stepPlayer(p, input, t, impact = false) {
   // re-crossing it and spawning behind it must not award a second checkpoint.
   if (!p.falling && !p.checkpointReached && previousZ < HALFWAY_CHECKPOINT.ribbonZ && p.z >= HALFWAY_CHECKPOINT.ribbonZ) {
     p.checkpointReached = true;
-    events.push("checkpoint");
+    emit("checkpoint");
   }
 
   // These basketball racks sit on the final Shot-Clock deck. Its usual
@@ -194,7 +200,7 @@ export function stepPlayer(p, input, t, impact = false) {
     p.hits += 1;
     p.z = Math.max(0, p.z - PLAYER.knockback);
     p.vx = 0; p.vz = 0;
-    events.push("hit:rocket-block");
+    emit("hit:rocket-block");
   }
 
   if (p.falling) {
@@ -210,7 +216,7 @@ export function stepPlayer(p, input, t, impact = false) {
       p.y = Math.max(p.y, ROCKET_RAMP.height);
       p.vy = Math.max(p.vy, ROCKET_LAUNCH_SPEED);
       p.grounded = false;
-      events.push("rocket");
+      emit("rocket");
     }
   }
 
@@ -225,16 +231,16 @@ export function stepPlayer(p, input, t, impact = false) {
       const spawn = p.checkpointReached ? HALFWAY_CHECKPOINT.spawn : START_SPAWN;
       p.x = spawn.x; p.z = spawn.z; p.y = PLAYER.respawnHeight;
       p.vy = 0; p.dive = 0; p.falling = false; p.grounded = false; p.stun = 0.4;
-      events.push("respawn");
+      emit("respawn");
     }
   }
 
   // ----- finish -----
   if (p.z >= FINISH_Z && !p.finished) {
     p.finished = true; p.finishTime = t + dt; p.z = FINISH_Z; p.vx = 0; p.vz = 0; p.rocketTicks = 0;
-    events.push("finish");
+    emit("finish");
   }
-  return events;
+  return events || NO_EVENTS;
 }
 
 // Server-side sanity (used in M2): the furthest a player can legally move in one step.
