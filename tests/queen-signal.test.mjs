@@ -181,3 +181,20 @@ test('feed retains one priced alternate per stat and keeps regular rows intact',
   assert.deepEqual(rows.map(r=>r.line),[26.5,28.5,27.5,25,10]);
   assert.deepEqual(rows.map(r=>r.queenAltLine?.line),[18.5,undefined,undefined,undefined,7]);
 });
+
+test('Queen floor is strictly above 1.10 at displayed precision before ranking and on cached cards', async()=>{
+ const {retainQueenOffers}=await import('../site/court-kings/pipeline.mjs');
+ const {genuineQueenAlt}=await import('../site/court-kings/queen-signal.mjs');
+ for(const price of [1.09,1.1,1.104,NaN,null,Infinity]){
+   const bad={line:14,decimalOdds:price};
+   assert.equal(findClosestQueenAltLine(20,[bad]),null);
+   assert.equal(findClosestQueenAltLine(20,[bad,{line:13.5,decimalOdds:1.11}]).line,13.5);
+   const r=row('pts',{line:20,decimalOdds:1.08,queenAltLine:bad,altLines:[bad]});
+   assert.equal(genuineQueenAlt(r),false);
+   retainQueenOffers([r]);
+   assert.equal(r.queenAltLine,null);
+   assert.deepEqual(r.altLines,[]);
+   assert.equal(r.decimalOdds,1.08);
+ }
+ assert.ok(genuineQueenAlt(row('pts',{queenAltLine:alt(14,{decimalOdds:1.11})})));
+});

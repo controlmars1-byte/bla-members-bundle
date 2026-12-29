@@ -7,7 +7,7 @@ import { austinPropsPortraitFor } from './austin-props-portrait.mjs';
 import { curryPropsPortraitFor } from './curry-props-portrait.mjs';
 import { jokicPropsPortraitFor } from './jokic-props-portrait.mjs';
 import { hoodiePropsPortraitFor } from './hoodie-props-portraits.mjs';
-import { queenPicks, queenLeaders, queenResearchLabel, genuineQueenAlt, exactLineHitRate, proAltRowHtml, altAllGreen, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-10';
+import { queenPicks, queenLeaders, queenResearchLabel, eligibleAltPrice, genuineQueenAlt, exactLineHitRate, proAltRowHtml, altAllGreen, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-10';
 // COURT KINGZ — Dual-Mode (Beginner & Pro) Interactive Statistical Prop Board, 3D Cards & Universal Tray
 // Shares ONE verified statistical calculation engine (scoring.mjs + player-stats.mjs) across both modes.
 import {
@@ -1264,7 +1264,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     });
 
     const isAltListRow = r => Boolean(r?.isQueenAltLine === true || r?.isAltLine === true || r?.selectionKind === 'alt');
-    const visibleRanked = proAltLinesOn() && !state.queenSignal ? ranked : ranked.filter(r => !isAltListRow(r));
+    const visibleRanked = ranked.filter(r => !isAltListRow(r) || (proAltLinesOn() && !state.queenSignal && eligibleAltPrice(r.decimalOdds)));
 
     if (state.queenSignal) {
       const picks = queenPicks(visibleRanked, { postedRows: state.slate.props, includePace: state.includePace,
@@ -1807,7 +1807,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       selected.queenAltLine &&
       Number.isFinite(selected.queenAltLine.line) &&
       Number.isFinite(selected.queenAltLine.decimalOdds) &&
-      selected.queenAltLine.decimalOdds > 1.001
+      genuineQueenAlt(selected)
         ? selected.queenAltLine
         : null;
     const savedChartMode = state.chartLineModeByProp[selected.id];
@@ -4338,6 +4338,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       const { ranked } = activeRankedRows();
       const row = ranked.find(r => r.id === el.dataset.id) || state.slate.props.find(r => r.id === el.dataset.id);
       if (row) {
+        if (el.dataset.lineMode === 'alt' && !genuineQueenAlt(row)) return;
         const useAlt =
           el.dataset.lineMode === 'alt' &&
           row.side === 'over' &&

@@ -93,7 +93,7 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
     const line = Math.round(Number(raw.line) * 10) / 10;
     const dec = Number(raw.decimalOdds);
     if (!Number.isFinite(line) || line <= 0 || line >= base - 1e-9) continue;
-    if (!Number.isFinite(dec) || dec <= 1.001 || dec > 1000) continue;
+    if (!eligibleAltPrice(dec)) continue;
 
     const vendor = String(raw.vendor || raw.bookmaker || '').trim() || null;
     const sameVendor = Boolean(preferredVendor && vendor && vendor.toLowerCase() === preferredVendor);
@@ -150,11 +150,16 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
 export const QUEEN_RULE_VERSION = 'elite-alt-4';
 
 /** A real posted Over quote below the regular line, with a real price. Never an estimate. */
+// Apply the floor to the two-decimal price members actually see.
+export function eligibleAltPrice(price) {
+  return Number.isFinite(price) && price <= 1000 && Math.round(price * 100) > 110;
+}
+
 export function genuineQueenAlt(row) {
   const alt = row?.queenAltLine;
   return Boolean(alt && row.side === 'over' && Number.isFinite(row.line) &&
     Number.isFinite(alt.line) && alt.line > 0 && alt.line < row.line &&
-    Number.isFinite(alt.decimalOdds) && alt.decimalOdds > 1.001 &&
+    eligibleAltPrice(alt.decimalOdds) &&
     alt.stale !== true && alt.oddsStale !== true);
 }
 

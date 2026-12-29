@@ -5,7 +5,7 @@ import { closestQueenRows } from './top-group.mjs?v=two-greens-1';
 // Never invents stats, odds, or results: missing inputs stay null ("Unavailable" / neutral 50 baseline).
 
 import { CK_MARKETS, CK_ZONES, normalizeCkMarket, scorePropRow } from './scoring.mjs';
-import { computeExactLineLastTen, findClosestQueenAltLine } from './queen-signal.mjs';
+import { computeExactLineLastTen, findClosestQueenAltLine, eligibleAltPrice, genuineQueenAlt } from './queen-signal.mjs';
 
 const TEAM_ALIASES = Object.freeze({
   GS: 'GSW', NO: 'NOP', NY: 'NYK', SA: 'SAS', UTAH: 'UTA',
@@ -1925,7 +1925,10 @@ export function createCourtKingsSlateService({
 
 export function retainQueenOffers(enrichedProps) {
   // Preserve every regular quote, but attach only one alternate per game/player/stat.
+  for (const p of enrichedProps) {
+    if (Array.isArray(p.altLines)) p.altLines = p.altLines.filter(a => eligibleAltPrice(Number(a?.decimalOdds)));
+  }
   const offers = enrichedProps.filter(p => p.queenAltLine);
-  const selected = closestQueenRows(offers.filter(p => !p.oddsStale && p.side === 'over'));
+  const selected = closestQueenRows(offers.filter(p => !p.oddsStale && genuineQueenAlt(p)));
   for (const p of offers) if (!selected.has(p)) p.queenAltLine = null;
 }

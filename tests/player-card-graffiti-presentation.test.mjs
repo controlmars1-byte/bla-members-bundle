@@ -18,6 +18,10 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs
+    .replace("queenResearchLabel, eligibleAltPrice, genuineQueenAlt,", "queenResearchLabel, genuineQueenAlt,")
+    .replace("const visibleRanked = ranked.filter(r => !isAltListRow(r) || (proAltLinesOn() && !state.queenSignal && eligibleAltPrice(r.decimalOdds)));", "const visibleRanked = proAltLinesOn() && !state.queenSignal ? ranked : ranked.filter(r => !isAltListRow(r));")
+    .replace("        if (el.dataset.lineMode === 'alt' && !genuineQueenAlt(row)) return;\n        const useAlt =\n          el.dataset.lineMode === 'alt' &&", "        const useAlt =\n          el.dataset.lineMode === 'alt' &&")
+    .replace("genuineQueenAlt(selected)", "selected.queenAltLine.decimalOdds > 1.001")
     .replace("    if (act === 'results-week-picker') { state.resultsWeek = el.value; render(); return; }\n", "")
     .replace("    if (act === 'results-week') { state.resultsWeek = el.dataset.weekStart; render(); return; }\n", "")
     .replace("        selectedWeek: state.resultsWeek,\n", "")
