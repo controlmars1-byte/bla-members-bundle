@@ -28,8 +28,19 @@
     if (settings) {
       sessionStorage.setItem("bla.tab", "settings");
       const go = destination && JSON.parse(destination);
+      let search;
+      if (go?.tab === "info" && go.at === "signal-results-info" && typeof go.search === "string") {
+        const params = new URLSearchParams(go.search);
+        const slate = params.get("slate");
+        const signal = params.get("signal");
+        if (/^\d{4}-\d{2}-\d{2}$/.test(slate) && Number.isFinite(Date.parse(slate)) &&
+            new Date(slate).toISOString().slice(0, 10) === slate && params.getAll("slate").length === 1 &&
+            params.getAll("signal").length <= 1 && [null, "King", "Queen"].includes(signal)) {
+          search = "?slate=" + slate + (signal ? "&signal=" + signal : "");
+        }
+      }
       if (go?.tab === "info") sessionStorage.setItem("ck.settings.go", JSON.stringify({
-        tab: "info", at: /^[a-z0-9-]{1,80}$/i.test(go.at) ? go.at : "settings-info"
+        tab: "info", search, at: /^[a-z0-9-]{1,80}$/i.test(go.at) ? go.at : "settings-info"
       }));
     }
   } catch { /* Storage disabled. Account sync fails closed. */ }
