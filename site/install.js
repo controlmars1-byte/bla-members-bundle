@@ -1,11 +1,11 @@
-/* COURT KINGZ — Landing Page & App Installer Controller (/ and /install)
+/* COURT KINGZ — Landing Page & App Installer Controller (/signup and /install)
    Loads live real settled records for King Props & Queen Alts (never invented numbers),
-   renders the volumetric 3D dotted wave ribbon behind the frosted-glass stage,
+   renders the interactive Ghost Basketball Shot Arcs canvas behind the frosted-glass stage,
    controls the pitch video, 4-screen mobile preview, guest Free Token carry-over pill,
    and smart PWA/QR app install tabs. */
 (function () {
   let deferredPrompt = null;
-  let liveDestination = "/props#/?member=court-kings";
+  let liveDestination = "/";
 
   const installBtn = document.getElementById("ck-install-btn");
   const installBtnLabel = document.querySelector("[data-install-btn-label]");
@@ -70,67 +70,129 @@
     }
   }
 
-  // Always show real settled records beside the percentage, like "83% (10 of 12)". Never invent numbers.
-  function formatRecord(stat) {
-    const hits = Number(stat?.hits) || 0;
-    const misses = Number(stat?.misses) || 0;
-    const decided = Number(stat?.decided ?? (hits + misses)) || 0;
-    if (decided <= 0) return "No settled picks yet";
-    const pct = Math.round((100 * hits) / decided);
-    return `${pct}% (${hits} of ${decided})`;
+  // Truthful settled-record helpers matching GET /api/public/signal-records (no-store):
+  // { from, to, king: { hits, misses, decided, hitRatePct, voids, pushes }, queen: { hits, misses, decided, hitRatePct, voids, pushes } }
+  // Queen represents Queen Alt Lines only. Decided = hits + misses; voids/pushes excluded; null means unavailable. Never invent numbers.
+  function readCount(v) {
+    if (v === null || v === undefined || v === "") return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : null;
+  }
+
+  function parseSignalStat(stat) {
+    if (!stat || typeof stat !== "object") return null;
+    const hits = readCount(stat.hits);
+    const misses = readCount(stat.misses);
+    const decidedRaw = readCount(stat.decided);
+    const decided = hits !== null && misses !== null ? hits + misses : decidedRaw !== null ? decidedRaw : 0;
+    const voids = readCount(stat.voids);
+    const pushes = readCount(stat.pushes);
+    const rateRaw = stat.hitRatePct === null || stat.hitRatePct === undefined ? null : Number(stat.hitRatePct);
+    const pct = decided > 0 && Number.isFinite(rateRaw)
+      ? Math.round(rateRaw)
+      : decided > 0 && hits !== null
+        ? Math.round((100 * hits) / decided)
+        : null;
+    if (decided <= 0 || hits === null || pct === null) {
+      return { empty: true, hits: 0, misses: 0, decided: 0, voids, pushes, pct: null };
+    }
+    const safeMisses = misses !== null ? misses : Math.max(0, decided - hits);
+    return { empty: false, hits, misses: safeMisses, decided, voids, pushes, pct };
+  }
+
+  function formatExcluded(parsed) {
+    if (!parsed) return "";
+    const parts = [];
+    if (parsed.voids !== null) parts.push(`${parsed.voids} ${parsed.voids === 1 ? "void" : "voids"}`);
+    if (parsed.pushes !== null && parsed.pushes > 0) parts.push(`${parsed.pushes} ${parsed.pushes === 1 ? "push" : "pushes"}`);
+    if (parts.length) return parts.join(", ");
+    if (parsed.voids === null && parsed.pushes === null) return "voids unavailable";
+    return `${parsed.voids ?? 0} voids`;
+  }
+
+  function formatHeadline(label, parsed) {
+    if (!parsed || parsed.empty) return `${label}: No settled picks yet`;
+    return `${label}: ${parsed.pct}% (${parsed.hits} of ${parsed.decided})`;
+  }
+
+  function formatDetail(parsed, periodLabel) {
+    if (!parsed || parsed.empty) {
+      return periodLabel
+        ? `0 decided (${periodLabel} ET) · live Results sync`
+        : "Settled hits, misses, sample & voids load live";
+    }
+    const base = `${parsed.hits}H-${parsed.misses}M · ${parsed.decided} decided · ${formatExcluded(parsed)}`;
+    return periodLabel ? `${base} · ${periodLabel} ET` : base;
   }
 
   async function loadLiveSignalRecords() {
     const kingEl = document.querySelector('[data-live-record="king"]');
     const queenEl = document.querySelector('[data-live-record="queen"]');
+    const kingDetailEl = document.querySelector('[data-live-record-detail="king"]');
+    const queenDetailEl = document.querySelector('[data-live-record-detail="queen"]');
     const metaEl = document.querySelector("[data-live-record-meta]");
-    if (!kingEl && !queenEl) return;
+    const cardMetaEl = document.querySelector("[data-live-record-card-meta]");
+    const cardTermsEl = document.querySelector("[data-live-record-terms]");
+    if (!kingEl && !queenEl && !cardMetaEl && !cardTermsEl) return;
 
-    const paint = (king, queen, note) => {
-      if (kingEl) kingEl.textContent = formatRecord(king);
-      if (queenEl) queenEl.textContent = formatRecord(queen);
-      if (metaEl && note) metaEl.textContent = note;
+    const termsTail = "Billed in USD; exact renewal dates and cancellation terms are disclosed before checkout. Existing paid subscriptions stay unchanged. Play Coins have no cash value; 18+ only; past results do not promise future results.";
+
+    const paint = (rawKing, rawQueen, periodLabel, spanSentence) => {
+      const k = parseSignalStat(rawKing);
+      const q = parseSignalStat(rawQueen);
+      if (kingEl) kingEl.textContent = formatHeadline("King Props", k);
+      if (queenEl) queenEl.textContent = formatHeadline("Queen Alt Lines", q);
+      if (kingDetailEl) kingDetailEl.textContent = formatDetail(k, periodLabel);
+      if (queenDetailEl) queenDetailEl.textContent = formatDetail(q, periodLabel);
+      if (metaEl) metaEl.textContent = spanSentence;
+
+      const hasAny = Boolean((k && !k.empty) || (q && !q.empty));
+      if (cardMetaEl) {
+        cardMetaEl.textContent = hasAny
+          ? `${periodLabel ? `${periodLabel} ET` : "Settled Results"}`
+          : "Same source as Results";
+      }
+      if (cardTermsEl) {
+        const fmtCard = (p) =>
+          p && !p.empty
+            ? `${p.pct}% (${p.hits}H-${p.misses}M, ${p.decided} decided, ${formatExcluded(p)})`
+            : "no settled picks yet";
+        const recordSummary = hasAny
+          ? `King Props: ${fmtCard(k)}. Queen Alt Lines: ${fmtCard(q)}${periodLabel ? ` (${periodLabel} ET)` : ""}. `
+          : "No settled King Props or Queen Alt Lines records are available yet — live hits, misses, decided sample, and voids populate automatically from Results. ";
+        cardTermsEl.textContent = recordSummary + termsTail;
+      }
     };
 
     try {
       const res = await fetch("/api/public/signal-records", { credentials: "same-origin", cache: "no-store" });
       if (res.ok) {
         const d = await res.json();
-        const hasAny = (d?.king?.decided || 0) > 0 || (d?.queen?.decided || 0) > 0;
+        const from = typeof d?.from === "string" ? d.from.trim() : "";
+        const to = typeof d?.to === "string" ? d.to.trim() : "";
+        const periodLabel = from && to && from !== to ? `${from} to ${to}` : to || from || "";
+        const hasAny = (readCount(d?.king?.decided) || 0) > 0 || (readCount(d?.queen?.decided) || 0) > 0;
         if (hasAny) {
-          const span = d.from && d.to && d.from !== d.to ? `Settled slates ${d.from} to ${d.to}. ` : d.to ? `Settled slate ${d.to}. ` : "";
-          paint(d.king, d.queen, `${span}Past results do not promise future results.`);
+          const spanSentence = periodLabel
+            ? `Settled ${periodLabel} ET · Past results do not promise future results.`
+            : "Settled Results · Past results do not promise future results.";
+          paint(d.king, d.queen, periodLabel, spanSentence);
           return;
         }
-      }
-      // Fallback to newest completed public scorecard if aggregate returned empty
-      const scRes = await fetch("/api/court-kings/scorecard", { credentials: "same-origin", cache: "no-store" });
-      if (scRes.ok) {
-        const sc = await scRes.json();
-        const k = sc?.signalsBreakdown?.King?.summary;
-        const q = sc?.signalsBreakdown?.Queen?.summary;
-        const span = sc?.slateDate ? `Latest completed slate (${sc.slateDate}). ` : "";
-        paint(k, q, `${span}Past results do not promise future results.`);
+        paint(d?.king, d?.queen, periodLabel, "No settled picks recorded yet · Past results do not promise future results.");
         return;
       }
     } catch {}
-    paint(null, null, "Live settled results appear automatically once a slate finishes. Past results do not promise future results.");
+    paint(null, null, "", "Live settled results load automatically once slates finish · Past results do not promise future results.");
   }
 
-  function renderGuestFreeTokens() {
+  // Guest privacy rule: never display saved token balances or prior member data to guests.
+  function clearGuestTokenPill() {
     const pill = document.getElementById("ck-guest-token-pill");
-    const txt = document.getElementById("ck-guest-token-text");
-    if (!pill || !txt) return;
-    try {
-      const raw = localStorage.getItem("ck_guest_free_tokens_v1");
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      const count = Number(parsed && parsed.tokens) || 0;
-      if (count > 0) {
-        txt.textContent = `You have ${count.toLocaleString("en-US")} Free Tokens saved — sign up to carry them straight into your account!`;
-        pill.hidden = false;
-      }
-    } catch {}
+    if (pill) {
+      pill.hidden = true;
+      pill.textContent = "";
+    }
   }
 
   // Browsers only allow autoplay without sound, so the clip starts muted. Turning sound on restarts it from the first word.
@@ -703,9 +765,23 @@
   }
 
   async function syncMemberSession() {
+    const resetGuest = () => {
+      liveDestination = "/";
+      document.querySelectorAll("[data-launch-live], [data-open-board]").forEach((a) => {
+        a.setAttribute("href", "/");
+      });
+    };
     try {
-      const res = await fetch("/api/session", { credentials: "same-origin" });
-      if (!res.ok) return;
+      const res = await fetch("/api/session", { credentials: "same-origin", cache: "no-store" });
+      if (!res.ok) {
+        resetGuest();
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      if (!data || data.authenticated === false || data.signedIn === false) {
+        resetGuest();
+        return;
+      }
       liveDestination = "/dashboard#/?member=court-kings";
       document.querySelectorAll("[data-launch-live], [data-open-board]").forEach((a) => {
         a.setAttribute("href", liveDestination);
@@ -715,7 +791,9 @@
         authCta.textContent = "Open Dashboard";
         authCta.setAttribute("href", liveDestination);
       }
-    } catch {}
+    } catch {
+      resetGuest();
+    }
   }
 
   const env = detectEnvironment();
@@ -799,7 +877,12 @@
   setupWaveCanvas();
   setupWayCards();
   setupPitchVideo();
-  renderGuestFreeTokens();
+  clearGuestTokenPill();
   void loadLiveSignalRecords();
   void syncMemberSession();
+  window.addEventListener("pageshow", () => {
+    clearGuestTokenPill();
+    void loadLiveSignalRecords();
+    void syncMemberSession();
+  });
 })();

@@ -76,7 +76,7 @@ test("fallback sitemap mirrors the public content images and excludes utility an
   assert.equal(xml, read("/sitemap.xml"));
   assert.match(xml, /xmlns:image="http:\/\/www.google.com\/schemas\/sitemap-image\/1.1"/);
   assert.doesNotMatch(xml, /\/(?:api|props|dashboard|leaderboard|challenge-center|install\/qr\.svg)(?:[\/<]|$)|image:(?:title|caption|license)/);
-  for (const [path, file] of [["/", "/install.html"], ["/what-is-an-nba-player-prop.html", "/what-is-an-nba-player-prop.html"]]) {
+  for (const [path, file] of [["/signup", "/install.html"], ["/what-is-an-nba-player-prop.html", "/what-is-an-nba-player-prop.html"]]) {
     const html = read(file);
     const block = xml.split("<url>").find(x => x.startsWith("<loc>" + SITE_ORIGIN + path + "</loc>"));
     const srcs = new Set();

@@ -1,3 +1,8 @@
+// Enable the membership transition on the hosted web service. Keep an explicit rollback override.
+if (process.env.RENDER === 'true' && process.env.NODE_ENV !== 'test') process.env.CK_WEEKLY_DRAFT ??= '1';
+const weeklyDraft = () => process.env.CK_WEEKLY_DRAFT === "1";
+const { premiumAccess, standardSlate, freeResults, freeWeek, alignWeek, accountView } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
+const { evaluatePreTipSignalSets: weeklySignals } = weeklyDraft() ? await import('./king-signal.mjs') : {};
 import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);
 
 // render/server.ts
@@ -1657,6 +1662,7 @@ async function ckProPick(kv2, user, now, b, fetchJson) {
   const units = b && b.units === void 0 ? 1 : num(b && b.units), seen = num(b && b.odds);
   if (ids.length < 1 || ids.length > 2 || new Set(ids).size !== ids.length || ids.some((x) => typeof x !== "string" || !x || x.length > 250)) return deny(400, "Choose one published prop, or two ALT lines");
   const alts = ids.filter((x) => x.includes("::alt-")).length;
+  if (alts && !await weeklyPremium(user,now)) return deny(403,"Premium required");
   if (ids.length === 1 ? alts : alts !== 2) return deny(400, "Pick one regular line, or two ALT lines together.");
   const maxUnits = CK_MAX_UNITS[ids.length > 1 ? "parlay" : "single"];
   if (!/^[A-Za-z0-9_-]{8,80}$/.test(key)) return deny(400, "This pick needs a request key. Refresh the page and try again.");
@@ -3911,6 +3917,27 @@ function ckPublicApiRoute(route) {
 function ckAiWatchingSource(value) {
   return /AI Watching/i.test(String(value || ""));
 }
+async function weeklyPremium(user,now,scope) {
+  if (!weeklyDraft()) return true;
+  if (user.roles?.includes('admin')) return true;
+  const account=ckUsers.get(String(user.id).replace(CK_ACCOUNT_PREFIX,""));
+  if (!account || ckTrialUnverified(account) || ckMembershipLapsed(account)) return false;
+  const email=ckNormEmail(account.email);
+  const plan=process.env.CK_WEEKLY_PLAN_ID?.trim();
+  const proof=plan ? await kv().get("weekly/proof/"+ckTrialEmailKey(email)) : null;
+  // Existing provider plans and verified grandfathered trials retain access; never
+  // promote a generic member, ordinary signup, delinquent or unknown status.
+  const stored=ckPaidMemberMap()[email];
+  const legacy=ckTrialActive(account) || ckTestPaidEmail(email) ||
+    Boolean(stored?.active && (stored.status ? ckGamePaidRow(stored.status,stored.planId) : await ckPaidForGame(account)));
+  const active=premiumAccess({legacy,proof,plan,now:Number(now)});
+  if (scope && active) {
+    const trial=Number(ckTrialMap()[ckTrialEmailKey(email)]?.endsAt);
+    const expiry=legacy ? trial : proof?.until;
+    if (expiry>Number(now)) scope.accessRemainingMs=expiry-Number(now);
+  }
+  return active;
+}
 function ckPublicSlate(slate) {
   const props = Array.isArray(slate && slate.props) ? slate.props.filter((row) => !ckAiWatchingSource(row && row.source) && !/tiffany/i.test(`${row?.source || ""} ${row?.bookmaker || ""}`))
     .map((row) => ({ ...row, coinEligible: false })) : [];
@@ -5553,6 +5580,40 @@ async function ckPublicName(kv2, id) {
   const ident = await ckIdentity(kv2, id);
   return ident.displayName && !/@/.test(ident.displayName) ? ident.displayName : "Member"; // never an email address
 }
+async function readSignalHistory(kv2, now) {
+  const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard, guestSignalRecords }, { replayAdditions }, { formatEtSlateDate }] = await Promise.all([
+    import("./site/court-kings/scorecard-server.mjs"),
+    import("./site/court-kings/guest-settled-view.mjs"),
+    import("./king-prop-replay.mjs"),
+    import("./site/court-kings/top-group.mjs"),
+  ]);
+  const dates = await listGuestScorecardDates(kv2, now);
+  const cache = new Map();
+  const readDay = requestedDate => {
+    if (!cache.has(requestedDate)) cache.set(requestedDate, getGradedScorecardFromKv({
+      kv: kv2, requestedDate, nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes
+    }));
+    return cache.get(requestedDate);
+  };
+  const { settledHistory, ...records } = await guestSignalRecords(kv2, dates, readDay,
+    saved => replayAdditions(saved, formatEtSlateDate(now)));
+  if (weeklyDraft()) {
+    for (const label of ["king","queen"]) {
+      const rows=settledHistory[label+"History"].filter(r=>!r.replay);
+      const hits=rows.filter(r=>r.grade==="hit").length;
+      const record={hits,misses:rows.length-hits,decided:rows.length,hitRatePct:rows.length?Math.round(hits*1000/rows.length)/10:null,voids:null,pushes:null};
+      records[label]=record;
+      settledHistory.signals[label==="king"?"King":"Queen"]=record;
+    }
+    settledHistory.kingReplay=false;
+    settledHistory.liveOnly=true;
+    const dates=[...settledHistory.queenHistory,...settledHistory.kingHistory].filter(r=>!r.replay).map(r=>r.date).sort();
+    records.from=settledHistory.from=dates[0]||null;
+    records.to=settledHistory.to=dates.at(-1)||null;
+    records.slatesCounted=new Set(dates).size;
+  }
+  return {settledHistory,records,dates,readDay,newestCompletedGuestScorecard};
+}
 async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest = true) {
   if (m !== "GET") return deny(401, "Sign in required");
   if (route === "forum" || route.startsWith("forum/") || route === "live-chat" || route.startsWith("live-chat/")) return deny(401, "Members only");
@@ -5592,29 +5653,17 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
   if (route === "court-kings/slate") {
     // Visitors get the same player cards as members (owner, 26 Dec 2026), without any private research cards.
     const svc = await getCkSlateService();
-    return ckJsonBody(await ckSharedSlate("public", async () => ckPublicSlate(await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }))));
+    return ckJsonBody(await ckSharedSlate("public", async () => {
+      const safe = ckPublicSlate(await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }));
+      return weeklyDraft() ? standardSlate(safe) : safe;
+    }));
   }
   if (route === "court-kings/player-stats") {
     const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
     return json2(200, await getPlayerStats(kv2));
   }
   if (route === "court-kings/scorecard" || route === "public/signal-records") {
-    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard, guestSignalRecords }, { replayAdditions }, { formatEtSlateDate }] = await Promise.all([
-      import("./site/court-kings/scorecard-server.mjs"),
-      import("./site/court-kings/guest-settled-view.mjs"),
-      import("./king-prop-replay.mjs"),
-      import("./site/court-kings/top-group.mjs"),
-    ]);
-    const dates = await listGuestScorecardDates(kv2, now);
-    const cache = new Map();
-    const readDay = requestedDate => {
-      if (!cache.has(requestedDate)) cache.set(requestedDate, getGradedScorecardFromKv({
-        kv: kv2, requestedDate, nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes
-      }));
-      return cache.get(requestedDate);
-    };
-    const { settledHistory, ...records } = await guestSignalRecords(kv2, dates, readDay,
-      saved => replayAdditions(saved, formatEtSlateDate(now)));
+    const {settledHistory,records,dates,readDay,newestCompletedGuestScorecard}=await readSignalHistory(kv2,now);
     if (route === "public/signal-records") return json2(200, records);
     const day = await newestCompletedGuestScorecard(kv2, dates, readDay, str(url.searchParams.get("date"), 16) || "");
     return json2(200, { ...day, settledHistory });
@@ -5987,13 +6036,17 @@ async function handle(req, deps) {
     return json2(200, { ok: true });
   }
   if (route === "account/state" || route === "account/sync") {
-    if (route === "account/state" && m === "GET") return json2(200, { ok: true, state: ckReadState(user.id) });
+    const premium = await weeklyPremium(user,now);
+    const project = data => weeklyDraft() ? accountView(data,premium) : data;
+    if (route === "account/state" && m === "GET") return json2(200, { ok: true,
+      ...(weeklyDraft() ? {owner:user.id} : {}), state: project(ckReadState(user.id)) });
     if (m !== "PUT" && m !== "POST") return deny(405, "GET, PUT or POST only");
     if ((req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() !== "application/json") return deny(415, "JSON required");
     const b = await body(req);
+    if (weeklyDraft() && b.owner !== user.id) return deny(409, "Account changed");
     const mergeMissing = route === "account/sync" || b.mergeMissing === true;
-    const state = await ckWriteState(user.id, b.state || b.local || {}, { mergeMissing });
-    return json2(200, { ok: true, state });
+    const state = await ckWriteState(user.id, project(b.state || b.local || {}), { mergeMissing });
+    return json2(200, { ok: true, state: project(state) });
   }
   const admin = isAdmin(user);
   if (!admin && !user.roles.includes("member")) {
@@ -6075,6 +6128,7 @@ async function handle(req, deps) {
       if (m !== "GET" && m !== "POST") return deny(405, "GET or POST only");
       const force = m === "POST" && admin;
       const svc = await getCkSlateService();
+      const premium = await weeklyPremium(user,now);
       const testerCards = await ckResearchCards(kv2, now);
       const make = async () => {
         const base = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
@@ -6092,9 +6146,13 @@ async function handle(req, deps) {
             )
             .catch(() => null);
         }
-      return slate;
+        if (weeklyDraft() && !premium) {
+          const signals=weeklySignals({slate,statsData:stats,nowMs:Number(now)});
+          return standardSlate(slate,signals.idsBySignal?.get("Queen"));
+        }
+        return weeklyDraft() ? {...slate,premiumSignals:true} : slate;
       };
-      if (!force) return ckJsonBody(await ckSharedSlate("member", make));
+      if (!force) return ckJsonBody(await ckSharedSlate(premium ? "member" : "standard", make));
       ckSlateMemo.clear();
       return json2(200, await make());
     }
@@ -6102,7 +6160,8 @@ async function handle(req, deps) {
       if (m !== "GET") return deny(405, "GET only");
       if (url.searchParams.get("date") === "all") {
         const { getAllDatesFromKv } = await import("./site/court-kings/scorecard-server.mjs");
-        return json2(200, await getAllDatesFromKv({ kv: kv2, nowMs: Number(now) }));
+        const latest=await getAllDatesFromKv({ kv: kv2, nowMs: Number(now) });
+        return json2(200,await weeklyPremium(user,now) ? latest : await freeResults(latest,Number(now)));
       }
       const svc = await getCkSlateService();
       const testerCards = await ckResearchCards(kv2, now);
@@ -6119,20 +6178,27 @@ async function handle(req, deps) {
       const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate: memberSlate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes });
       // Saves the guest-safe copy on the side. The member's own answer never waits for it or changes with it.
       void import("./site/court-kings/guest-settled-view.mjs").then(mod => mod.publishGuestScorecard(kv2, graded)).catch(() => null);
-      return json2(200, graded);
+      return json2(200, await weeklyPremium(user,now) ? graded : await freeResults(graded,Number(now)));
     }
     case "court-kings/week-results": {
       if (m !== "GET") return deny(405, "GET only");
       const { getWeekResults } = await import("./site/court-kings/scorecard-server.mjs");
       const { replayAdditions } = await import("./king-prop-replay.mjs");
-      return json2(200, await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) }));
+      let week=await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) });
+      if (weeklyDraft()) {
+        const {settledHistory}=await readSignalHistory(kv2,Number(now));
+        week=alignWeek(week,settledHistory,Number(now));
+      }
+      return json2(200, await weeklyPremium(user,now) ? week : await freeWeek(week,Number(now)));
     }
     case "court-kings/list": {
       if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");
       const listKey = `court-kings/list:${user.id}`;
+      const premium=await weeklyPremium(user,now);
+      const allowed=item=>premium || (!String(item?.id).includes("::alt-") && !item?.isAltLine && !item?.isQueenAltLine && item?.selectionKind!=="alt");
       if (m === "GET") {
         const saved = await kv2.get(listKey);
-        return json2(200, { ok: true, items: Array.isArray(saved?.items) ? saved.items : [] });
+        return json2(200, { ok: true, items: Array.isArray(saved?.items) ? saved.items.filter(allowed) : [] });
       }
       if ((req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() !== "application/json") return deny(415, "JSON required");
       const b = await body(req);
@@ -6148,15 +6214,16 @@ async function handle(req, deps) {
           if (!targetId) return deny(400, "id required");
           const next = cur.filter(x => x.id !== targetId);
           await kv2.set(listKey, { items: next });
-          return json2(200, { ok: true, items: next });
+          return json2(200, { ok: true, items: next.filter(allowed) });
         }
+        if (!allowed(b.item || b)) return deny(403,"Premium required");
         const item = sanitizeCkListItem(b.item || b, now);
         if (!item) return deny(400, "Valid prop item required");
         const filtered = cur.filter(x => x.id !== item.id);
         if (filtered.length >= 40) return deny(409, "Your Court Kings list is full (40 max). Remove an older prop first.");
         const next = [item, ...filtered];
         await kv2.set(listKey, { items: next });
-        return json2(201, { ok: true, item, items: next });
+        return json2(201, { ok: true, item, items: next.filter(allowed) });
       });
     }
     case "research": {
@@ -8106,6 +8173,7 @@ function ckJoinEmailContent({ code, magicUrl, email, purpose }) {
   const heading = signingIn ? "Sign in to COURT KINGZ" : "Confirm your free COURT KINGZ account";
   const lead = signingIn
     ? "Use this one-time code, or tap the button, to sign in. Play Coins only, no cash value."
+    : weeklyDraft() ? "Verify your email for permanent free membership. Play Coins only, no cash value."
     : "Use this one-time code, or tap the button, to confirm your email and start your free month. Play Coins only, no cash value.";
   const text = [
     "COURT KINGZ",
@@ -8203,7 +8271,7 @@ async function ckFinishJoin(rec, cfg, nowSec, req) {
   } else {
     if (user && !ckIsEmailJoinAccount(email)) return { error: "That email is already registered. Sign in with your password or Whop.", status: 409 };
     if (!user) {
-      if (ckMembershipGateOn()) {
+      if (!weeklyDraft() && ckMembershipGateOn()) {
         if (!await ckHasPaidMembership({ email, role: ckRoleFor(email, "") }, { skipTrial: true })) {
           if (!ckFreeTrialOn()) return { error: "A paid membership is required.", status: 403, denied: true };
           if (ckTrialMap()[ckTrialEmailKey(email)]) return { error: "That email has already used its free month. Sign in with Whop to continue as a paid member.", status: 409 };
@@ -8225,7 +8293,7 @@ async function ckFinishJoin(rec, cfg, nowSec, req) {
       await ckSaveUser(user);
       created = true;
       ckRememberEmailJoin(email);
-      if (ckMembershipGateOn() && !await ckHasPaidMembership({ email, role: user.role }, { skipTrial: true })) {
+      if (!weeklyDraft() && ckMembershipGateOn() && !await ckHasPaidMembership({ email, role: user.role }, { skipTrial: true })) {
         const startedAt = Date.now();
         ckRememberTrialEmail(email, startedAt, startedAt + CK_TRIAL_DAYS * 24 * 3600 * 1000, { verified: true, emailJoin: true });
       }
@@ -8264,7 +8332,7 @@ async function handleJoinStart(req, cfg, nowSec) {
   const existing = ckFindUser(email);
   const emailJoin = existing && ckIsEmailJoinAccount(email);
   if (existing && !emailJoin) return json4(409, { error: "That email is already registered. Sign in with your password or Whop." });
-  if (!emailJoin && ckMembershipGateOn()) {
+  if (!weeklyDraft() && !emailJoin && ckMembershipGateOn()) {
     if (!await ckHasPaidMembership({ email, role: ckRoleFor(email, "") }, { skipTrial: true })) {
       if (!ckFreeTrialOn()) return ckMembershipDenied();
       if (ckTrialMap()[ckTrialEmailKey(email)]) return json4(409, { error: "That email has already used its free month. Sign in with Whop to continue as a paid member." });
@@ -8589,7 +8657,7 @@ async function handleWhopOAuthCallback(req, cfg, nowSec) {
     name: info && (info.name || info.preferred_username)
   });
   if (!user) return fail("whop", "member_upsert_failed");
-  const paid = ckApprovedAccount(user) || adminIds.includes(whopUserId) || bridgeOk || productOk || await ckHasPaidMembership(user);
+  const paid = ckApprovedAccount(user) || adminIds.includes(whopUserId) || bridgeOk || productOk || await ckHasPaidMembership(user,{providerOnly:true});
   if (!paid) return fail("membership");
   await ckRememberPaidEmail(email, true, { source: "whop-oauth", userId: whopUserId });
   const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
@@ -8617,7 +8685,7 @@ async function handleWhopOAuthPost(req, cfg, nowSec) {
   });
   if (!user) return json4(401, { error: "whop_sign_in_failed" });
   const whopUserId = String(info && (info.sub || info.id) || "").trim();
-  const paid = ckApprovedAccount(user) || (whopUserId && await ckWhopUserHasProductAccess(whopUserId)) || await ckHasPaidMembership(user);
+  const paid = ckApprovedAccount(user) || (whopUserId && await ckWhopUserHasProductAccess(whopUserId)) || await ckHasPaidMembership(user,{providerOnly:true});
   if (!paid) return ckMembershipDenied();
   await ckRememberPaidEmail(email, true, { source: "whop-oauth", userId: whopUserId });
   const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
@@ -8631,6 +8699,10 @@ async function authRoute(req, route, cfg, f, nowSec) {
     if (!s2) return json4(401, { error: "signed out" });
     const live = ckUsers.get(s2.sub);
     if (live && !await ckHasPaidMembership(live)) return json4(401, { error: "signed out" });
+    const scope = {};
+    if (weeklyDraft()) scope.premiumSignals=await weeklyPremium({id:CK_ACCOUNT_PREFIX+s2.sub,roles:s2.roles},Date.now(),scope);
+    if (weeklyDraft() && new URL(req.url,"http://localhost").searchParams.has("scope"))
+      return json4(200,{id:CK_ACCOUNT_PREFIX+s2.sub,...scope});
     const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
     const token = await ckRefreshSession(s2, cfg.sessionSecret, ttl, nowSec);
     const publicUser = { id: CK_ACCOUNT_PREFIX + s2.sub, email: s2.email, roles: s2.roles };
@@ -8638,7 +8710,7 @@ async function authRoute(req, route, cfg, f, nowSec) {
     try { flags = await ckProfileFlags(kv(), publicUser); } catch (e) {}
     let avatar = ckNormAvatar(live && live.avatar);
     try { await ckEnsureStarter(kv(), publicUser.id); avatar = (await ckIdentity(kv(), publicUser.id)).avatar; } catch (e) {}
-    return json4(200, { id: publicUser.id, username: (live && live.username) || s2.username, name: (live && live.displayName) || s2.name, avatar, email: s2.email, roles: s2.roles, exp: nowSec + ttl, profileSetupComplete: flags.profileSetupComplete, displayNameLocked: flags.displayNameLocked, emailLocked: true, usernameLocked: true }, setCookie(token, ttl, req));
+    return json4(200, { ...scope, id: publicUser.id, username: (live && live.username) || s2.username, name: (live && live.displayName) || s2.name, avatar, email: s2.email, roles: s2.roles, exp: nowSec + ttl, profileSetupComplete: flags.profileSetupComplete, displayNameLocked: flags.displayNameLocked, emailLocked: true, usernameLocked: true }, setCookie(token, ttl, req));
   }
   if (route === "auth/logout") {
     if (req.method !== "POST") return json4(405, { error: "POST only" });
@@ -8648,6 +8720,7 @@ async function authRoute(req, route, cfg, f, nowSec) {
     return json4(200, { ok: true }, clearCookie(req));
   }
   if (route === "auth/challenge") return handleSignupChallenge(req, cfg, nowSec);
+  if (weeklyDraft() && route === "auth/signup") return json4(400,{error:"Verify your email to join free.",join:"/join"});
   if (route === "auth/signup") return handleSignup(req, cfg, nowSec);
   if (route === "auth/join/start") return handleJoinStart(req, cfg, nowSec);
   if (route === "auth/join/verify") return handleJoinVerify(req, cfg, nowSec);
@@ -8760,6 +8833,7 @@ function ckWhopPlanIdFromRow(row) {
 // Public marketing/checkout hold only. Legacy auth plan mapping above stays unchanged.
 const CK_PUBLIC_CHECKOUT_HOLD="/signup";
 function ckPublicHeldPlans(){
+  if (weeklyDraft()) return ckMembershipOffer().plans;
   return [
     {id:"trial-30d",name:"30 Day Free Ladder Trial",priceLabel:"Free",detail:"Full member access for one 30-day trial, with virtual Play Coins. Sign up on the website with email only: no password, no card, no automatic charge. (On Whop the free month asks for a card.) To keep your account after the month, pay on Whop with the same email.",checkoutPath:"/join",altPath:"/membership/checkout/trial-24h"},
     {id:"monthly",name:"Monthly",priceLabel:"US$9.99 / month",detail:"After 30 free days, eligible new Whop customers pay US$2.99 for month two when they upgrade. From month three, US$9.99 per month until cancelled. Check for the US$7 discount before paying. Pay on Whop with the same email.",checkoutPath:"/membership/checkout/monthly"},
@@ -8767,6 +8841,10 @@ function ckPublicHeldPlans(){
   ].map(t=>({...t,available:true}));
 }
 function ckMembershipOffer() {
+  if (weeklyDraft()) return {checkoutOpen:false,checkoutPath:"/signup",plans:[
+    {id:"free",name:"Free membership",priceLabel:"Free",detail:"Regular Queen Signals, NBA stats and results.",checkoutPath:"/join"},
+    {id:"weekly",name:"King Props and Queen Alt Lines",priceLabel:"Week 1 free · Week 2 US$2.99 · US$9.99/week thereafter until cancelled",detail:"Weekly renewal. Checkout unavailable during review."}
+  ]};
   return {checkoutOpen:true,checkoutPath:"/signup",benefits:CK_MEMBERSHIP_BENEFITS.slice(),plans:ckPublicHeldPlans()};
 }
 function ckMembershipCheckoutUrl(plan) {
@@ -8932,6 +9010,9 @@ async function ckWhopApiEmailHasAccess(email) {
   return false;
 }
 async function ckHasPaidMembership(user, opts = {}) {
+  // Ordinary website access only. Keep game checks and provider eligibility independent.
+  if (weeklyDraft() && !opts.skipTrial && !opts.providerOnly && user?.email && !ckTrialUnverified(user) &&
+      (user.id || ckFindUser(user.email)) && !ckMembershipLapsed(user)) return true;
   if (!ckMembershipGateOn()) return true;
   if (ckApprovedAccount(user)) return true;
   if (ckMembershipLapsed(user)) return false;
@@ -8988,6 +9069,7 @@ function ckTopupPlanId(kind = "again") {
   return String((kind === "add" ? process.env.WHOP_ADD_COINS_PLAN_ID : process.env.WHOP_TOPUP_PLAN_ID) || "").trim();
 }
 function ckTopupOn(kind = "again") {
+  if (weeklyDraft()) return false;
   if (kind === "add") return process.env.CK_COIN_ADD === "on" && !!ckTopupPlanId("add") && ckTopupPlanId("add") !== ckTopupPlanId();
   return process.env.CK_COIN_TOPUP === "on" && !!ckTopupPlanId();
 }
@@ -9143,7 +9225,20 @@ async function ckHandleWhopWebhook(req, res) {
   }
   const data = event && event.data || {};
   const email = ckWhopEventEmail(data);
-  if (ckTopupKindOfPlan(ckWhopEventPlanId(data))) {
+  if (weeklyDraft() && process.env.CK_WEEKLY_PLAN_ID && ckWhopEventPlanId(data)===process.env.CK_WEEKLY_PLAN_ID.trim()) {
+    // Only signed membership events. Keep this ledger separate from legacy products.
+    if (email && /^membership\./.test(event.type)) {
+      const key="weekly/proof/"+ckTrialEmailKey(email);
+      const at=Date.parse(event.created_at);
+      const until=Date.parse(data.renewal_period_end || data.expires_at);
+      await blaLocked(key,async()=>{
+        const old=await kv().get(key);
+        if (Number.isFinite(at) && old?.at>=at) return;
+        await kv().set(key,{planId:ckWhopEventPlanId(data),status:data.status,until,at:Number.isFinite(at)?at:Date.now(),
+          active:Number.isFinite(at) && ckWhopEventActive(event.type,data)});
+      });
+    }
+  } else if (ckTopupKindOfPlan(ckWhopEventPlanId(data))) {
     // Paid Coins are never a membership.
     await ckRecordTopupPayment(kv(), email, event.type, data);
   } else if (email && ckWhopEventAllowed(data)) {
@@ -9344,9 +9439,32 @@ async function requireDashboardMember(req, res) {
   }
   return true;
 }
+async function accountShell(id,premium=false) {
+  const html=(await siteSpeed.out("/index.html")).bytes.toString("utf8");
+  return html.replace("<head>",()=>'<head><script src="/foundations/account-scope.js" data-premium="'+String(premium)+'" data-owner="'+encodeURIComponent(id)+'"></script>');
+}
 async function servePublicPage(req, res, head) {
   const u = new URL(req.url || "/", "http://x");
   const clean = (u.pathname.replace(/\/+$/, "") || "/");
+  if (weeklyDraft()) {
+    if (clean === "/") {
+      if (await signedInMember(req)) return redirectPublic(res,"/dashboard"+u.search);
+      const html=(await accountShell("guest"))
+        .replace('class="ck-ground"', 'class="ck-ground ck-guest ck-public-page"')
+        .replace('<div id="root"></div>', '<div id="root"><noscript><h1>COURT KINGZ NBA Player Props</h1><p>Explore public NBA statistics and settled King Props and Queen Alt results. Enable JavaScript for player breakdowns and filters.</p><a href="/nba/players">NBA player statistics</a> · <a href="/signup">Membership options</a> · <a href="/sign-in">Sign in</a></noscript></div>')
+        .replace('<meta name="robots" content="noindex" />','<link rel="canonical" href="https://court-kingz.com/" />');
+      res.writeHead(200,{...SEC,"content-type":"text/html; charset=utf-8","cache-control":"private, no-store","vary":"Cookie"});
+      return res.end(head?undefined:html);
+    }
+    if (clean === "/signup") return serveStatic("/install.html",req,res,head);
+    const marketing = ["/home","/home.html","/landing","/landing.html","/install","/install.html","/sign-up"].includes(clean);
+    if (marketing || clean==="/props") {
+      // Only static aliases are permanent. Session-dependent destinations stay temporary.
+      res.writeHead(308,{location:(marketing?"/signup":"/")+u.search,"cache-control":"no-store",...SEC});
+      return res.end();
+    }
+    if (/^\/membership\/checkout(?:\/|$)/.test(clean) && !["/membership/checkout/coins-again","/membership/checkout/coins-add"].includes(clean)) return redirectPublic(res,"/signup");
+  }
   if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard" + u.search);
     return serveStatic("/install.html", req, res, head);
@@ -9512,6 +9630,17 @@ function ckPublicHoldCopy(html,kind){
     // Admin asked public prompt and setup copy removed before new landing assets arrive.
     out=out.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"").replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/textarea>\s*<\/div>/g,"");
   }
+  if (weeklyDraft() && kind==="accounts") return out
+    .replace(/<p class="ck-acc-checkout" data-acc-checkout hidden>[\s\S]*?<\/p>/,'<p class="ck-acc-checkout" data-acc-checkout hidden><a href="/join">Join free</a></p>')
+    .replace("Paid membership includes:", "Premium features include:")
+    .replace("Paid membership</p>", "Permanent free membership</p>")
+    .replace(/<li class="ck-acc-benefit-picks">[\s\S]*?<\/ul>/,'<li class="ck-acc-benefit-picks">King Props</li><li>Queen Alt Lines</li></ul>')
+    .replace("Pay via Whop with:", "Explore membership")
+    .replace(/href="\/membership\/checkout\/monthly" data-whop-checkout="monthly">Apple Pay/,'href="/join">Join free')
+    .replace(/href="\/membership\/checkout\/monthly" data-whop-checkout="monthly">Google Pay/,'href="/sign-in">Sign in')
+    .replace(/href="\/membership\/checkout\/monthly" data-whop-checkout="monthly">Card/,'href="/signup">Details')
+    .replace(/<p class="ck-acc-member-note">[^<]*<\/p>/,'<p class="ck-acc-member-note">Free membership includes regular Queen Signals. Premium checkout is unavailable. Play Coins have no cash value.</p>');
+  if (weeklyDraft() && kind==="public-shell") return out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">Join free for regular Queen Signals, stats and results.</p><a class="ck-member-lock-cta" href="/signup">See membership</a><a class="ck-member-lock-signin"');
   if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: Eligible new Whop customers pay US$2.99 for the first paid month, then US$9.99 / month until cancelled. Lifetime: US$99.99 once. Free month: sign up with email only, no password. To keep your account, pay on Whop with the same email.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
   return out.replace(/data-whop-checkout="[^"]*"/g,"").replace(/Open monthly trial checkout/g,"Pay on Whop (monthly)").replace(/Open yearly season pass checkout/g,"Pay on Whop (lifetime)").replace(/Pay US\$9\.99\/mo/g,"Pay on Whop");
 }
@@ -9571,6 +9700,12 @@ async function serveStatic(pathname, req, res, head) {
     }
     if (!(await requireDashboardMember(req, res))) return;
     file = path.join(ROOT, "index.html");
+  }
+  if (weeklyDraft() && file === path.join(ROOT,"index.html")) {
+    const access=await pageMemberAccess(req);
+    const html=await accountShell(access.ok ? access.user.id : "guest",access.ok && await weeklyPremium(access.user,Date.now()));
+    res.writeHead(200,{...SEC,"content-type":"text/html; charset=utf-8","cache-control":"private, no-store","vary":"Cookie","x-robots-tag":"noindex, follow"});
+    return res.end(head?undefined:html);
   }
   const ext = path.extname(file).toLowerCase();
   const image = [".webp", ".png", ".jpg", ".jpeg", ".svg", ".woff2", ".woff", ".gif", ".ico"].includes(ext);
@@ -9705,7 +9840,9 @@ async function raceMember(req) {
   if (!access.ok || !access.user.roles.includes("member")) return null;
   const uid = access.user.id;
   if ([TEST_MEMBER_SUB, TEST_MEMBER_SUB_2, TEST_MEMBER_SUB_3].some(id => uid === CK_ACCOUNT_PREFIX + id)) return null;
-  if (!await ckPaidForGame(access.account)) return null;
+  if (weeklyDraft()) {
+    if (!ckUsers.has(uid.slice(CK_ACCOUNT_PREFIX.length)) || ckTrialUnverified(access.account)) return null;
+  } else if (!await ckPaidForGame(access.account)) return null;
   return uid;
 }
 // Can a race result be saved right now? This really saves something: the last save having worked says nothing about the next one.
@@ -9746,6 +9883,7 @@ const gameOnline = createLolnbaRoute({
     } else if (!blaSaveNow()) throw Error("Game storage unavailable");
   },
   async award({ uid, raceId, tokens }) {
+    if (weeklyDraft() && (!uid?.startsWith(CK_ACCOUNT_PREFIX) || !ckUsers.has(uid.slice(CK_ACCOUNT_PREFIX.length)))) throw Error("Member account required");
     if (!blaDiskOn) throw Error("Game storage unavailable");
     const T = await import("./game-tokens.mjs");
     const key = T.TOKEN_KEY(uid);

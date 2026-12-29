@@ -1,7 +1,7 @@
 /* Signed-in Props picks: the running units tally in the Bet Slip.
    The "My Props Picks" box above My Progress was removed (owner, 29 Dec 2026). Bets are listed under BETS in My Progress. */
 (function () {
-  const PATH = (location.pathname.replace(/\/+$/, "") || "/");
+  const PATH = (location.pathname.replace(/\/+$/, "") || "/props");
   if (PATH !== "/dashboard" && PATH !== "/props") return;
 
   let book = { picks: [], unit: 10, bankroll: 500, netUnits: 0 };

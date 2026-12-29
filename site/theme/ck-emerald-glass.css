@@ -248,7 +248,7 @@ html .mb-layout {
 html .cks-grid {
   grid-template-columns: minmax(196px, 240px) minmax(0, 1fr) minmax(240px, 300px);
 }
-html.ck-guest .cks-grid {
+html.ck-guest:not([data-ck-owner="guest"]) .cks-grid {
   grid-template-columns: minmax(196px, 240px) minmax(0, 1fr);
 }
 html .cks-table-wrap {
