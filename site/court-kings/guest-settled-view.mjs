@@ -229,6 +229,7 @@ export async function guestSignalRecords(kv, dates, readGraded, replay) {
     days.add(row.date);
     kingHistory.push({ ...safe, date: row.date, replay: true, snapshotKey: 'public-replay-' + kingHistory.length });
   }
+  queenHistory.sort((a,b) => b.date.localeCompare(a.date));
   kingHistory.sort((a,b) => b.date.localeCompare(a.date));
   const pack = entries => {
     const decided = entries.length;
@@ -239,7 +240,7 @@ export async function guestSignalRecords(kv, dates, readGraded, replay) {
   const king = pack(kingHistory), queen = pack(queenHistory);
   const result = { ok: true, guest: true, slatesCounted: sorted.length, from: sorted[0] || null,
     to: sorted.at(-1) || null, king, queen };
-  if (replay) result.settledHistory = { guest: true, from: result.from, kingHistory,
+  if (replay) result.settledHistory = { guest: true, from: result.from, kingHistory, queenHistory,
     kingReplay: kingHistory.some(r => r.replay), signals: { King: king, Queen: queen } };
   return result;
 }

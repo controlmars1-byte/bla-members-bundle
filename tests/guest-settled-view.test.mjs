@@ -157,3 +157,19 @@ test('public King replay and saved grade count once, including misses, without p
  assert.equal(result.settledHistory.kingHistory.length,12);
  assert.doesNotMatch(JSON.stringify(result),/must not disclose/);
 });
+
+test('guest King and Queen tabs show the settled history used for totals, without a full slate', async()=>{
+ const queen={...miss,side:'over',player:'Queen miss',game:'A @ B'};
+ const day={signalsBreakdown:{King:{available:true,allResults:[hit,{...hit,side:'under',player:'Invalid Under'}]},Queen:{available:true,allResults:[queen,pending]}}};
+ const records=await guestSignalRecords({get:async()=>null},['2026-12-28'],async()=>day,()=>[]);
+ const scorecardData={...guestSettledScorecard(day),settledHistory:records.settledHistory};
+ assert.equal(records.settledHistory.queenHistory.length,1);
+ assert.equal(records.queen.misses,1);
+ assert.equal(records.king.hits,1);
+ for(const selectedSignal of ['','King','Queen']){
+   const html=renderPropScorecardHtml({scorecardData,selectedSignal});
+   assert.doesNotMatch(html,/Full slate|Invalid Under|must not disclose|Previous slate/i);
+   assert.ok(html.includes(selectedSignal==='Queen'?'Queen miss':'Public example'));
+   assert.ok(!html.includes(selectedSignal==='Queen'?'Public example':'Queen miss'));
+ }
+});

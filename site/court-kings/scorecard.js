@@ -102,15 +102,24 @@ export function renderPropScorecardHtml({
 
   const isGuest = data.guest === true;
   // The King card opens the same all-time pool counted in the King box.
-  // Other filters and guest results retain their date-scoped behavior.
-  const allDates = (selectedDate || data.slateDate) === ALL_DATES;
+  // Both history tabs use the same rows as their totals.
+  const linked = Array.isArray((isGuest ? data.settledHistory : week)?.queenHistory);
+  const allDates = !linked && (selectedDate || data.slateDate) === ALL_DATES;
   if (isGuest) week = data.settledHistory;
-  const everyKing = Array.isArray(week?.kingHistory) ? week.kingHistory : null;
+  const everyKing = Array.isArray(week?.kingHistory) ? week.kingHistory.filter(r =>
+    r.side === 'over' && (!isGuest || r.grade === 'hit' || r.grade === 'miss')) : null;
   const kingHistory = everyKing && allDates ? everyKing.filter(r => r.grade === 'hit' || r.grade === 'miss').slice(0, ALL_DATES_MAX) : everyKing;
   const buckets = { ...data.signalsBreakdown };
   if (kingHistory) {
     buckets.King = { available: true, summary: summarizeScorecard(kingHistory),
       allResults: kingHistory, hits: kingHistory.filter(r => r.grade === 'hit') };
+  }
+  if (linked) {
+    const list = week.queenHistory.filter(r => r.side === 'over' &&
+      (r.grade === 'hit' || r.grade === 'miss' || (!isGuest && r.grade === 'pending')));
+    const history = allDates ? list.filter(r=>r.grade !== 'pending').slice(0, ALL_DATES_MAX) : list;
+    buckets.Queen = {available:true, summary:summarizeScorecard(history),
+      allResults:history, hits:history.filter(r=>r.grade==='hit')};
   }
   const visibleSignalCodes = SIGNAL_CODES;
   const isAllowedRow = e => {
@@ -126,7 +135,7 @@ export function renderPropScorecardHtml({
   const activeSignal =
     visibleSignalCodes.includes(selectedSignal) && buckets?.[selectedSignal]?.available
       ? selectedSignal
-      : '';
+      : linked ? 'King' : '';
   const activeSignalLabel = activeSignal ? SIGNAL_DISPLAY_NAMES[activeSignal] : '';
   const activeBucket = activeSignal ? buckets[activeSignal] : null;
 
@@ -149,7 +158,7 @@ export function renderPropScorecardHtml({
   }
   const markets = Array.from(groups, ([label, rows]) => ({ label, ...summarizeScorecard(rows) }))
     .sort((a, b) => b.hits - a.hits || b.decided - a.decided);
-  const dates = Array.isArray(data.availableDates) && data.availableDates.length
+  const dates = linked ? [] : Array.isArray(data.availableDates) && data.availableDates.length
     ? data.availableDates
     : data.slateDate && data.slateDate !== ALL_DATES
       ? [data.slateDate]
@@ -254,11 +263,11 @@ export function renderPropScorecardHtml({
           const subLine = signal === 'King'
             ? `King Props${kingHistory ? (allDates ? ` · Latest ${ALL_DATES_MAX}` : ' · All time') : ''}${isGuest ? '' : ' · ' + s.pending + ' pending'} · ${isOn ? 'Active filter' : 'Tap to view'}`
             : signal === 'Queen'
-              ? `~30% Alt Lines (${s.total} frozen)${isOn ? ' · Active filter' : ' · Tap to view'}`
+              ? `Queen Props (${s.total})${isOn ? ' · Active filter' : ' · Tap to view'}`
               : `${dispName} (${s.total} frozen)${isOn ? ' · Active filter' : ' · Tap to view'}`;
           const lineRate = x => (x && x.decided > 0 ? `${x.hits}-${x.misses} (${x.hitRatePct.toFixed(1)}%)` : x && x.pending > 0 ? `${x.pending} pending` : '—');
           const bothLines = signal === 'King' ? 'Full points lines' :
-            signal === 'Queen'
+            signal === 'Queen' && linked ? 'Queen results' : signal === 'Queen'
               ? `Alt line: ${lineRate(s)} · Regular line: ${lineRate(bucket.regularSummary)}`
               : `Regular line: ${lineRate(s)} · Alt line: ${bucket.altSummary && bucket.altSummary.total ? lineRate(bucket.altSummary) : 'unavailable'}${bucket.altSummary && bucket.altSummary.total && bucket.altSummary.unavailable ? ` (${bucket.altSummary.unavailable} with no alt)` : ''}`;
           return `
@@ -327,7 +336,7 @@ export function renderPropScorecardHtml({
         </div>
       ` : `
         <section class="cks-card-box cks-sc-markets" data-testid="ck-scorecard-rows">
-          <p class="cks-sc-markets-head">${activeSignal ? `<strong><span data-gfx-label="overs-by-market">Overs by market</span></strong>` : `<strong class="cks-sc-slate-head">${allDates ? `Latest ${overallSummary.total} results` : 'Full slate / 60+'}</strong>`}</p>
+          <p class="cks-sc-markets-head">${activeSignal ? `<strong><span data-gfx-label="overs-by-market">Overs by market</span></strong>` : `<strong class="cks-sc-slate-head">${allDates ? `Latest ${overallSummary.total} results` : 'King and Queen results'}</strong>`}</p>
           <p>Tap a market to see its players.</p>
           <div class="cks-sc-market-list">
             ${markets.map(m => ({ ...m, rows: visibleRows.map((row, idx) => ({ row, idx })).filter(x => (x.row.marketLabel || x.row.market || 'Other') === m.label) })).filter(m => m.rows.length).map(m => `<details class="cks-sc-market" data-market="${esc(m.label)}" data-testid="ck-scorecard-market" ${filtered ? `data-auto="${esc(view + m.label)}" ${shutMarkets.has(view + m.label) ? '' : 'open'}` : openMarkets.has(m.label) ? 'open' : ''}>

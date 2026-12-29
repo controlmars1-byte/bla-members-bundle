@@ -95,10 +95,19 @@ test('guest pages show stats and finished results only; the member app keeps eve
     assert.match(await p.evaluate(()=>location.hash),/view=scorecard/);
     await p.locator('[data-testid="ck-scorecard-row"]').first().waitFor({ state: 'attached' });
     await p.locator('.cks-sc-market').evaluateAll(all => all.forEach(d => { d.open = true; }));
-    assert.deepEqual(await p.locator('[data-testid="ck-scorecard-row"]').evaluateAll(all => all.map(x => [x.dataset.grade, [...x.querySelectorAll('[data-stamp]')].map(i => i.dataset.stamp).join()])), [['hit', 'hit'], ['miss', 'blowout']]);
+    const { settledHistory } = await (await fetch(origin + '/api/court-kings/scorecard')).json();
+    const kingRows = p.getByTestId('ck-scorecard-row');
+    assert.ok(settledHistory.kingHistory.some(r => r.player === 'Sample Hit'));
+    assert.deepEqual((await kingRows.evaluateAll(rows => rows.map(r => r.dataset.grade))).sort(),
+      settledHistory.kingHistory.map(r => r.grade).sort());
+    assert.equal(await kingRows.filter({hasText:'Sample Hit'}).locator('[data-stamp="hit"]').count(), 1);
+    await p.getByTestId('ck-scorecard-signal-queen').click();
+    await p.locator('.cks-sc-market').evaluateAll(all => all.forEach(d => { d.open = true; }));
+    assert.equal(await kingRows.filter({hasText:'Sample Miss'}).count(), 1);
+    assert.deepEqual(await p.locator('[data-testid="ck-scorecard-row"]').evaluateAll(all => all.map(x => [x.dataset.grade, [...x.querySelectorAll('[data-stamp]')].map(i => i.dataset.stamp).join()])), [['miss', 'blowout']]);
     await guest('results');
     assert.equal(await p.locator('[data-week=pending]').count(), 0, 'public history must exclude pending picks');
-    assert.equal(await p.locator('[data-testid="ck-scorecard-row"]').count(),2);
+    assert.equal(await p.locator('[data-testid="ck-scorecard-row"]').count(),1);
     assert.equal(await p.locator('[data-testid="ck-scorecard-signal-king"], [data-testid="ck-scorecard-signal-queen"]').filter({ visible: true }).count(), 2, 'guests see King Signal and Queen Alt cards only');
     assert.equal(await p.locator('[data-testid="ck-scorecard-signal-rebound"], [data-testid="ck-scorecard-signal-steal"], [data-testid="ck-scorecard-signal-block"], [data-grade="pending"]').filter({ visible: true }).count(), 0);
     if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/results-${width}.png` });
