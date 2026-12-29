@@ -53,7 +53,9 @@ export function makeTrackLife({ segments, course, half, finishZ, props = [], gue
   const paint = new THREE.MeshLambertMaterial({ vertexColors: true }); paint.color.setScalar(2.1);
   const add = (name, geometry, material, n) => { const m = new THREE.InstancedMesh(geometry, material, n); m.name = name; m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(m); return m; };
   const LOOSE = 8, GUESTS = 4, round = orb(1, 18, 12);
-  const looks = Object.fromEntries(KINDS.map((k) => { const map = skin(k), m = new THREE.MeshLambertMaterial({ map, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.42 }); return [k, { loose: add(`Loose ${k}s`, round, m, LOOSE), ball: add(`${k} character`, round, m, GUESTS), kit: add(`${k} character kit`, outfit(k), paint, GUESTS) }]; }));
+  // Every loose ball on the court looks like a basketball (Mars, 29 December 2026). Their sizes stay as they were, and so do the characters beside the track.
+  const leather = skin("basketball"), hoops = new THREE.MeshLambertMaterial({ map: leather, emissive: "#ffffff", emissiveMap: leather, emissiveIntensity: 0.85 });
+  const looks = Object.fromEntries(KINDS.map((k) => { const map = skin(k), m = new THREE.MeshLambertMaterial({ map, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.42 }); return [k, { loose: add(`Loose ${k}s`, round, hoops, LOOSE), ball: add(`${k} character`, round, m, GUESTS), kit: add(`${k} character kit`, outfit(k), paint, GUESTS) }]; }));
   const wave = add("Waving arms", mergeGeometries([part(rod(0.18, 0.18, 1.7), "#2a2f3d", 0, 0.8, 0), part(orb(0.5), "#ffffff", 0, 1.8, 0)]), paint, GUESTS * KINDS.length);
   const balls = looseBalls(segments, course, half, finishZ).map((b) => ({ ...b, fly: null }));
   // The start and finish arch is as wide as the court it stands over.

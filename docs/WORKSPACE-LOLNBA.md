@@ -17,7 +17,7 @@ The persistent agents reached by Messenger are Tiffany's. Only she controls them
 
 Files and reports go in Google Drive: **Game Development / LOL NBA** (Inbox, Assets, and a Reports folder each for Gemini, Dot and agents, and Claude). Code goes in GitHub.
 
-## Rules, as they stand on 29 Dec 2026 at 5 PM Sydney time
+## Rules, as they stand on 29 Dec 2026 at 6 PM Sydney time
 How each one works is in [the race notes](LOLNBA-RACE-CLOCK.md).
 
 - Paid members only. One race at a time, up to 100 racers. One member can start alone and others join.
@@ -27,7 +27,7 @@ How each one works is in [the race notes](LOLNBA-RACE-CLOCK.md).
 - Tokens go at once, with a coin noise.
 - In a race with others, a fall takes you back to the last checkpoint. When the 4 minutes run out, whoever got furthest goes through.
 - An original, funny kart-style sound when a turtle hits. Not copied from anybody.
-- Loose tennis balls, golf balls, baseballs, basketballs and soccer balls on the track do nothing to you when you touch them. The ball flies off and can flip another racer, like a turtle.
+- The loose balls on the track are all basketballs, in different sizes. Touching one does nothing to you. The ball flies off and can flip another racer, like a turtle.
 - Turn the plain shapes beside the track into characters and objects. Each finished Meshy piece goes to Claude straight away.
 - Meshy: stop and tell Tiffany at 599 credits used, keep 200 spare, no top-ups.
 

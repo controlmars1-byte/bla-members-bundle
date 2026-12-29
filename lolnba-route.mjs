@@ -206,8 +206,12 @@ export function createLolnbaRoute({ origin, verifyMember, identify, load, save, 
         tell(p,{ t:'start',raceId:race.id,seat:r.seat,seed:h.seed,track,
           roster:h.racers.map(x=>[x.seat,x.avatar]) });
       }
+      // Both messages leave in one go: half the work for the server, and they arrive together.
+      const line = p.ws._socket;
+      line?.cork?.();
       if (p.ws.readyState===1) p.ws.send(field,{binary:false});
       if (due && full || shaken.has(r.uid)) tell(p,{t:'self',raceId:race.id,tick:h.tick,...h.self(r)});
+      line?.uncork?.();
     }
   }
 
