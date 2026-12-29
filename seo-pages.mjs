@@ -250,7 +250,8 @@ ${listed.length ? `<section class="free-stats__panel" aria-labelledby="free-stat
 // Only pages guests can read. /challenge-center and /leaderboard serve a noindex
 // members-only page to guests (and to Google), so they stay out of the sitemap.
 const STATIC_URLS = [
-  ["/", "daily", "1.0", [
+  ["/", "daily", "1.0"],
+  ["/signup", "weekly", "0.8", [
     "/art/install/ck-logo-clean.webp?v=alpha1",
     "/art/install/approved-shot-charts-baseline.webp",
     "/art/install/approved-props-baseline.webp",

@@ -1,5 +1,5 @@
 import { kingPropRows } from './king-props.mjs';
-import { cacheSessionSlate } from './slate-session-cache.mjs';
+
 import { resolveDefaultProp } from './default-prop-preview.mjs';
 import { paceMeterView } from './pace-meter.mjs';
 import { breakdownScorePresentation, propIndicatorTone } from './breakdown-style.mjs';
@@ -1088,12 +1088,15 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   // Pro only: Alt Lines switch. On by default; the member's choice is kept on this device and never reaches Beginner.
+  function canSeePremium() {
+    return !guestVisitor() && Boolean(state.slate) && (document.documentElement.hasAttribute('data-ck-owner') ? state.slate.premiumSignals === true : state.slate.premiumSignals !== false);
+  }
   function proAltLinesOn() {
-    return state.mode === 'pro' && !guestVisitor() && state.proAltLines;
+    return state.mode === 'pro' && canSeePremium() && state.proAltLines;
   }
   // Top of the filters: Pro gets the one Remove Alt Lines switch here. Beginner, Queen and guests keep the count.
   function altSwitchOrCount(count, isBeginner) {
-    if (state.mode !== 'pro' || guestVisitor() || state.queenSignal) {
+    if (state.mode !== 'pro' || !canSeePremium() || state.queenSignal) {
       return `<div class="cks-sub" style="margin:0 0 8px;">${count} matching ${isBeginner ? 'results' : 'props'}</div>`;
     }
     const removed = !state.proAltLines;
@@ -1101,7 +1104,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
   // Queen shows the genuine alternate quote in both modes. Otherwise only Pro with Alt Lines on does.
   function rowAltLine(r) {
-    if (guestVisitor()) return '';
+    if (!canSeePremium()) return '';
     if (state.mode === 'pro') return state.queenSignal || proAltLinesOn() ? proAltRowHtml(r, sourceLogsOf(r), state.queenSignal ? 'Queen Alt Line' : 'Alt Line') : '';
     return state.queenSignal ? queenResearchLabel(r) : '';
   }
@@ -1192,7 +1195,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         return !Number.isFinite(tip) || tip > nowMs;
       })
       .map(r => psContext.enrichRow(scorePropRow(r, { paceWindow: state.paceWindow, includePace: state.includePace })));
-    const combined = guestVisitor() ? [] : kingPropRows(state.slate, nowMs);
+    const combined = !canSeePremium() ? [] : kingPropRows(state.slate, nowMs);
     return { now, psContext, preScored, kingIds: new Set(combined.map(r => r.id)) };
   }
 
@@ -1267,6 +1270,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const visibleRanked = ranked.filter(r => !isAltListRow(r) || (proAltLinesOn() && !state.queenSignal && eligibleAltPrice(r.decimalOdds)));
 
     if (state.queenSignal) {
+      if (!canSeePremium()) {
+        const ids=new Set(state.slate.regularQueenIds || []);
+        ds.signalIds=ids;
+        return {ranked:visibleRanked.filter(r=>r.side==='over' && ids.has(r.id)),diagnostics,ds};
+      }
       const picks = queenPicks(visibleRanked, { postedRows: state.slate.props, includePace: state.includePace,
         slateStale: Boolean(state.slate?.stale), nowMs: ds.now.getTime(),
         leaders: ds.psContext.statsAvailable && state.statsData?.status === 'fresh' ? queenLeaders(state.statsData) : null });
@@ -2655,13 +2663,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   // BEGINNER MODE FILTERS: 3D Category Tabs + Smart Paired Related Groups + Plain Everyday English
   function renderKingQueenFilters() {
     return `<div class="cks-side-pace">
-        <button type="button" class="cks-btn cks-btn-sm cks-king-filter" data-act="quick-filter" data-filter="kingSignal"
+        ${canSeePremium() ? `<button type="button" class="cks-btn cks-btn-sm cks-king-filter" data-act="quick-filter" data-filter="kingSignal"
           aria-pressed="${state.kingSignal}" title="King Props">
           ${CK_KING_CROWN_SVG} King Props${state.kingSignal ? ' ✓' : ''}
-        </button>
+        </button>` : ''}
         <button type="button" class="cks-btn cks-btn-sm cks-queen-filter" data-act="quick-filter" data-filter="queenSignal"
-          aria-pressed="${state.queenSignal}" title="Queen Alt Lines">
-          ${QUEEN_CROWN} Queen Alt Lines${state.queenSignal ? ' ✓' : ''}
+          aria-pressed="${state.queenSignal}" title="${canSeePremium() ? 'Queen Alt Lines' : 'Queen Signals'}">
+          ${QUEEN_CROWN} ${canSeePremium() ? 'Queen Alt Lines' : 'Queen Signals'}${state.queenSignal ? ' ✓' : ''}
         </button>
       </div>`;
   }
@@ -3288,6 +3296,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   function renderFiltersSectionsHtml(ds, ranked, diagnostics, isBeginner) {
+    if (guestVisitor()) return '';
     return renderKingQueenFilters() + renderViewsShortcutsSection(isBeginner) + (isBeginner
       ? renderBeginnerFiltersHtml(ds, ranked, diagnostics)
       : renderProFiltersHtml(ds, ranked, diagnostics));
@@ -3409,7 +3418,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (String(ps.l10RaMin || '').trim() !== '' && Number(ps.l10RaMin) > 0) {
       chips.push({ kind: 'ps:l10RaMin', label: isBeginner ? `Last 10 Reb+Ast ≥ ${ps.l10RaMin}` : `L10 RA ≥ ${ps.l10RaMin}/G` });
     }
-    if (state.queenSignal) chips.push({ kind: 'flag:queenSignal', label: 'Queen Alt Lines' });
+    if (state.queenSignal) chips.push({ kind: 'flag:queenSignal', label: canSeePremium() ? 'Queen Alt Lines' : 'Queen Signals' });
     if (state.reboundSignal) chips.push({ kind: 'flag:reboundSignal', label: 'Rebound Signal' });
     if (state.blockSignal) chips.push({ kind: 'flag:blockSignal', label: 'Block Signal' });
     if (state.stealSignal) chips.push({ kind: 'flag:stealSignal', label: 'Steal Signal' });
@@ -3792,7 +3801,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ` : unavailable ? `
             <div role="status" data-testid="ck-props-unavailable" style="display:grid;place-items:center;padding:12px 0;">
               <img src="/court-kings/scorecard-art/${state.kingSignal ? 'King' : 'Queen'}-Unavailable.webp"
-                alt="${state.kingSignal ? 'Court-Kingz Props unavailable' : 'Queen Alt Lines unavailable'}"
+                alt="${state.kingSignal ? 'Court-Kingz Props unavailable' : canSeePremium() ? 'Queen Alt Lines unavailable' : 'Queen Signals unavailable'}"
                 style="display:block;width:min(100%,680px);height:auto;max-height:clamp(220px,40vh,410px);object-fit:contain;">
             </div>
           ` : !visible.length ? `
@@ -3944,14 +3953,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   function hydrateSessionCache() {
     try {
-      const rawSlate = sessionStorage.getItem(SLATE_SESSION_KEY);
-      if (rawSlate) {
-        const parsed = JSON.parse(rawSlate);
-        if (parsed?.data?.props && Date.now() - (parsed.at || 0) < 15 * 60_000) {
-          state.slate = parsed.data;
-          state.loading = false;
-        }
-      }
+      // A previous account's slate must never appear before server authorization.
+      sessionStorage.removeItem(SLATE_SESSION_KEY);
       const rawStats = sessionStorage.getItem(STATS_SESSION_KEY);
       if (rawStats) {
         const parsed = JSON.parse(rawStats);
@@ -3964,15 +3967,17 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   hydrateSessionCache();
 
+  let slateRequest = 0;
   function loadAllData() {
+    const attempt=++slateRequest;
     // Progressive independent fetches so slow NBA.com stats never block rendering the prop board
     apiJson('court-kings/slate')
       .then(slateRes => {
-        if (disposed) return;
+        if (disposed || attempt!==slateRequest) return;
         if (slateRes && typeof slateRes === 'object') {
           state.slate = slateRes;
           state.error = '';
-          cacheSessionSlate(() => sessionStorage, SLATE_SESSION_KEY, { ...slateRes, kingProps: undefined });
+          if (!canSeePremium()) state.kingSignal=false;
         }
         state.loading = false;
         render();

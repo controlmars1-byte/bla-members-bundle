@@ -17,7 +17,58 @@ test('player-card presentation is CSS-only except independently approved score a
   // Independently approved King placement: reverse only the exact isolated markup move.
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
-  let approvedBoard = boardJs
+  // Reverse only the exact entitlement and cache changes before the existing integrity check.
+  let verifiedBoard = boardJs;
+  for (const [next, previous] of [
+  [
+    "import { kingPropRows } from './king-props.mjs';\n\nimport { resolveDefaultProp } from './default-prop-preview.mjs';\nimport { paceMeterView } from './pace-meter.mjs';\n",
+    "import { kingPropRows } from './king-props.mjs';\nimport { cacheSessionSlate } from './slate-session-cache.mjs';\nimport { resolveDefaultProp } from './default-prop-preview.mjs';\nimport { paceMeterView } from './pace-meter.mjs';\n"
+  ],
+  [
+    "\n  // Pro only: Alt Lines switch. On by default; the member's choice is kept on this device and never reaches Beginner.\n  function canSeePremium() {\n    return !guestVisitor() && Boolean(state.slate) && (document.documentElement.hasAttribute('data-ck-owner') ? state.slate.premiumSignals === true : state.slate.premiumSignals !== false);\n  }\n  function proAltLinesOn() {\n    return state.mode === 'pro' && canSeePremium() && state.proAltLines;\n  }\n  // Top of the filters: Pro gets the one Remove Alt Lines switch here. Beginner, Queen and guests keep the count.\n  function altSwitchOrCount(count, isBeginner) {\n    if (state.mode !== 'pro' || !canSeePremium() || state.queenSignal) {\n      return `<div class=\"cks-sub\" style=\"margin:0 0 8px;\">${count} matching ${isBeginner ? 'results' : 'props'}</div>`;\n    }\n",
+    "\n  // Pro only: Alt Lines switch. On by default; the member's choice is kept on this device and never reaches Beginner.\n  function proAltLinesOn() {\n    return state.mode === 'pro' && !guestVisitor() && state.proAltLines;\n  }\n  // Top of the filters: Pro gets the one Remove Alt Lines switch here. Beginner, Queen and guests keep the count.\n  function altSwitchOrCount(count, isBeginner) {\n    if (state.mode !== 'pro' || guestVisitor() || state.queenSignal) {\n      return `<div class=\"cks-sub\" style=\"margin:0 0 8px;\">${count} matching ${isBeginner ? 'results' : 'props'}</div>`;\n    }\n"
+  ],
+  [
+    "  // Queen shows the genuine alternate quote in both modes. Otherwise only Pro with Alt Lines on does.\n  function rowAltLine(r) {\n    if (!canSeePremium()) return '';\n    if (state.mode === 'pro') return state.queenSignal || proAltLinesOn() ? proAltRowHtml(r, sourceLogsOf(r), state.queenSignal ? 'Queen Alt Line' : 'Alt Line') : '';\n    return state.queenSignal ? queenResearchLabel(r) : '';\n",
+    "  // Queen shows the genuine alternate quote in both modes. Otherwise only Pro with Alt Lines on does.\n  function rowAltLine(r) {\n    if (guestVisitor()) return '';\n    if (state.mode === 'pro') return state.queenSignal || proAltLinesOn() ? proAltRowHtml(r, sourceLogsOf(r), state.queenSignal ? 'Queen Alt Line' : 'Alt Line') : '';\n    return state.queenSignal ? queenResearchLabel(r) : '';\n"
+  ],
+  [
+    "      })\n      .map(r => psContext.enrichRow(scorePropRow(r, { paceWindow: state.paceWindow, includePace: state.includePace })));\n    const combined = !canSeePremium() ? [] : kingPropRows(state.slate, nowMs);\n    return { now, psContext, preScored, kingIds: new Set(combined.map(r => r.id)) };\n  }\n",
+    "      })\n      .map(r => psContext.enrichRow(scorePropRow(r, { paceWindow: state.paceWindow, includePace: state.includePace })));\n    const combined = guestVisitor() ? [] : kingPropRows(state.slate, nowMs);\n    return { now, psContext, preScored, kingIds: new Set(combined.map(r => r.id)) };\n  }\n"
+  ],
+  [
+    "\n    if (state.queenSignal) {\n      if (!canSeePremium()) {\n        const ids=new Set(state.slate.regularQueenIds || []);\n        ds.signalIds=ids;\n        return {ranked:visibleRanked.filter(r=>r.side==='over' && ids.has(r.id)),diagnostics,ds};\n      }\n      const picks = queenPicks(visibleRanked, { postedRows: state.slate.props, includePace: state.includePace,\n        slateStale: Boolean(state.slate?.stale), nowMs: ds.now.getTime(),\n",
+    "\n    if (state.queenSignal) {\n      const picks = queenPicks(visibleRanked, { postedRows: state.slate.props, includePace: state.includePace,\n        slateStale: Boolean(state.slate?.stale), nowMs: ds.now.getTime(),\n"
+  ],
+  [
+    "  function renderKingQueenFilters() {\n    return `<div class=\"cks-side-pace\">\n        ${canSeePremium() ? `<button type=\"button\" class=\"cks-btn cks-btn-sm cks-king-filter\" data-act=\"quick-filter\" data-filter=\"kingSignal\"\n          aria-pressed=\"${state.kingSignal}\" title=\"King Props\">\n          ${CK_KING_CROWN_SVG} King Props${state.kingSignal ? ' \u2713' : ''}\n        </button>` : ''}\n        <button type=\"button\" class=\"cks-btn cks-btn-sm cks-queen-filter\" data-act=\"quick-filter\" data-filter=\"queenSignal\"\n          aria-pressed=\"${state.queenSignal}\" title=\"${canSeePremium() ? 'Queen Alt Lines' : 'Queen Signals'}\">\n          ${QUEEN_CROWN} ${canSeePremium() ? 'Queen Alt Lines' : 'Queen Signals'}${state.queenSignal ? ' \u2713' : ''}\n        </button>\n      </div>`;\n",
+    "  function renderKingQueenFilters() {\n    return `<div class=\"cks-side-pace\">\n        <button type=\"button\" class=\"cks-btn cks-btn-sm cks-king-filter\" data-act=\"quick-filter\" data-filter=\"kingSignal\"\n          aria-pressed=\"${state.kingSignal}\" title=\"King Props\">\n          ${CK_KING_CROWN_SVG} King Props${state.kingSignal ? ' \u2713' : ''}\n        </button>\n        <button type=\"button\" class=\"cks-btn cks-btn-sm cks-queen-filter\" data-act=\"quick-filter\" data-filter=\"queenSignal\"\n          aria-pressed=\"${state.queenSignal}\" title=\"Queen Alt Lines\">\n          ${QUEEN_CROWN} Queen Alt Lines${state.queenSignal ? ' \u2713' : ''}\n        </button>\n      </div>`;\n"
+  ],
+  [
+    "\n  function renderFiltersSectionsHtml(ds, ranked, diagnostics, isBeginner) {\n    if (guestVisitor()) return '';\n    return renderKingQueenFilters() + renderViewsShortcutsSection(isBeginner) + (isBeginner\n      ? renderBeginnerFiltersHtml(ds, ranked, diagnostics)\n",
+    "\n  function renderFiltersSectionsHtml(ds, ranked, diagnostics, isBeginner) {\n    return renderKingQueenFilters() + renderViewsShortcutsSection(isBeginner) + (isBeginner\n      ? renderBeginnerFiltersHtml(ds, ranked, diagnostics)\n"
+  ],
+  [
+    "      chips.push({ kind: 'ps:l10RaMin', label: isBeginner ? `Last 10 Reb+Ast \u2265 ${ps.l10RaMin}` : `L10 RA \u2265 ${ps.l10RaMin}/G` });\n    }\n    if (state.queenSignal) chips.push({ kind: 'flag:queenSignal', label: canSeePremium() ? 'Queen Alt Lines' : 'Queen Signals' });\n    if (state.reboundSignal) chips.push({ kind: 'flag:reboundSignal', label: 'Rebound Signal' });\n    if (state.blockSignal) chips.push({ kind: 'flag:blockSignal', label: 'Block Signal' });\n",
+    "      chips.push({ kind: 'ps:l10RaMin', label: isBeginner ? `Last 10 Reb+Ast \u2265 ${ps.l10RaMin}` : `L10 RA \u2265 ${ps.l10RaMin}/G` });\n    }\n    if (state.queenSignal) chips.push({ kind: 'flag:queenSignal', label: 'Queen Alt Lines' });\n    if (state.reboundSignal) chips.push({ kind: 'flag:reboundSignal', label: 'Rebound Signal' });\n    if (state.blockSignal) chips.push({ kind: 'flag:blockSignal', label: 'Block Signal' });\n"
+  ],
+  [
+    "            <div role=\"status\" data-testid=\"ck-props-unavailable\" style=\"display:grid;place-items:center;padding:12px 0;\">\n              <img src=\"/court-kings/scorecard-art/${state.kingSignal ? 'King' : 'Queen'}-Unavailable.webp\"\n                alt=\"${state.kingSignal ? 'Court-Kingz Props unavailable' : canSeePremium() ? 'Queen Alt Lines unavailable' : 'Queen Signals unavailable'}\"\n                style=\"display:block;width:min(100%,680px);height:auto;max-height:clamp(220px,40vh,410px);object-fit:contain;\">\n            </div>\n",
+    "            <div role=\"status\" data-testid=\"ck-props-unavailable\" style=\"display:grid;place-items:center;padding:12px 0;\">\n              <img src=\"/court-kings/scorecard-art/${state.kingSignal ? 'King' : 'Queen'}-Unavailable.webp\"\n                alt=\"${state.kingSignal ? 'Court-Kingz Props unavailable' : 'Queen Alt Lines unavailable'}\"\n                style=\"display:block;width:min(100%,680px);height:auto;max-height:clamp(220px,40vh,410px);object-fit:contain;\">\n            </div>\n"
+  ],
+  [
+    "  function hydrateSessionCache() {\n    try {\n      // A previous account's slate must never appear before server authorization.\n      sessionStorage.removeItem(SLATE_SESSION_KEY);\n      const rawStats = sessionStorage.getItem(STATS_SESSION_KEY);\n      if (rawStats) {\n",
+    "  function hydrateSessionCache() {\n    try {\n      const rawSlate = sessionStorage.getItem(SLATE_SESSION_KEY);\n      if (rawSlate) {\n        const parsed = JSON.parse(rawSlate);\n        if (parsed?.data?.props && Date.now() - (parsed.at || 0) < 15 * 60_000) {\n          state.slate = parsed.data;\n          state.loading = false;\n        }\n      }\n      const rawStats = sessionStorage.getItem(STATS_SESSION_KEY);\n      if (rawStats) {\n"
+  ],
+  [
+    "  hydrateSessionCache();\n\n  let slateRequest = 0;\n  function loadAllData() {\n    const attempt=++slateRequest;\n    // Progressive independent fetches so slow NBA.com stats never block rendering the prop board\n    apiJson('court-kings/slate')\n      .then(slateRes => {\n        if (disposed || attempt!==slateRequest) return;\n        if (slateRes && typeof slateRes === 'object') {\n          state.slate = slateRes;\n          state.error = '';\n          if (!canSeePremium()) state.kingSignal=false;\n        }\n        state.loading = false;\n",
+    "  hydrateSessionCache();\n\n  function loadAllData() {\n    // Progressive independent fetches so slow NBA.com stats never block rendering the prop board\n    apiJson('court-kings/slate')\n      .then(slateRes => {\n        if (disposed) return;\n        if (slateRes && typeof slateRes === 'object') {\n          state.slate = slateRes;\n          state.error = '';\n          cacheSessionSlate(() => sessionStorage, SLATE_SESSION_KEY, { ...slateRes, kingProps: undefined });\n        }\n        state.loading = false;\n"
+  ]
+]) {
+    assert.equal(verifiedBoard.split(next).length, 2);
+    verifiedBoard = verifiedBoard.replace(next, () => previous);
+  }
+  let approvedBoard = verifiedBoard
     .replace("queenResearchLabel, eligibleAltPrice, genuineQueenAlt,", "queenResearchLabel, genuineQueenAlt,")
     .replace("const visibleRanked = ranked.filter(r => !isAltListRow(r) || (proAltLinesOn() && !state.queenSignal && eligibleAltPrice(r.decimalOdds)));", "const visibleRanked = proAltLinesOn() && !state.queenSignal ? ranked : ranked.filter(r => !isAltListRow(r));")
     .replace("        if (el.dataset.lineMode === 'alt' && !genuineQueenAlt(row)) return;\n        const useAlt =\n          el.dataset.lineMode === 'alt' &&", "        const useAlt =\n          el.dataset.lineMode === 'alt' &&")

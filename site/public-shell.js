@@ -1,6 +1,6 @@
 /* Public Court Kingz pages: Prop Stats, Ladder Challenge, and Hub without a full sign-in wall. */
 (function () {
-  const PATH = (location.pathname.replace(/\/+$/, "") || "/");
+  const PATH = (location.pathname.replace(/\/+$/, "") || "/props");
   // Flip to true to restore The Hub tab after the Hub view is fixed.
   const CK_HUB_TAB_VISIBLE = false;
   const PUBLIC = {
@@ -333,22 +333,6 @@
       showMemberUi();
       document.documentElement.classList.add("ck-member-nav");
       document.documentElement.classList.remove("ck-public-page");
-      try {
-        const rawGuest = localStorage.getItem("ck_guest_free_tokens_v1");
-        if (rawGuest) {
-          const parsed = JSON.parse(rawGuest);
-          const events = Array.isArray(parsed && parsed.events) ? parsed.events.slice(-80) : [];
-          if (events.length) {
-            localStorage.removeItem("ck_guest_free_tokens_v1");
-            fetch("/api/ladder/tokens", {
-              method: "POST",
-              credentials: "same-origin",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ events }),
-            }).catch(() => {});
-          }
-        }
-      } catch (e) {}
     } else {
       document.documentElement.classList.add("ck-public-page");
       hideGuestUi();
