@@ -3590,6 +3590,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         error: state.scorecardError,
         tab: state.scorecardTab,
         gradeFilter: state.scorecardGrade,
+        selectedWeek: state.resultsWeek,
         selectedDate: state.scorecardDate,
         selectedSignal: state.scorecardSignal,
         isBeginner,
@@ -4571,6 +4572,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       void loadScorecardData(state.scorecardDate);
       return;
     }
+    if (act === 'results-week') { state.resultsWeek = el.dataset.weekStart; render(); return; }
     if (act === 'scorecard-step-date') {
       const date = String(el.dataset.date || '');
       if (date !== 'all' && !state.scorecardData?.availableDates?.includes(date)) return;
@@ -4799,6 +4801,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   const onChange = ev => {
     const el = ev.target;
     const act = el.dataset?.act;
+    if (act === 'results-week-picker') { state.resultsWeek = el.value; render(); return; }
     if (act === 'scorecard-date') {
       state.scorecardDate = String(el.value || '');
       void loadScorecardData(state.scorecardDate);

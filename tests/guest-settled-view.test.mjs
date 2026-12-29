@@ -173,3 +173,17 @@ test('guest King and Queen tabs show the settled history used for totals, withou
    assert.ok(!html.includes(selectedSignal==='Queen'?'Public example':'Queen miss'));
  }
 });
+
+test('guest weeks begin Monday and end Sunday across New Year on both tabs',()=>{
+ const make=(date,player)=>({...hit,side:'over',date,player, snapshotKey:player});
+ const list=[make('2026-12-27','Prior Sunday'),make('2026-12-28','Monday pick'),make('2027-01-03','Sunday pick'),make('2027-01-04','Following week')];
+ const scorecardData={guest:true,slateDate:'2027-01-04',settledHistory:{guest:true,kingHistory:list,queenHistory:list,signals:{}}};
+ for(const selectedSignal of ['King','Queen']){
+  const html=renderPropScorecardHtml({scorecardData,selectedSignal,selectedWeek:'2026-12-28'});
+  assert.match(html,/Monday pick/);
+  assert.match(html,/Sunday pick/);
+  assert.doesNotMatch(html,/Prior Sunday|Following week|Choose a results day|Previous slate/);
+  assert.match(html,/data-week-start="2026-12-21"/);
+  assert.match(html,/data-week-start="2027-01-04"/);
+ }
+});

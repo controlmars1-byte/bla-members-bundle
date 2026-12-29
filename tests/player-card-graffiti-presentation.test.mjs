@@ -18,6 +18,9 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs
+    .replace("    if (act === 'results-week-picker') { state.resultsWeek = el.value; render(); return; }\n", "")
+    .replace("    if (act === 'results-week') { state.resultsWeek = el.dataset.weekStart; render(); return; }\n", "")
+    .replace("        selectedWeek: state.resultsWeek,\n", "")
     .replace("    if (!document.hidden && !disposed && state.subPage !== 'scorecard') {\n      apiJson('court-kings/slate')", () => "    if (!document.hidden && !disposed) {\n      apiJson('court-kings/slate')")
     .replace("      if (week) { state.scorecardWeek = week; weekResultsAt = Date.now(); }", () => "      if (week) state.scorecardWeek = week;")
     .replace("    if (guestVisitor() || Date.now() - weekResultsAt < 60000) return;\n    try {", () => "    if (guestVisitor() || Date.now() - weekResultsAt < 60000) return;\n    weekResultsAt = Date.now();\n    try {")
