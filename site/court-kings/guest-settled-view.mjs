@@ -73,12 +73,16 @@ function summarizeRows(allResults) {
 }
 // Old public snapshots store the graded alternate in line, without queenAltLine.
 function guestQueenRows(list) {
+  const distance = r => r.openingLine > 0
+    ? Math.round(Math.abs(10 * r.line - 7 * r.openingLine) * 1000) : Infinity;
   const best = new Map();
   for (const row of list) {
     const game = row.gameKey || row.espnGameId || row.game;
     const player = row.player?.trim().toLowerCase() || row.espnPlayerId;
     const key = game && player && row.market ? JSON.stringify([game, player, row.market]) : row;
-    if (!best.has(key) || row.line < best.get(key).line) best.set(key, row);
+    const old = best.get(key);
+    if (!old || distance(row) < distance(old) ||
+        (distance(row) === distance(old) && row.line < old.line)) best.set(key, row);
   }
   return [...best.values()];
 }
@@ -208,7 +212,7 @@ export async function guestSignalRecords(kv, dates, readGraded, replay) {
       const unique = new Map();
       for (const day of [published, fresh]) {
         for (const row of rows(day?.signalsBreakdown?.[sig]?.allResults)) {
-          const key = [row.espnGameId || row.game, row.espnPlayerId || row.player, row.market, row.side, row.line].join('|');
+          const key = [row.espnGameId || row.game, row.espnPlayerId || row.player, row.market, row.side, row.line, sig === 'Queen' ? row.openingLine : null].join('|');
           unique.set(key, { ...row, date, snapshotKey: date + '-' + row.snapshotKey });
         }
       }
