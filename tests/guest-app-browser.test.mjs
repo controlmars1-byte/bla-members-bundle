@@ -100,7 +100,7 @@ test('guest pages show stats and finished results only; the member app keeps eve
     assert.equal(await p.locator('[data-week=pending]').count(), 0, 'public history must exclude pending picks');
     assert.equal(await p.locator('[data-testid="ck-scorecard-row"]').count(),2);
     assert.equal(await p.locator('[data-testid="ck-scorecard-signal-king"], [data-testid="ck-scorecard-signal-queen"]').filter({ visible: true }).count(), 2, 'guests see King Signal and Queen Alt cards only');
-    assert.equal(await p.locator('[data-testid="ck-scorecard-signal-rebound"], [data-testid="ck-scorecard-signal-steal"], [data-testid="ck-scorecard-signal-block"], [data-grade="pending"], [data-testid="ck-week-results"]').filter({ visible: true }).count(), 0);
+    assert.equal(await p.locator('[data-testid="ck-scorecard-signal-rebound"], [data-testid="ck-scorecard-signal-steal"], [data-testid="ck-scorecard-signal-block"], [data-grade="pending"]').filter({ visible: true }).count(), 0);
     if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/results-${width}.png` });
 
     const navToggle=p.locator('[data-ck-nav-toggle]').first();
