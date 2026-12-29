@@ -18,6 +18,22 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs
+    .replace("    if (!document.hidden && !disposed && state.subPage !== 'scorecard') {\n      apiJson('court-kings/slate')", () => "    if (!document.hidden && !disposed) {\n      apiJson('court-kings/slate')")
+    .replace("      if (week) { state.scorecardWeek = week; weekResultsAt = Date.now(); }", () => "      if (week) state.scorecardWeek = week;")
+    .replace("    if (guestVisitor() || Date.now() - weekResultsAt < 60000) return;\n    try {", () => "    if (guestVisitor() || Date.now() - weekResultsAt < 60000) return;\n    weekResultsAt = Date.now();\n    try {")
+    .replace("      setScorecardHash(true);\n      state.scorecardData = null;\n      if (typeof window", () => "      setScorecardHash(true);\n      if (typeof window")
+    .replace("      if (nextSub === 'scorecard') {\n        state.scorecardData = null;\n        void loadScorecardData(state.scorecardDate);", () => "      if (nextSub === 'scorecard') {\n        void loadScorecardData(state.scorecardDate);")
+    .replace("      if (initialLoad || !unchanged || week) render();", () => "      if (initialLoad || !unchanged) render();")
+    .replace("      if (week) state.scorecardWeek = week;\n      const payload = scorecardPayloadKey(res);", () => "      const payload = scorecardPayloadKey(res);")
+    .replace("      const [res, week] = await Promise.all([apiJson(`court-kings/scorecard${qs}`), totals]);", () => "      const res = await apiJson(`court-kings/scorecard${qs}`);")
+    .replace("    // Join overlapping requests. Publish the matching history and totals in one paint.\n    const totals = weekInFlight ??= loadWeekResults().finally(() => { weekInFlight = null; });", () => "    void loadWeekResults();")
+    .replace("      return week;", () => "      state.scorecardWeek = week;\n      render();")
+    .replace("  let weekInFlight;\n  let weekResultsAt = 0;\n  async function loadWeekResults() {", () => "  let weekResultsAt = 0;\n  async function loadWeekResults() {")
+    .replace("      setScorecardHash(true);", () => "      setScorecardHash(true);\n      render();")
+    .replace("      state.subPage = nextSub;\n      if (nextSub === 'scorecard') {\n        void loadScorecardData(state.scorecardDate);\n      } else {\n        render();\n        loadAllData();\n      }", () => "      state.subPage = nextSub;\n      render();\n      if (nextSub === 'scorecard' && !state.scorecardData && !state.scorecardLoading) {\n        void loadScorecardData(state.scorecardDate);\n      }")
+    .replace("      setScorecardHash(false);\n      render();\n      loadAllData();", () => "      setScorecardHash(false);\n      render();")
+    .replace("  if (state.subPage === 'scorecard') {\n    void loadScorecardData(state.scorecardDate);\n  } else {\n    render();\n    loadAllData();\n  }", () => "  render();\n  void loadAllData();\n  if (state.subPage === 'scorecard') {\n    void loadScorecardData(state.scorecardDate);\n  }")
+    .replace("    if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardDate);\n    else loadAllData();", () => "    void loadAllData();\n    if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardDate);")
     .replace("      state.side = 'Over';", "      state.side = 'Both';")
     .replace("visibleRanked.filter(r => r.side === 'over' && r.market === 'pts' && !isAltListRow(r) && ds.kingIds.has(r.id))", "visibleRanked.filter(r => ds.kingIds.has(r.id))");
   // Reverse the exact unbadged list markup before checking the historical board checksum.

@@ -135,3 +135,23 @@ test("a pending refresh does not restore stale scroll or navigation involving th
     window.CKLiveRefresh.stop();
   }
 });
+
+test('parallel scorecard requests commit history and totals together, even on a date switch',async()=>{
+  const src=readFileSync(join(ROOT,'site/court-kings/board.js'),'utf8');
+  const requests=[], paints=[],state={scorecardDate:''};
+  const load=vm.runInNewContext(src.slice(src.indexOf('  let scorecardRequest ='),src.indexOf('  function setScorecardHash'))+'\nloadScorecardData',{
+    state,disposed:false,guestVisitor:()=>false,
+    render:()=>paints.push([state.scorecardData?.slateDate,state.scorecardWeek?.ok]),
+    apiJson:url=>new Promise(resolve=>requests.push({url,resolve}))
+  });
+  const a=load('2026-12-26'),b=load('2026-12-27');
+  assert.equal(requests.filter(x=>x.url.endsWith('week-results')).length,1);
+  requests[2].resolve({slateDate:'2026-12-27'});
+  await Promise.resolve();
+  assert.equal(state.scorecardData,undefined);
+  requests[0].resolve({ok:true});
+  await b;
+  requests[1].resolve({slateDate:'2026-12-26'});
+  await a;
+  assert.deepEqual(paints.filter(p=>p[0]),[['2026-12-27',true]]);
+});
