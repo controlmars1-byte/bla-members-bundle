@@ -40,11 +40,11 @@ test('once somebody has been knocked out, the field is closed until the next rac
   r.step(LOUNGE_MS); assert.ok(!r.race.heat.seats.has('late'));
 });
 
-test('nobody can slip into the final once it is being raced, and everyone out of time ends the race', () => {
+test('nobody can slip into the final once it is being raced, and running out of time still gives a place', () => {
   const r = room(); r.join('ana'); r.step(COUNTDOWN_MS); for (let level = 1; level < 4; level++) { r.finish(); r.step(SOLO_LOUNGE_MS); }
   assert.equal(r.race.view('ana').level, 4); r.join('ben'); assert.equal(r.race.view('ben').joinsNext, false);
   const [last] = r.finish(); assert.deepEqual([last.place, last.advanced, last.podium], [1, false, [1]]); assert.equal(r.state('ana'), 'idle'); assert.equal(r.race.clock.forMember('ben').msToRace, COUNTDOWN_MS);
-  r.step(COUNTDOWN_MS); r.step(HEAT_MS); const [out] = r.race.drain(); assert.deepEqual([out.uid, out.place, out.time, out.advanced], ['ben', null, null, false]); assert.equal(r.state('ben'), 'idle');
+  r.step(COUNTDOWN_MS); r.step(HEAT_MS); const [out] = r.race.drain(); assert.deepEqual([out.uid, out.place, out.time, out.advanced], ['ben', 1, null, true]); assert.equal(r.state('ben'), 'racing');
 });
 
 test('nobody walks straight into the final: newcomers can join rounds two and three only', () => {

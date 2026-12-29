@@ -94,8 +94,8 @@ test('inputs cannot set tokens, places, clock or coordinates, including after ti
   assert.equal(JSON.stringify(game.heat.frame()).includes('user'),false);
   game.leave('user1');
   step(HEAT_MS);
-  assert.equal(see(0).state,'idle');
-  assert.deepEqual(game.drain().map(p=>p.place),[null,null]);
+  assert.equal(see(0).state,'racing');
+  assert.deepEqual(game.drain().map(p=>[p.place,p.time]),[[1,null],[2,null]]); // out of time: placed by distance, and a tie by seat
   assert.equal(game.control('user0', m),false);
 });
 

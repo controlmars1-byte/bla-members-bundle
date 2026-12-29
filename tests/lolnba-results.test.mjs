@@ -18,6 +18,7 @@ test('every kind of result gets the right words', () => {
   assert.deepEqual([resultWords({ ...base, place: 1, advanced: true }).title, resultWords({ ...base, place: 7, advanced: true }).title, resultWords({ ...base, place: 55, advanced: false }).title, resultWords({ ...base, place: null, advanced: false, time: null }).title], ['YOU WON THE ROUND!', "YOU'RE THROUGH!", 'KNOCKED OUT', 'OUT OF TIME']);
   assert.equal(resultWords({ ...base, level: 4, place: 1, advanced: false }).title, 'YOU ARE THE KING!'); assert.equal(resultWords({ ...base, level: 4, place: 3, advanced: false }).title, 'ON THE PODIUM!');
   assert.equal(resultWords({ ...base, place: 7, advanced: true }).place, '7th of 60'); assert.equal(resultWords({ ...base, field: 1, place: 1, advanced: true }).place, '1st');
+  const late = resultWords({ ...base, place: 2, advanced: true, time: null, metres: 2310 }); assert.deepEqual([late.title, late.time], ["YOU'RE THROUGH!", 'Time ran out at 2,310 m']); assert.equal(resultWords({ ...base, place: null, time: null }).time, '');
   assert.match(resultWords({ ...base, place: 1, advanced: true, tokens: null }).tokens, /Saving/); assert.equal(resultWords({ ...base, place: 1, advanced: true, tokens: 1 }).tokens, '+1 token');
 });
 

@@ -105,12 +105,12 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
     const top = new Set(ranked.slice(0, CUTS[level-1]));
     const podium = level === CUTS.length ? ranked.slice(0, 3).map(r => r.seat) : [];
     // The first three for the results screen: seats and karts only, never a member ID.
-    const best = ranked.slice(0, 3).map(r => ({ seat: r.seat, avatar: r.avatar, time: r.sim.finishTime }));
+    const best = ranked.slice(0, 3).map(r => ({ seat: r.seat, avatar: r.avatar, time: r.sim.finishTime ?? null, metres: Math.floor(r.sim.z) }));
     for (const p of round.racers) {
       if (!members.has(p.uid)) continue;
       const advanced = level < CUTS.length && top.has(p);
       result.push({ uid: p.uid, raceId, level, place: ranked.indexOf(p) + 1 || null, podium,
-        advanced, tokens: p.hits + p.collected.size, top: best, time: p.sim.finishTime ?? null, field: round.racers.length });
+        advanced, tokens: p.hits + p.collected.size, top: best, time: p.sim.finishTime ?? null, metres: Math.floor(p.sim.z), field: round.racers.length });
       if (!advanced) members.delete(p.uid);
     }
     round = null;

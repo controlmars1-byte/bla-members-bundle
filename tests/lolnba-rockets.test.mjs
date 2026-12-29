@@ -65,3 +65,8 @@ test('a fall brings a racer back at the start of the section they had reached, a
   put(a, { x: 0, z: DISTRICT_LENGTH * 9 + 5, vz: 30 }); h.advance((h.tick + 1) * 1000 / 60 + 1); put(a, { x: 0, z: DISTRICT_LENGTH * 9 + 8 }); fall(a); assert.equal(a.sim.z, 3456);
   for (let k = 0; k < 10; k++) assert.ok(isSafeRespawnPoint({ x: 0, z: k * DISTRICT_LENGTH }), 'solid ground, away from every hazard: section ' + (k + 1));
 });
+
+test('when the clock runs out, finishers come first and the rest are placed by how far along they are', () => {
+  const h = make(5), [a, b, c, d, e] = h.racers; put(a, { z: 900 }); put(b, { z: 2310 }); Object.assign(c.sim, { z: 3840, finished: true, finishTime: 200 }); Object.assign(d.sim, { z: 3840, finished: true, finishTime: 190 }); put(e, { z: 3000 }); e.dnf = true;
+  assert.deepEqual(h.ranked().map((p) => p.seat), [d.seat, c.seat, b.seat, a.seat], 'somebody who left has no place');
+});

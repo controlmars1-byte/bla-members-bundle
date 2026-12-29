@@ -46,3 +46,7 @@ Everybody starts side by side on one line, up to eleven racers. A bigger field h
 - A fired rocket flies, with flames, to whoever is in first when it is fired. They are thrown up and come back at the start line, even if they had passed halfway. The racer in first cannot fire one until somebody is in front of them.
 - A turtle goes straight ahead, or to the side its racer is steering. It only slows: one flip and two seconds.
 - A token or any other pick-up goes the moment the kart reaches it, with a coin sound for a token. The phone shows it at once and the server confirms it a moment later.
+
+## Falling, and running out of time (owner, 29 December 2026)
+
+In a race with others a fall brings a racer back at the start of the last of the ten sections they reached, each 384 metres long. A rocket still sends them to the very start. Practice keeps the start line and the halfway line. When the four minutes run out, finishers come first and everybody else is placed by how far along they are at that moment, the same place their screen was showing. The cuts of 50, 30 and 20 and the podium use those places. Somebody who has left the race has no place.

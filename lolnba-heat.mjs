@@ -148,9 +148,11 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
     return then?.n === n ? then : { n: p.tick, sim: p.sim };
   }
 
+  // Finishers first, by their time. If the clock runs out, everybody else is placed by how far along they are at that moment, the same place
+  // their screen was showing.
   function ranked() {
-    return racers.filter(p => !p.dnf && p.sim.finished)
-      .sort((a, b) => a.sim.finishTime - b.sim.finishTime || a.seat - b.seat);
+    const far = p => p.sim.finished ? Infinity : p.sim.z;
+    return racers.filter(p => !p.dnf).sort((a, b) => (a.sim.finished && b.sim.finished ? a.sim.finishTime - b.sim.finishTime : far(b) - far(a)) || a.seat - b.seat);
   }
 
   // [seat, x, y, z, finished, flipping until, steps behind the server's clock, speed across, up, along, steering, how they are moving, last bump]

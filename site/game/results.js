@@ -24,10 +24,11 @@ export function makeRaceHud() {
 }
 
 // What to say for a result. Kept apart from the page so it can be tested.
+const far = (metres) => `${Math.max(0, metres ?? 0).toLocaleString("en-AU")} m`;
 export function resultWords(m) {
   const last = m.level >= CUTS_SHOWN.length, solo = m.field === 1, place = m.place ? `${nth(m.place)}${m.field > 1 ? ` of ${m.field}` : ""}` : "Out of time";
   const title = !m.place ? "OUT OF TIME" : last ? (m.place === 1 ? "YOU ARE THE KING!" : m.place <= 3 ? "ON THE PODIUM!" : "WHAT A RUN!") : m.advanced ? (solo ? "FINISH!" : m.place === 1 ? "YOU WON THE ROUND!" : "YOU'RE THROUGH!") : "KNOCKED OUT";
-  return { title, place, time: m.time ? clock(m.time) : "", tokens: m.tokens === null || m.tokens === undefined ? "Saving your tokens\u2026" : `+${m.tokens} token${m.tokens === 1 ? "" : "s"}`,
+  return { title, place, time: m.time ? clock(m.time) : m.place ? `Time ran out at ${far(m.metres)}` : "", tokens: m.tokens === null || m.tokens === undefined ? "Saving your tokens\u2026" : `+${m.tokens} token${m.tokens === 1 ? "" : "s"}`,
     level: last ? "Final round" : `Round ${m.level} of ${CUTS_SHOWN.length}`, go: m.advanced ? "NEXT ROUND" : "RACE AGAIN", note: m.advanced ? "" : m.place && !last ? `Only the first ${CUTS_SHOWN[m.level - 1]} go through. Go again.` : "" };
 }
 
@@ -44,7 +45,7 @@ export function makeResults({ show, again }) {
       const first = now?.raceId !== m.raceId || now?.level !== m.level, w = resultWords(m); now = m;
       set("#res-level", w.level); set("#res-title", w.title); set("#res-place", w.place); set("#res-time", w.time); set("#res-tokens", w.tokens); set("#res-note", w.note); go.textContent = w.go;
       list.replaceChildren(...(m.top ?? []).map((r, i) => { const li = document.createElement("li"), face = document.createElement("img"), who = document.createElement("b"), time = document.createElement("span"), c = characterById(r.avatar);
-        face.src = `${FACES}${c.id}.webp`; face.alt = ""; who.textContent = r.seat === seat ? "You" : c.name; time.textContent = clock(r.time); li.dataset.place = i + 1; if (r.seat === seat) li.className = "is-me"; li.append(face, who, time); return li; }));
+        face.src = `${FACES}${c.id}.webp`; face.alt = ""; who.textContent = r.seat === seat ? "You" : c.name; time.textContent = r.time ? clock(r.time) : far(r.metres); li.dataset.place = i + 1; if (r.seat === seat) li.className = "is-me"; li.append(face, who, time); return li; }));
       if (!first) return; panel.hidden = false; overlay.classList.remove("hidden"); overlay.classList.add("is-result"); overlay.scrollTop = 0; show((m.top ?? []).map((r) => r.avatar)); go.focus({ preventScroll: true });
     },
   };
