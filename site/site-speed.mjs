@@ -8,6 +8,8 @@
 //    Tailwind's whole builder from another site and make the styles on the phone, on every visit.
 // 4. Google's tag loads once the page is up.
 // 5. Big pictures have a small copy (site/_fast, made by scripts/fast-images.py), which goes out only while its original is unchanged.
+// 6. The prop list has a name made from what is in it. An open page asks for the list again several times a minute; as long as it is still the
+//    list the page has, it gets a few bytes instead of all of it (site/court-kings/fresh-list.mjs is the page's half).
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
@@ -22,11 +24,21 @@ const THREE = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'
 const AHEAD = '<script type="speculationrules">{"prefetch":[{"where":{"href_matches":["/","/props","/challenge-center","/leaderboard","/dashboard","/bot","/profile","/settings","/info","/sign-in","/signup"]},"eagerness":"moderate"}]}</script>';
 const INTER = '/assets/inter-latin-wght-normal-Dx4kXJAl.woff2', CHARSET = /<meta charset="[^"]*"\s*\/?>/i;
 const TEXT = /\.(?:html|css|js|mjs|json|svg|txt|xml|webmanifest)$/i, CODE = /\.m?js$/i, KEEP = /\.(?:css|js|mjs|webp|png|jpe?g|gif|svg|ico|woff2?)$/i;
+// Pictures in a stylesheet that a page or a script shows as well, under their plain address. They keep the plain address in the stylesheet too, or a phone would fetch them twice.
+export const SHOWN_PLAIN = new Set(['/art/graffiti/minutes-increasing.webp', '/art/graffiti/role-falling.webp', '/art/ladder/money-ball.webp', '/art/ladder/token-chest.webp', '/court-kings/court-art/Graffiti-Numerals-Sprite.webp']);
 const hashOf = (bytes) => createHash('sha256').update(bytes).digest('hex').slice(0, 12);
 
 export function squeeze(bytes, enc, quality = 9) {
   return new Promise((ok, no) => enc === 'br' ? brotliCompress(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: quality, [constants.BROTLI_PARAM_SIZE_HINT]: bytes.length } }, (e, out) => e ? no(e) : ok(out)) : gzip(bytes, { level: quality }, (e, out) => e ? no(e) : ok(out)));
 }
+
+// Only the times do not count for the name: when the list was made, and how long the King Props in it hold (`until`, which goes along in a header).
+export function namedList(list) {
+  const { generatedAt, fetchedAt, kingProps, ...rest } = list ?? {}, inside = JSON.stringify([rest, kingProps && { ...kingProps, until: 0 }]);
+  return { bytes: Buffer.from(JSON.stringify(list)), name: `W/"list-${createHash('sha256').update(inside).digest('hex').slice(0, 16)}"`, until: Number(kingProps?.until) || 0 };
+}
+const bare = (name) => String(name ?? '').trim().replace(/^W\//, '');
+export const hasList = (asked, name) => String(asked ?? '').split(',').some((one) => bare(one) === bare(name));
 
 export function createSiteSpeed({ root, transform = {}, pages = {}, recheckMs = process.env.RENDER ? 3600_000 : 1000 }) {
   let small = {}; try { small = JSON.parse(readFileSync(path.join(root, '_fast/manifest.json'), 'utf8')); } catch { /* no small copies */ }
@@ -63,7 +75,8 @@ export function createSiteSpeed({ root, transform = {}, pages = {}, recheckMs = 
   // An address as written in a page or a stylesheet, with its fingerprint. Whatever is not a file of this site stays as it is.
   async function stamped(written, base) {
     const m = /^((?:\/(?!\/)|\.{1,2}\/)[^?#"'\s]*)(\?[^#]*)?(#.*)?$/.exec(written); if (!m || !KEEP.test(m[1]) || /[?&]h=/.test(m[2] ?? '')) return written;
-    const file = await out(path.posix.resolve(path.posix.dirname(base), m[1])).catch(() => null); return file ? `${m[1]}${m[2] ? m[2] + '&' : '?'}h=${file.hash}${m[3] ?? ''}` : written;
+    const address = path.posix.resolve(path.posix.dirname(base), m[1]); if (SHOWN_PLAIN.has(address)) return written;
+    const file = await out(address).catch(() => null); return file ? `${m[1]}${m[2] ? m[2] + '&' : '?'}h=${file.hash}${m[3] ?? ''}` : written;
   }
   const style = (address, text) => swap(text, /url\(\s*(["']?)([^"')]+)\1\s*\)/g, async (m) => { const was = m[2].trim(), to = await stamped(was, address); return to === was ? m[0] : `url(${m[1]}${to}${m[1]})`; });
 
@@ -75,11 +88,13 @@ export function createSiteSpeed({ root, transform = {}, pages = {}, recheckMs = 
   }
   // Every script module a page can load, found by following the imports: the address as the code asks for it, and the same with its
   // fingerprint. `now` are the ones it needs before it can show anything.
-  async function modules(first, soon) {
+  async function modules(first, soon, tags) {
     const found = new Map(), now = new Set();
     const take = async (asked, needed) => {
       if (needed ? now.has(asked) : found.has(asked)) return; const [address, query] = asked.split('?'), file = CODE.test(address) ? await own(address) : null; if (!file) return;
-      if (needed) now.add(asked); found.set(asked, `${address}?${query ? query + '&' : ''}h=${(await out(address)).hash}`);
+      if (needed) now.add(asked);
+      // One address for a file, however the scripts write it (?v=2 or not), so it is loaded once and run once. A script the page starts itself keeps the address in its tag.
+      found.set(asked, `${address}?${query && tags.has(asked) ? query + '&' : ''}h=${(await out(address)).hash}`);
       for (const [spec, fixed] of imports(file.hash, file.bytes.toString('utf8'))) await take(new URL(spec, 'http://x' + address).href.slice(8), needed && fixed);
     };
     for (const one of first) await take(one, true); for (const one of [...found.keys()]) if (soon.some((s) => one.split('?')[0] === s)) await take(one, true); return { found, now };
@@ -96,9 +111,9 @@ export function createSiteSpeed({ root, transform = {}, pages = {}, recheckMs = 
     const words = (extra.fonts ?? []).map(([, face]) => face).filter(Boolean); if (words.length) last += `<script>addEventListener("DOMContentLoaded",function(){${JSON.stringify(words)}.forEach(function(f){document.fonts&&document.fonts.load(f).catch(function(){})})})</script>\n`;
     if (last) text = text.replace('</head>', () => last + '</head>');
 
-    const first = []; for (const m of text.matchAll(/<script\b([^>]*\btype="module"[^>]*)>([\s\S]*?)<\/script>/g)) {
-      const src = /\bsrc="([^"]+)"/.exec(m[1])?.[1]; for (const one of src ? [src] : imports(hashOf(m[2]), m[2]).map(([spec]) => spec)) if (local(one)) first.push(new URL(one, 'http://x' + address).href.slice(8)); }
-    const { found, now } = await modules(first, extra.soon ?? []), map = Object.fromEntries(found);
+    const first = [], tags = new Set(); for (const m of text.matchAll(/<script\b([^>]*\btype="module"[^>]*)>([\s\S]*?)<\/script>/g)) {
+      const src = /\bsrc="([^"]+)"/.exec(m[1])?.[1]; for (const one of src ? [src] : imports(hashOf(m[2]), m[2]).map(([spec]) => spec)) if (local(one)) { const asked = new URL(one, 'http://x' + address).href.slice(8); first.push(asked); if (src) tags.add(asked); } }
+    const { found, now } = await modules(first, extra.soon ?? [], tags), map = Object.fromEntries(found);
     if (/three@0\.170\.0|\/ck-nav\.js|\/gemini\/profile\.js/.test(text)) map[THREE] = THREE_SMALL;
 
     text = await swap(text, /<(?:script|link)\b[^>]*>/g, async (tag) => {

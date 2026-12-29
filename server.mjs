@@ -2665,20 +2665,24 @@ const ckGzip = (buf, level = 6) => new Promise((ok, no) => gzip(buf, { level }, 
 const ckSlateMemo = new Map();
 const ckSharedAnswers = new WeakMap(); // answer -> its bytes, and those bytes squeezed once for everybody
 async function ckSharedSlate(kind, build) {
-  if (process.env.NODE_ENV === "test") return { bytes: Buffer.from(JSON.stringify(await build())) };
+  if (process.env.NODE_ENV === "test") return namedList(await build());
   const hit = ckSlateMemo.get(kind), now = Date.now();
   if (hit && hit.body && now - hit.at < 10_000) return hit.body;
   // A list of the last two minutes goes out at once. The new one is made a moment later, so that it does not hold up the page that is just opening.
   const ready = Boolean(hit && hit.body && now - hit.at < 120_000);
   const run = hit?.run || (ready ? new Promise((go) => setTimeout(go, 1500)).then(build) : build()).then((slate) => {
-    const bytes = Buffer.from(JSON.stringify(slate)), body = { bytes, br: squeeze(bytes, "br", 5) }; body.br.catch(() => { delete body.br; });
+    const body = namedList(slate); body.br = squeeze(body.bytes, "br", 5); body.br.catch(() => { delete body.br; });
     ckSlateMemo.set(kind, { at: Date.now(), body }); return body;
   }).catch((e) => { ckSlateMemo.delete(kind); throw e; });
   ckSlateMemo.set(kind, { ...hit, run });
   if (ready) { run.catch(() => {}); return hit.body; }
   return run;
 }
-const ckJsonBody = (shared) => { const answer = new Response(shared.bytes, { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } }); ckSharedAnswers.set(answer, shared); return answer; };
+const ckJsonBody = (shared, req) => {
+  const headers = { "cache-control": "no-store", etag: shared.name, ...(shared.until ? { "x-ck-until": String(shared.until) } : {}) };
+  if (hasList(req?.headers.get("if-none-match"), shared.name)) return new Response(null, { status: 304, headers }); // this page has the list already
+  const answer = new Response(shared.bytes, { status: 200, headers: { "content-type": "application/json", ...headers } }); ckSharedAnswers.set(answer, shared); return answer;
+};
 async function getCkSlateService() {
   if (!ckSlateServicePromise) {
     ckSlateServicePromise = import("./site/court-kings/pipeline.mjs").then(m =>
@@ -5656,7 +5660,7 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     return ckJsonBody(await ckSharedSlate("public", async () => {
       const safe = ckPublicSlate(await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }));
       return weeklyDraft() ? standardSlate(safe) : safe;
-    }));
+    }), req);
   }
   if (route === "court-kings/player-stats") {
     const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
@@ -6152,7 +6156,7 @@ async function handle(req, deps) {
         }
         return weeklyDraft() ? {...slate,premiumSignals:true} : slate;
       };
-      if (!force) return ckJsonBody(await ckSharedSlate(premium ? "member" : "standard", make));
+      if (!force) return ckJsonBody(await ckSharedSlate(premium ? "member" : "standard", make), req);
       ckSlateMemo.clear();
       return json2(200, await make());
     }
@@ -9647,8 +9651,8 @@ function ckPublicHoldCopy(html,kind){
 const ckHeldPages = { "/home.html": "home", "/landing.html": "landing", "/public-shell.js": "public-shell", "/foundations/accounts.js": "accounts" };
 const siteSpeed = createSiteSpeed({ root: ROOT, transform: Object.fromEntries(Object.entries(ckHeldPages).map(([address, kind]) => [address, (text) => ckPublicHoldCopy(text, kind)])), pages: {
   "/index.html": { soon: ["/court-kings/board.js"], inline: "/gemini/props-early.js", fonts: [["/fonts/CKMatchup.woff2", '1em "CK Matchup"'], ["/fonts/CKMatchupPlain.woff2", '1em "CK Matchup Plain"'], ["/fonts/barlow-condensed-latin-800-normal.woff2", '800 1em "CK Street"'], ["/assets/orbitron-latin-700-normal-4jsRXGGJ.woff2", '700 1em Orbitron']] },
-  "/challenge-center.html": { fonts: [["/fonts/CKMatchup.woff2"], ["/fonts/CKMatchupPlain.woff2"], ["/fonts/montserrat-latin-800-900.woff2"]] },
-  "/leaderboard.html": { fonts: [["/fonts/CKMatchupPlain.woff2"]] },
+  "/challenge-center.html": { inline: "/gemini/props-early.js", fonts: [["/fonts/CKMatchup.woff2"], ["/fonts/CKMatchupPlain.woff2"], ["/fonts/montserrat-latin-800-900.woff2"]] },
+  "/leaderboard.html": { inline: "/gemini/props-early.js", fonts: [["/fonts/CKMatchupPlain.woff2"]] },
   "/sign-in.html": { fonts: [["/fonts/montserrat-latin-800-900.woff2"]] },
   } });
 async function serveStatic(pathname, req, res, head) {
@@ -9784,7 +9788,7 @@ function ckPacked(file, etag, enc) {
   ckPackedFiles.set(key, { etag, body });
   return body;
 }
-import { createSiteSpeed, squeeze } from "./site/site-speed.mjs";
+import { createSiteSpeed, hasList, namedList, squeeze } from "./site/site-speed.mjs";
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
 import { assignStarter, cleanPlayerDp, nextAvatar, topListPlayers } from "./site/member-starter-dp.mjs";
 // ---- LOL NBA and its poker: paid members only (owner, 29 Dec 2026) ----

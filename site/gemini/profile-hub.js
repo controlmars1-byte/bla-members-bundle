@@ -83,7 +83,8 @@
   const session = await refreshProfileHub();
   await bindProfileEditor(session);
   window.CKProfileHub = { refresh: refreshProfileHub };
-  const hookLive = () => { if (window.CKLiveRefresh) window.CKLiveRefresh.register(() => refreshProfileHub()); };
+  let hooked = false; // once: signed up twice, it loaded everything twice
+  const hookLive = () => { if (!hooked && window.CKLiveRefresh) { hooked = true; window.CKLiveRefresh.register(() => refreshProfileHub()); } };
   hookLive();
   document.addEventListener("DOMContentLoaded", hookLive);
 })();

@@ -236,8 +236,10 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
+  let hooked = false; // once: signed up twice, it asked for everything twice
   const hookLive = () => {
-    if (!window.CKLiveRefresh) return;
+    if (hooked || !window.CKLiveRefresh) return;
+    hooked = true;
     window.CKLiveRefresh.register(async () => {
       const session = await loadSession();
       window.CK_SESSION = session;
