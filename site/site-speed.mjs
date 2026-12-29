@@ -45,7 +45,7 @@ export const hasList = (asked, name) => String(asked ?? '').split(',').some((one
 // One list for everybody of the same kind. Making it takes the server a second or more, and nobody else gets an answer in the meantime. So it is made
 // again only when something in it may have changed: on news (changed), or after a while, because some of it depends on the time. `build` can say that
 // its list is not a good one (nobody answered, for example); then it is made again soon.
-export function createLists({ keep = {}, usual = 60_000, late = 110_000, now = Date.now, wait = (ms) => new Promise((go) => setTimeout(go, ms)), pack = (bytes) => squeeze(bytes, 'br', 5) } = {}) {
+export function createLists({ keep = {}, usual = 45_000, late = 110_000, now = Date.now, wait = (ms) => new Promise((go) => setTimeout(go, ms)), pack = (bytes) => squeeze(bytes, 'br', 5) } = {}) {
   const lists = new Map(); let news = 0;
   function get(kind, build) {
     const hit = lists.get(kind), age = hit?.body ? now() - hit.at : Infinity, long = hit?.long ?? usual; if (age < long) return Promise.resolve(hit.body);
@@ -60,7 +60,7 @@ export function createLists({ keep = {}, usual = 60_000, late = 110_000, now = D
   }
   return { get, changed(kind) { news++; if (kind) lists.delete(kind); else lists.clear(); } };
 }
-export const lists = createLists({ keep: { public: 300_000 } }); // the visitors' list holds nothing that depends on the time
+export const lists = createLists({ keep: { public: 300_000 } }); // The visitors' list holds nothing that depends on the time. The members' lists do: open pages ask every minute, and get a new one.
 // Some things are saved every minute or two with nothing new in them but the time. Open pages do not have to look at everything again for that.
 export const onlyNewTime = (was, is) => Boolean(was?.updatedAt && is?.updatedAt) && JSON.stringify({ ...was, updatedAt: 0 }) === JSON.stringify({ ...is, updatedAt: 0 });
 
