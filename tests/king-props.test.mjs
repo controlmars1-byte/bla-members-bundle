@@ -7,7 +7,7 @@ import { guestSettledScorecard } from '../site/court-kings/guest-settled-view.mj
 import { renderPropScorecardHtml } from '../site/court-kings/scorecard.js';
 import { replayAdditions } from '../king-prop-replay.mjs';
 import { advance, dayNumber, openingPoints } from '../king-prop-rule.mjs';
-import { confirmedPicks } from '../king-prop-feed.mjs';
+import { confirmedPicks, createKingFeed } from '../king-prop-feed.mjs';
 
 const nowMs=Date.parse('2026-12-28T21:00:00Z');
 const row={ id:'one',espnGameId:'1',espnPlayerId:'2',gameKey:'DEN-BOS',market:'pts',side:'over',
@@ -69,4 +69,25 @@ test('The dated replay is displayed with losses, never counted twice or copied t
   assert.equal((html.match(/data-king-result/g)||[]).length,12);
   assert.ok(html.indexOf('data-signal="King"')<html.indexOf('data-signal="Queen"'));
   assert.doesNotMatch(renderPropScorecardHtml({selectedSignal:'King',scorecardData:{guest:true},week}),/Devin Booker|Replay opening line/);
+});
+
+test('The configured minimum includes each distinct full Points Over even without season data', async () => {
+  const exact = { ...row, dvpRank: 22, hits: 10, misses: 0, zones: { rim: { fga: 12, oppRank: 30 } } };
+  const invalid = [
+    { zones: { rim: { fga: 11, oppRank: 30 } } }, { side: 'under' }, { market: 'reb' },
+    { isAltLine: true }, { oddsStale: true }, { gameState: 'in' }, { status: 'Out' }
+  ].map((change, i) => ({ ...exact, id: 'reject' + i, line: 30 + i, ...change }));
+  const props = [exact, { ...exact, id: 'duplicate' }, { ...exact, id: 'two', line: 13.5, dvpRank: 25 }, ...invalid];
+  const disabled = createKingFeed({ env: { CK_KP_CROWN_MIN: 'invalid' } });
+  assert.deepEqual((await disabled(null, { props }, null, nowMs)).kingProps.ids, []);
+  const { scorePropRow } = await import('../site/court-kings/scoring.mjs');
+  const feed = createKingFeed({ env: { CK_KP_CROWN_MIN: String(scorePropRow(exact).score) } });
+  const member = await feed(null, { props }, null, nowMs);
+  assert.deepEqual(member.kingProps, { ids: ['one', 'two'], until: nowMs + 16 * 60000 });
+  const reordered = await feed(null, { props: [props[2], props[0]] }, null, nowMs);
+  assert.deepEqual(reordered.kingProps, member.kingProps);
+  assert.deepEqual(member.props, props);
+  const frozen = freezePregameQualifyingProps({ slate: member, nowMs });
+  assert.deepEqual(frozen.kingEntries.map(r => r.line), [12.5, 13.5]);
+  assert.deepEqual(kingPropRows(member, Date.parse(row.tipISO)), []);
 });
