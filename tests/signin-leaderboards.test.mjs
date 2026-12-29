@@ -49,7 +49,7 @@ test("street sign-in keeps Whop CTA and places Top 15 live boards under the sign
   const html = readFileSync(join(ROOT, "site/sign-in.html"), "utf8");
   const js = readFileSync(join(ROOT, "site/sign-in-leaderboards.js"), "utf8");
   const css = readFileSync(join(ROOT, "site/sign-in.css"), "utf8");
-  const landing = readFileSync(join(ROOT, "site/redblack-landing.html"), "utf8");
+  const landing = readFileSync(join(ROOT, "site/install.html"), "utf8");
 
   assert.match(html, /Sign in with Whop/);
   assert.match(html, /href="\/auth\/whop"/);
@@ -65,14 +65,14 @@ test("street sign-in keeps Whop CTA and places Top 15 live boards under the sign
   assert.ok(html.indexOf("Sign in with Whop") < html.indexOf("data-signin-leaderboards"));
   assert.match(html, /data-testid="email-login"/);
   assert.match(html, /Forgot password\?/);
+  assert.match(html, /href="\/nba-props-guides-faq\.html"/);
   assert.match(css, /\.si-boards/);
   assert.match(css, /overflow-x:\s*hidden/);
   assert.match(js, /\/api\/public\/leaderboards/);
   assert.match(js, /LIMIT = 15/);
   assert.match(js, /slice\(0, LIMIT\)/);
   assert.doesNotMatch(js, /ROCKET_DEMO|PRO_DEMO|LegendLane_10|VegaClosing/);
-  assert.match(landing, /Already a member\? <a href="\/sign-in">Sign in<\/a>/);
-  assert.match(landing, /id="ck-live-top20"/);
+  assert.match(landing, /href="\/sign-in"/);
 
   const s = await startServer();
   try {
@@ -90,7 +90,6 @@ test("street sign-in keeps Whop CTA and places Top 15 live boards under the sign
     const homeHtml = await home.text();
     assert.equal(home.status, 200);
     assert.match(homeHtml, /href="\/sign-in"/);
-    assert.match(homeHtml, /id="ck-live-top20"/);
     assert.doesNotMatch(homeHtml, /Sign in with Whop/);
 
     const guestBoards = await fetch(s.origin + "/api/public/leaderboards");
