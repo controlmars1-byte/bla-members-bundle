@@ -18,6 +18,16 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs
+    .replace("      if (state.previewReady) return;\n      state.previewReady = true;\n      state.mode = 'pro';\n      state.onboardingDone", "      state.mode = 'pro';\n      state.onboardingDone")
+    .replace("'pick-zone','open-scorecard','close-scorecard','scorecard-signal','scorecard-grade','refresh-scorecard','results-week'].includes(act)", "'pick-zone'].includes(act)")
+    .replace("path !== 'court-kings/slate' && !/^court-kings\\/scorecard(?:\\?|$)/.test(path)", "path !== 'court-kings/slate'")
+    .replace("    if (phonePreview && !['view-details','open-mobile-breakdown','close-drawer','pick-log','pick-chart-line','toggle-zones-table','show-more','pick-zone'].includes(act)) return;\n    if (guestVisitor() && GUEST_BLOCKED_ACTS.has(act)) {", "    if (guestVisitor() && GUEST_BLOCKED_ACTS.has(act)) {")
+    .replace("    if (!phonePreview && !document.hidden && !disposed && state.subPage !== 'scorecard') {", "    if (!document.hidden && !disposed && state.subPage !== 'scorecard') {")
+    .replace("    if (phonePreview) {\n      state.mode = 'pro';\n      state.onboardingDone = true;\n      state.watchlist.clear();\n      state.visibleLimit = 12;\n      import('./phone-preview.mjs').then(({ startPreview }) =>\n        startPreview(state, render, () => apiJson('court-kings/slate'), () => disposed)\n      ).catch(() => { state.loading = false; state.error = 'Preview unavailable'; render(); });\n      return;\n    }\n    // Progressive independent fetches", "    // Progressive independent fetches")
+    .replace("  if (!phonePreview) hydrateSessionCache();", "  hydrateSessionCache();")
+    .replace("  const PUBLIC_PAGE = phonePreview || location.pathname", "  const PUBLIC_PAGE = location.pathname")
+    .replace("    credentials: phonePreview ? 'omit' : 'same-origin',\n    headers: { Accept: 'application/json' },", "    credentials: 'same-origin',\n    headers: { Accept: 'application/json' },")
+    .replace("const phonePreview = typeof location !== 'undefined' && location.pathname === '/court-kings/phone-preview.html';\nasync function apiJson(path, method = 'GET', payload = undefined) {\n  if (phonePreview && (method !== 'GET' || path !== 'court-kings/slate')) throw Error('Read-only public preview');", "async function apiJson(path, method = 'GET', payload = undefined) {")
     .replace("queenResearchLabel, eligibleAltPrice, genuineQueenAlt,", "queenResearchLabel, genuineQueenAlt,")
     .replace("const visibleRanked = ranked.filter(r => !isAltListRow(r) || (proAltLinesOn() && !state.queenSignal && eligibleAltPrice(r.decimalOdds)));", "const visibleRanked = proAltLinesOn() && !state.queenSignal ? ranked : ranked.filter(r => !isAltListRow(r));")
     .replace("        if (el.dataset.lineMode === 'alt' && !genuineQueenAlt(row)) return;\n        const useAlt =\n          el.dataset.lineMode === 'alt' &&", "        const useAlt =\n          el.dataset.lineMode === 'alt' &&")

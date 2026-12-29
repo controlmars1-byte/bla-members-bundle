@@ -103,7 +103,9 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(css, /--ck-bg:\s*#06090b/);
   assert.match(css, /--ck-green:\s*#00ff88/);
   assert.match(css, /content-visibility:\s*auto/);
-  assert.match(js, /\/api\/public\/signal-records/);
+  assert.match(html, /phone-preview\.html/);
+  assert.doesNotMatch(html, /data-preview-screen/);
+  assert.match(read("site/court-kings/phone-preview.html"), /mountCourtKings/);
   assert.match(js, /beforeinstallprompt/);
   assert.match(js, /display-mode:\s*standalone/);
   assert.match(js, /IntersectionObserver/);

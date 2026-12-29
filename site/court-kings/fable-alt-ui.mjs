@@ -217,7 +217,7 @@ function mountFollowTiffanyBesideSearch(doc) {
 
   searchWrap.appendChild(host);
   renderFollow();
-  void refreshFollowState();
+  if (globalThis.location?.pathname !== '/court-kings/phone-preview.html') void refreshFollowState();
 }
 
 let mountedDoc = null;
