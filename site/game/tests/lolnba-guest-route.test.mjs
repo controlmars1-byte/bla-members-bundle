@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import {createLolnbaRoute} from "../../../lolnba-route.mjs";
+import {createLolnbaRoute} from "./retired-http.mjs";
 
 test("anonymous casual and existing member seats use independent capabilities and room state",async()=>{
   let base,stamp=1000,membershipChecks=0;

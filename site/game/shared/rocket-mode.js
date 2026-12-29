@@ -29,22 +29,35 @@ export function rocketRampRise(z) {
 }
 
 export function hitsRocketBlock(x, y, z, p) {
-  return ROCKET_BLOCKS.some(b => {
-    // Swept segment vs. expanded bumper, including a corner touched between ticks.
+  if (z < ROCKET_PLATFORM_Z && p.z < ROCKET_PLATFORM_Z) return false;
+  const dx = p.x - x, dy = p.y - y, dz = p.z - z;
+  const minZ = z < p.z ? z : p.z, maxZ = z > p.z ? z : p.z;
+  for (let i = 0; i < ROCKET_BLOCKS.length; i++) {
+    const b = ROCKET_BLOCKS[i];
     const w = b.halfWidth + PLAYER.radius, d = b.halfDepth + PLAYER.radius;
-    if (Math.min(z, p.z) > b.z + d || Math.max(z, p.z) < b.z - d) return false;
+    if (minZ > b.z + d || maxZ < b.z - d) continue;
     let enter = 0, exit = 1;
-    const clip = (from, delta, low, high) => {
-      if (delta === 0) return from >= low && from <= high;
-      const start = (low - from) / delta, end = (high - from) / delta;
-      enter = Math.max(enter, Math.min(start, end));
-      exit = Math.min(exit, Math.max(start, end));
-      return enter <= exit;
-    };
-    return clip(x, p.x - x, b.x - w, b.x + w)
-      && clip(z, p.z - z, b.z - d, b.z + d)
-      && clip(y, p.y - y, -Infinity, b.height);
-  });
+    if (dx === 0) { if (x < b.x - w || x > b.x + w) continue; }
+    else {
+      const s0 = (b.x - w - x) / dx, s1 = (b.x + w - x) / dx;
+      enter = Math.max(enter, s0 < s1 ? s0 : s1); exit = Math.min(exit, s0 > s1 ? s0 : s1);
+      if (enter > exit) continue;
+    }
+    if (dz === 0) { if (z < b.z - d || z > b.z + d) continue; }
+    else {
+      const s0 = (b.z - d - z) / dz, s1 = (b.z + d - z) / dz;
+      enter = Math.max(enter, s0 < s1 ? s0 : s1); exit = Math.min(exit, s0 > s1 ? s0 : s1);
+      if (enter > exit) continue;
+    }
+    if (dy === 0) { if (y > b.height) continue; }
+    else {
+      const s0 = -Infinity, s1 = (b.height - y) / dy;
+      enter = Math.max(enter, dy > 0 ? s0 : s1); exit = Math.min(exit, dy > 0 ? s1 : Infinity);
+      if (enter > exit) continue;
+    }
+    return true;
+  }
+  return false;
 }
 
 // Future multiplayer policy only. Supply a server-assigned, 1-based ordinal

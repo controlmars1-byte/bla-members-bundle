@@ -20,8 +20,8 @@ const assets = new Map([
 // An asset allowlist, not a static filesystem route. Never serve room logic,
  // sessions, tests, or an arbitrary `/game/*` file from this process.
 for(const path of ["arena.js","tournament/pilot-3d.js","tournament/pilot-gestures.js",
-    "graphics/shot-clock-half-court.js","graphics/hoop-fire.js","graphics/lava-tiles.js","graphics/night-court-art.js","graphics/loop-track.js","graphics/trackside.js","graphics/track-life.js","graphics/loose-balls.js",
-    "shared/constants.js","shared/course.js","shared/race-playback.js","shared/rocket-mode.js","shared/spring-pad-roles.js","shared/purple-bank.js"]) {
+    "graphics/shot-clock-half-court.js","graphics/hoop-fire.js","graphics/lava-tiles.js","graphics/night-court-art.js","graphics/loop-track.js","graphics/trackside.js","graphics/track-life.js","graphics/track-models.js","graphics/race-models.js","graphics/showroom.js","graphics/worlds.js","graphics/hazard-art.js","graphics/arrived.js","graphics/glow-cap.js",
+    "shared/constants.js","shared/course.js","shared/race-playback.js","shared/rocket-mode.js","shared/spring-pad-roles.js","shared/purple-bank.js","shared/loose-balls.js"]) {
   assets.set("/game/"+path,["../"+path,"text/javascript; charset=utf-8"]);
 }
 const statusFor = error => {

@@ -10,8 +10,11 @@ import { SIM } from "./shared/constants.js";
 import { COURSE, FINISH_Z, HALFWAY_CHECKPOINT, obstacleState } from "./shared/course.js";
 import { NIGHT, coursePaint, heatRimGeometry, paintGeometry } from "./graphics/night-court-art.js";
 import { bendPoint, installLoop, lookFrom } from "./graphics/loop-track.js";
-import { crowd, guests, makeTrackside } from "./graphics/trackside.js";
+import { guests, makeTrackside, props } from "./graphics/trackside.js";
+import { makeWorlds } from "./graphics/worlds.js";
+import { cannonShape, defenderShape, hazardPaint, netShape, sneakerShape } from "./graphics/hazard-art.js";
 import { makeTrackLife } from "./graphics/track-life.js";
+import { solidCourt } from "./shared/loose-balls.js";
 
 installLoop(THREE); // before any material is made
 
@@ -46,6 +49,8 @@ const tileFlame = {
   material: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false }),
 };
 
+const ART = {}; // each hazard's shape, shared by every place it appears
+
 export class Arena {
   constructor(scene) {
     this.scene = scene;
@@ -61,25 +66,18 @@ export class Arena {
     const L = FINISH_Z + 240;
 
     // Court floor in segments (gaps for spring-pad hole, tile zone and shot-clock zone handled by their own meshes)
-    const segments = [];
-    let z0 = -60;
-    for (const def of COURSE) {
-      if (def.type === "spring-pads") { segments.push([z0, def.z + def.gapZ]); z0 = def.z + def.gapZ + def.gapLength; }
-      if (def.type === "disappearing-tiles") { segments.push([z0, def.z]); z0 = def.z + def.rows * def.tileSize; }
-      if (def.type === "shot-clock-platform") { segments.push([z0, def.z]); z0 = def.z + def.length; }
-    }
-    segments.push([z0, L]);
     // Past the finish line the court carries on around the bend, back towards the start.
-    segments[segments.length - 1][1] = L;
+    const segments = solidCourt(L);
     const art = coursePaint(segments, {
       halfWidth: SIM.laneHalfWidth,
       warmUp: COURSE.find((def) => def.type === "rolling-balls"),
       spring: COURSE.find((def) => def.type === "spring-pads"),
       finishZ: FINISH_Z, checkpointZ: HALFWAY_CHECKPOINT.ribbonZ,
     });
-    s.add(makeTrackside({ segments, marks: art.marks, from: -60, to: L, width: W, half: SIM.laneHalfWidth, finishZ: FINISH_Z }));
-    this.life = makeTrackLife({ segments, course: COURSE, half: SIM.laneHalfWidth, finishZ: FINISH_Z, fans: crowd, guests });
+    s.add(this.trackside = makeTrackside({ segments, marks: art.marks, from: -60, to: L, width: W, half: SIM.laneHalfWidth, finishZ: FINISH_Z }));
+    this.life = makeTrackLife({ segments, course: COURSE, half: SIM.laneHalfWidth, finishZ: FINISH_Z, props, guests });
     s.add(this.life.root);
+    this.worlds = makeWorlds(this.trackside); this.worlds.set(1); s.add(this.worlds.root);
     const crowns = new THREE.Mesh(paintGeometry(THREE, { marks: [], crowns: art.crowns }), M.paint);
     crowns.name = "Gold crowns";
     s.add(crowns);
@@ -123,8 +121,6 @@ export class Arena {
       finish.setMatrixAt(i + columns * rows, m4); finish.setColorAt(i + columns * rows, color);
     }
     s.add(finish);
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(SIM.laneHalfWidth + 0.5, 0.35, 8, 24, Math.PI), M.hoop);
-    arch.position.set(0, 0.2, FINISH_Z); s.add(arch);
   }
 
   buildObstacles() {
@@ -292,7 +288,7 @@ export class Arena {
   addNets(def) {
     const n = def.nets.length;
     const ropes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 6), M.rope, n);
-    const nets = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 3.2, 10, 1, true), M.net, n);
+    const nets = new THREE.InstancedMesh(ART.net ??= netShape(), hazardPaint(), n);
     const beam = new THREE.Mesh(new THREE.BoxGeometry(SIM.laneHalfWidth * 2 + 3, 0.4, def.length + 2, 1, 1, 6), M.cannon);
     beam.position.set(0, def.nets[0].pivotY + 0.2, def.z + def.length / 2);
     this.scene.add(ropes, nets, beam);
@@ -313,13 +309,10 @@ export class Arena {
 
   addBackboard(def) {
     const board = new THREE.Group();
-    const left = new THREE.Mesh(new THREE.BoxGeometry(1, def.height, 0.3), M.board);
-    const right = left.clone();
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(def.halfWidth * 2, 0.2, 0.34), M.boardTrim); trim.position.y = def.height / 2;
-    const w = def.halfWidth - def.gapHalf;
-    left.scale.x = w; left.position.set(-(def.gapHalf + w / 2), def.height / 2, 0);
-    right.scale.x = w; right.position.set(def.gapHalf + w / 2, def.height / 2, 0);
-    board.add(left, right, trim);
+    const w = def.halfWidth - def.gapHalf, away = def.gapHalf + w / 2;
+    const left = new THREE.Mesh(ART.left ??= defenderShape(w, def.height, "#c2182f", "#ffc531", "#9a7bff", "#ff5fae"), hazardPaint()), right = new THREE.Mesh(ART.right ??= defenderShape(w, def.height, "#1f4fd0", "#ffffff", "#46dca8", "#ffd23a"), hazardPaint());
+    left.position.x = -away; right.position.x = away;
+    board.add(left, right);
     const rail = new THREE.Mesh(new THREE.BoxGeometry(SIM.laneHalfWidth * 2 + 4, 0.25, 0.25), M.cannon); rail.position.set(0, def.height + 0.3, def.z + def.length / 2);
     this.scene.add(board, rail);
     this.dynamic.push({ def, update: (st) => { board.position.set(st.board.x, 0, st.board.z); } });
@@ -327,8 +320,8 @@ export class Arena {
 
   addCannons(def) {
     const n = def.cannons.length;
-    const barrels = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.9, 1.1, 2.4, 12), M.cannon, n);
-    const shots = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.7, 2.0), M.sneaker, n);
+    const barrels = new THREE.InstancedMesh(ART.cannon ??= cannonShape(), hazardPaint(), n);
+    const shots = new THREE.InstancedMesh(ART.sneaker ??= sneakerShape(), hazardPaint(), n);
     this.scene.add(barrels, shots);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     const hide = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -395,13 +388,20 @@ export class Arena {
   }
 
   // Called once per rendered frame with the authoritative race time.
+  setWorld(level) { this.worlds.set(level); }
+
   update(raceTime, playerZ = 0, padSeed = null, player = null) {
     this.suns ??= this.scene.children.filter((o) => o.isDirectionalLight);
     lookFrom(playerZ, this.suns);
     this.voidPlane.position.set(0, -40, playerZ); bendPoint(this.voidPlane.position);
-    const nearby = (def) => def.z < playerZ + 200 && def.z + def.length > playerZ - 35;
+    for (const m of this.trackside.children) {
+      const {lo,hi,decoration}=m.userData;
+      m.visible=!(decoration && this.light) && !m.userData.off && hi>playerZ-45 && lo<playerZ+(this.light?130:210);
+    }
+    const nearby = (def) => def.z < playerZ + (this.light ? 120 : 200) && def.z + def.length > playerZ - 35;
     for (const { def, group } of this.obstacleGroups) group.visible = nearby(def);
-    if (player) this.life.update(raceTime, player, this.light);
+    this.worlds.update(playerZ, this.light, this.calm);
+    if (player) this.life.update(raceTime, player, this.light, this.ballAt);
     for (const d of this.dynamic) if (nearby(d.def)) d.update(obstacleState(d.def, raceTime, padSeed), raceTime);
   }
 }

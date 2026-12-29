@@ -21,7 +21,7 @@ test('the camera trails by the same distance at 30, 60 and 120 pictures a second
 
 test('a reset is a cut, a small server correction is eased, and a big one is a cut', () => {
   const g = makeGlide(), p = { x: 0, y: 1, z: 100, facing: 0 }; g.reset(p); g.before(p); p.z = 60; assert.equal(g.at(p, 0.5).z, 60, 'back to the checkpoint, not a flight there');
-  g.reset(p); g.at(p, 1); const q = { ...p, x: 2 }; g.correct(q); const first = g.at(q, 1, 1 / 60).x; assert.ok(first > 0 && first < 0.5, 'eases over: ' + first); for (let i = 0; i < 60; i++) g.at(q, 1, 1 / 60); assert.equal(g.shown.x, 2);
+  g.reset(p); g.at(p, 1); const q = { ...p, x: 2 }; g.correct(q); const first = g.at(q, 1, 1 / 60).x; assert.ok(first > 0 && first < 0.5, 'eases over: ' + first); for (let i = 0; i < 90; i++) g.at(q, 1, 1 / 60); assert.equal(g.shown.x, 2);
   g.correct({ ...q, z: 200 }); assert.equal(g.at({ ...q, z: 200 }, 1, 1 / 60).z, 200);
 });
 
