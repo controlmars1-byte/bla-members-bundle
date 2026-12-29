@@ -2,12 +2,15 @@
 // What must hold: nothing is loaded or drawn again as long as nothing has changed, and a change still shows at once.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import http from 'node:http';
 import { dirname, join, posix } from 'node:path';
 import test from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 import vm from 'node:vm';
 import { alike, readList } from '../site/court-kings/fresh-list.mjs';
-import { hasList, namedList, SHOWN_PLAIN } from '../site/site-speed.mjs';
+import { createLists, hasList, namedList, onlyNewTime, SHOWN_PLAIN } from '../site/site-speed.mjs';
+import { createLolnbaRoute } from '../lolnba-route.mjs';
+import { createRace, COUNTDOWN_MS } from '../lolnba-race.mjs';
 import { site } from './helpers-lolnba-site.mjs';
 
 const SITE = new URL('../site', import.meta.url).pathname, { chromium } = await import('playwright').catch(() => ({}));
@@ -23,6 +26,35 @@ test('a list is named after what is in it, not after when it was made', () => {
   assert.equal(kings(['a'], 1).name, kings(['a'], 2).name); assert.notEqual(kings(['a'], 1).name, kings(['b'], 1).name); assert.notEqual(kings([], 1).name, name()); assert.equal(kings(['a'], 2).until, 2); assert.equal(namedList(listOf(props)).until, 0);
   assert.equal(JSON.parse(kings(['a'], 5).bytes).kingProps.until, 5, 'the whole list still says it itself'); assert.equal(namedList(null).bytes.toString(), 'null');
   assert.ok(hasList('W/"a"', '"a"')); assert.ok(hasList('"x", W/"a"', 'W/"a"')); assert.ok(!hasList(null, 'W/"a"')); assert.ok(!hasList('"b"', 'W/"a"'));
+});
+
+test('one list for everybody: made again on news or after a while, and never in anybody\'s way', async () => {
+  let at = 1e6, made = 0, packs = 0, gates = [], fail = false, content = 'a'; const waits = [], lists = createLists({ keep: { public: 300 }, usual: 60, late: 100, now: () => at, wait: () => new Promise((go) => waits.push(go)), pack: async (bytes) => { packs++; return Buffer.concat([Buffer.from('br'), bytes]); } });
+  const build = async () => { made++; if (gates.length) await gates.shift(); if (fail) throw Error('no answer'); return { generatedAt: String(made), fetchedAt: 'x', content }; }, get = (kind = 'public', how = build) => lists.get(kind, how), turn = () => wait(5);
+  const [one, also] = await Promise.all([get(), get()]); assert.equal(one, also); assert.equal(made, 1, 'two at once: made once'); at += 299; assert.equal(await get(), one); assert.equal(made, 1);
+  at += 1; assert.equal(await get(), one, 'the list it has goes out at once'); assert.equal(made, 1); assert.equal(await get(), one); waits.shift()(); await turn(); assert.equal(waits.length, 0); assert.equal(made, 2); assert.equal(await get(), one, 'still the same list, so what was squeezed before goes out again'); assert.equal(packs, 1);
+  content = 'b'; lists.changed(); const two = await get(); assert.notEqual(two.name, one.name); assert.equal(made, 3, 'news: nobody gets the old list any more'); assert.equal((await two.br).toString().slice(0, 2), 'br');
+  at += 400; content = 'c'; assert.notEqual(await get(), two, 'too old to go out'); assert.equal(made, 4);
+  let open; gates = [new Promise((go) => { open = go; })]; lists.changed(); const slow = get(); await turn(); lists.changed(); open(); await slow; const n = made; await get(); waits.shift()?.(); await turn(); assert.equal(made, n + 1, 'news came while it was made: made again at the next chance');
+  lists.changed(); fail = true; await assert.rejects(get()); fail = false; assert.ok((await get()).name); const other = await get('member'); assert.notEqual(other, await get()); at += 60; const before = made; await get('member'); assert.equal(waits.length, 1, 'a list that depends on the time is looked at every minute'); waits.shift()(); await turn(); assert.equal(made, before + 1); await get(); assert.equal(made, before + 1, 'the other kind is left alone');
+  let until = 100; const kings = () => get('kings', async () => ({ generatedAt: 'x', content: 'k', kingProps: { ids: ['a'], until: until++ } })), first = await kings(); at += 60; await kings(); waits.shift()(); await turn(); const next = await kings(); assert.equal(next.name, first.name); assert.equal(next.until, 101); assert.notEqual(next, first, 'King Props carry their own end, so the newest list goes out');
+});
+
+test('everything the list is made from counts as news for it', () => {
+  const server = readFileSync(join(SITE, '../server.mjs'), 'utf8'), keys = new RegExp(/if \(\/(\S+?)\/\.test\(k\)\) lists\.changed\(\);/.exec(server)[1]);
+  for (const key of ['research/latest', 'research/card-batches/v1', 'research/card-edits/v1', 'blt/markets', 'court-kings/nba-traditional/v3/2026-27']) assert.match(key, keys); for (const key of ['court-kings/scorecard/v1/2026-12-30', 'court-kings/list:x', 'blt/account/x', 'ladder/follow/x']) assert.doesNotMatch(key, keys, 'this comes out of the list or has nothing to do with it');
+  assert.match(server, /onAltLinesUpdated: \(\) => \{\s*lists\.changed\(\);\s*try \{ ckBumpLive\("props"\)/); assert.match(server, /getExternalSlate\(Date\.now\(\), true\)\)\s*\.then\(\(\) => \{ lists\.changed\(\); ckBumpLive\("props"\)/, 'new prices: first the old list goes, then the pages hear of it'); assert.match(server, /lastKingSignature = signature;\s*lists\.changed\("member"\);\s*ckBumpLive\("props"\)/);
+});
+
+test('a save with nothing new in it but the time is no news', () => {
+  const doc = { slateDate: '2026-12-30', updatedAt: 'a', entries: [{ id: 1 }] }; assert.ok(onlyNewTime(doc, { ...doc, updatedAt: 'b' })); assert.ok(!onlyNewTime(doc, { ...doc, updatedAt: 'b', entries: [] })); assert.ok(!onlyNewTime(null, doc)); assert.ok(!onlyNewTime({ entries: [] }, { entries: [] }), 'only for things that carry the time they were saved');
+});
+
+test('the race clock rests while nobody plays, and is there at once for a race', async (t) => {
+  let looks = 0; const rest = { heat: null, id: null, resting: true, advance: () => { looks++; }, drain: () => [], leave() {}, clock: { forMember: () => ({ state: 'idle' }), onStart() {} }, view: () => ({}) }, httpd = http.createServer(); t.after(() => httpd.close());
+  createLolnbaRoute({ origin: () => 'x', now: Date.now, race: rest, verifyMember: async () => null, identify: async () => ({}), load: () => null, save() {}, locked: (_, f) => f(), award: async () => {} }).install(httpd); httpd.listen(0, '127.0.0.1'); await wait(2300); assert.ok(looks >= 1 && looks <= 3, `${looks} looks in 2.3 s with nobody there`);
+  rest.resting = false; await wait(1100); looks = 0; await wait(600); assert.ok(looks >= 15, `${looks} looks in 0.6 s when a race is coming up`); rest.resting = true; rest.heat = { racers: [], frame: () => ({}) }; looks = 0; await wait(600); assert.ok(looks >= 15, 'a race is on'); rest.heat = null; await wait(100); looks = 0; await wait(600); assert.ok(looks <= 1);
+  let at = 1000; const race = createRace({ now: () => at }); assert.equal(race.resting, true); race.join('one', 'glow-cap'); assert.equal(race.resting, false, 'the countdown runs'); at += COUNTDOWN_MS; race.advance(at); assert.ok(race.heat); assert.equal(race.resting, false); race.leave('one'); race.advance(at += 20); race.advance(at += 20); assert.equal(race.heat, null); assert.equal(race.resting, true);
 });
 
 test('a page asks with the name of the list it shows, and keeps that list while it is still the one', async () => {

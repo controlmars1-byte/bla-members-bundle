@@ -214,9 +214,10 @@ function getStore(_o) {
   return {
     get: async (k, _opts) => mem.has(k) ? structuredClone(mem.get(k)) : null,
     setJSON: async (k, v) => {
+      const topic = ckLiveTopicForKey(k), same = topic && onlyNewTime(mem.get(k), v);
       mem.set(k, structuredClone(v));
-      const topic = ckLiveTopicForKey(k);
-      if (topic) ckBumpLive(topic);
+      if (/^(?:research\/|blt\/markets$|court-kings\/nba-traditional\/)/.test(k)) lists.changed(); // the prop list is made from these
+      if (topic && !same) ckBumpLive(topic);
       if (blaDiskOn) {
         blaWritten.set(k, structuredClone(v));
         blaSaveSoon();
@@ -2648,7 +2649,7 @@ async function ckKingTick() {
     const signature = JSON.stringify(member?.kingProps?.ids || []);
     if (signature !== lastKingSignature) {
       lastKingSignature = signature;
-      ckSlateMemo.delete("member");
+      lists.changed("member");
       ckBumpLive("props");
     }
     if (!member?.kingProps?.ids?.length) return;
@@ -2661,23 +2662,9 @@ let ckSlateServicePromise = null;
 // Finished-game stats, kept across restarts (public box-score data only).
 const CK_GAMES_KEY = "court-kings/finished-games";
 const ckGzip = (buf, level = 6) => new Promise((ok, no) => gzip(buf, { level }, (e, out) => e ? no(e) : ok(out)));
-// The built prop list is the same for everyone who may see it, so it is built once and shared for a few seconds.
-const ckSlateMemo = new Map();
+// The built prop list is the same for everyone who may see it, so it is built once and shared (site/site-speed.mjs).
 const ckSharedAnswers = new WeakMap(); // answer -> its bytes, and those bytes squeezed once for everybody
-async function ckSharedSlate(kind, build) {
-  if (process.env.NODE_ENV === "test") return namedList(await build());
-  const hit = ckSlateMemo.get(kind), now = Date.now();
-  if (hit && hit.body && now - hit.at < 10_000) return hit.body;
-  // A list of the last two minutes goes out at once. The new one is made a moment later, so that it does not hold up the page that is just opening.
-  const ready = Boolean(hit && hit.body && now - hit.at < 120_000);
-  const run = hit?.run || (ready ? new Promise((go) => setTimeout(go, 1500)).then(build) : build()).then((slate) => {
-    const body = namedList(slate); body.br = squeeze(body.bytes, "br", 5); body.br.catch(() => { delete body.br; });
-    ckSlateMemo.set(kind, { at: Date.now(), body }); return body;
-  }).catch((e) => { ckSlateMemo.delete(kind); throw e; });
-  ckSlateMemo.set(kind, { ...hit, run });
-  if (ready) { run.catch(() => {}); return hit.body; }
-  return run;
-}
+const ckSharedSlate = async (kind, build) => process.env.NODE_ENV === "test" ? namedList(await build()) : lists.get(kind, build);
 const ckJsonBody = (shared, req) => {
   const headers = { "cache-control": "no-store", etag: shared.name, ...(shared.until ? { "x-ck-until": String(shared.until) } : {}) };
   if (hasList(req?.headers.get("if-none-match"), shared.name)) return new Response(null, { status: 304, headers }); // this page has the list already
@@ -2688,7 +2675,7 @@ async function getCkSlateService() {
     ckSlateServicePromise = import("./site/court-kings/pipeline.mjs").then(m =>
       m.createCourtKingsSlateService({
         onAltLinesUpdated: () => {
-          ckSlateMemo.clear();
+          lists.changed();
           try { ckBumpLive("props"); } catch {}
         },
         async loadGames() {
@@ -6157,7 +6144,7 @@ async function handle(req, deps) {
         return weeklyDraft() ? {...slate,premiumSignals:true} : slate;
       };
       if (!force) return ckJsonBody(await ckSharedSlate(premium ? "member" : "standard", make), req);
-      ckSlateMemo.clear();
+      lists.changed();
       return json2(200, await make());
     }
     case "court-kings/scorecard": {
@@ -9788,7 +9775,7 @@ function ckPacked(file, etag, enc) {
   ckPackedFiles.set(key, { etag, body });
   return body;
 }
-import { createSiteSpeed, hasList, namedList, squeeze } from "./site/site-speed.mjs";
+import { createSiteSpeed, hasList, lists, namedList, onlyNewTime, squeeze } from "./site/site-speed.mjs";
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
 import { assignStarter, cleanPlayerDp, nextAvatar, topListPlayers } from "./site/member-starter-dp.mjs";
 // ---- LOL NBA and its poker: paid members only (owner, 29 Dec 2026) ----
@@ -10059,7 +10046,7 @@ blaBoot().then(async () => {
   if (seedLoaded() && process.env.NODE_ENV !== "test" && !process.env.BLA_BLT_NO_TIMER) {
     const warmCkSlate = () => getCkSlateService()
       .then(svc => svc.getExternalSlate(Date.now(), true))
-      .then(() => { ckBumpLive("props"); void keepVisitorSlate(); })
+      .then(() => { lists.changed(); ckBumpLive("props"); void keepVisitorSlate(); })
       .catch(() => {});
     // The visitors' list is always ready. Making it takes this server seconds, and the first visitor after a quiet spell had to wait for that.
     const keepVisitorSlate = () => handleGuestApi(null, "court-kings/slate", "GET", kv(), {}, new Date(), new URL("http://localhost/api/court-kings/slate")).catch(() => {});

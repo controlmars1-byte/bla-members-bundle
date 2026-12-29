@@ -14,4 +14,14 @@ The pages open two to three times faster since 29 Dec 2026. These are the rules 
 
 **Player cards far down the list are not drawn until they come near the screen** (`site/gemini/props-early.js`, end of `site/court-kings/board.css`). Nothing may stick out of a card, or it is cut off.
 
-**The Props page asks for its prices before its scripts have arrived** (`site/gemini/props-early.js`). If the address of the prop list changes, change it there too.
+**The Props page asks for its prices before its scripts have arrived** (`site/gemini/props-early.js`). If the address of the prop list changes, change it there too. If the page itself gets a new address, add it there as well: when it moved from `/props` to the homepage on 29 Dec, the first cards came two seconds later until that was done.
+
+**An open page stays quiet while nothing changes.** Every bit of news from the server makes every open page look again, several times a minute. So:
+
+- The prop list has a name made from what is in it (its ETag). The page asks with the name it has, and gets a few bytes when that is still the list (`site/court-kings/fresh-list.mjs`, `namedList` in `site/site-speed.mjs`). It used to be 200 KB and a frozen moment each time.
+- Draw again only when an answer differs from what the page shows.
+- Sign up with `CKLiveRefresh.register` once, not once now and once more when the page is ready.
+
+**The server makes the prop list only when something in it may have changed** (`createLists` in `site/site-speed.mjs`), because nobody else gets an answer while it does. If something new goes into the list, call `lists.changed()` when it is saved. No timer on the server runs faster than it has to: the race clock looks 50 times a second only while a race is on or coming up.
+
+**One file, one address.** A script is loaded and run once, however the others write its address. A picture that a stylesheet and a page both show belongs in `SHOWN_PLAIN` in `site/site-speed.mjs`.

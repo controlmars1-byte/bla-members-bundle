@@ -32,13 +32,36 @@ export function squeeze(bytes, enc, quality = 9) {
   return new Promise((ok, no) => enc === 'br' ? brotliCompress(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: quality, [constants.BROTLI_PARAM_SIZE_HINT]: bytes.length } }, (e, out) => e ? no(e) : ok(out)) : gzip(bytes, { level: quality }, (e, out) => e ? no(e) : ok(out)));
 }
 
-// Only the times do not count for the name: when the list was made, and how long the King Props in it hold (`until`, which goes along in a header).
+// Only the times do not count for the name: when the list was made (the first two things in it), and how long the King Props in it hold (`until`, which
+// goes along in a header).
 export function namedList(list) {
-  const { generatedAt, fetchedAt, kingProps, ...rest } = list ?? {}, inside = JSON.stringify([rest, kingProps && { ...kingProps, until: 0 }]);
-  return { bytes: Buffer.from(JSON.stringify(list)), name: `W/"list-${createHash('sha256').update(inside).digest('hex').slice(0, 16)}"`, until: Number(kingProps?.until) || 0 };
+  const until = Number(list?.kingProps?.until) || 0, bytes = Buffer.from(JSON.stringify(list));
+  const inside = until ? Buffer.from(JSON.stringify({ ...list, kingProps: { ...list.kingProps, until: 0 } })) : bytes, times = /^\{(?:"(?:generatedAt|fetchedAt)":"[^"]*",)*/.exec(inside.toString('latin1', 0, 200))?.[0].length ?? 0;
+  return { bytes, name: `W/"list-${createHash('sha256').update(inside.subarray(times)).digest('hex').slice(0, 16)}"`, until };
 }
 const bare = (name) => String(name ?? '').trim().replace(/^W\//, '');
 export const hasList = (asked, name) => String(asked ?? '').split(',').some((one) => bare(one) === bare(name));
+
+// One list for everybody of the same kind. Making it takes the server a second or more, and nobody else gets an answer in the meantime. So it is made
+// again only when something in it may have changed: on news (changed), or after a while, because some of it depends on the time.
+export function createLists({ keep = {}, usual = 60_000, late = 110_000, now = Date.now, wait = (ms) => new Promise((go) => setTimeout(go, ms)), pack = (bytes) => squeeze(bytes, 'br', 5) } = {}) {
+  const lists = new Map(); let news = 0;
+  function get(kind, build) {
+    const hit = lists.get(kind), age = hit?.body ? now() - hit.at : Infinity, long = keep[kind] ?? usual; if (age < long) return Promise.resolve(hit.body);
+    const ready = age < long + late; // It goes out at once. The new one is made a moment later, so that it does not hold up the page that is just opening.
+    const run = hit?.run || (async () => {
+      if (ready) await wait(1500); const from = news, made = namedList(await build()), was = lists.get(kind)?.body;
+      // Still the same list: what was squeezed before goes out again. (King Props carry their own end, so that list is always the new one.)
+      const body = was?.name === made.name && !made.until ? was : made; if (!body.br) { body.br = pack(body.bytes); body.br.catch(() => { delete body.br; }); }
+      lists.set(kind, { at: from === news ? now() : now() - long, body }); return body; // news came while it was made: good enough for now, and made again next time
+    })().catch((e) => { lists.delete(kind); throw e; });
+    lists.set(kind, { ...hit, run }); if (!ready) return run; run.catch(() => {}); return Promise.resolve(hit.body);
+  }
+  return { get, changed(kind) { news++; if (kind) lists.delete(kind); else lists.clear(); } };
+}
+export const lists = createLists({ keep: { public: 300_000 } }); // the visitors' list holds nothing that depends on the time
+// Some things are saved every minute or two with nothing new in them but the time. Open pages do not have to look at everything again for that.
+export const onlyNewTime = (was, is) => Boolean(was?.updatedAt && is?.updatedAt) && JSON.stringify({ ...was, updatedAt: 0 }) === JSON.stringify({ ...is, updatedAt: 0 });
 
 export function createSiteSpeed({ root, transform = {}, pages = {}, recheckMs = process.env.RENDER ? 3600_000 : 1000 }) {
   let small = {}; try { small = JSON.parse(readFileSync(path.join(root, '_fast/manifest.json'), 'utf8')); } catch { /* no small copies */ }
