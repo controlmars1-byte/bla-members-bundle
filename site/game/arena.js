@@ -14,6 +14,7 @@ import { guests, makeTrackside, props } from "./graphics/trackside.js";
 import { makeWorlds } from "./graphics/worlds.js";
 import { cannonShape, defenderShape, hazardPaint, netShape, sneakerShape } from "./graphics/hazard-art.js";
 import { makeTrackLife } from "./graphics/track-life.js";
+import { solidCourt } from "./shared/loose-balls.js";
 
 installLoop(THREE); // before any material is made
 
@@ -65,16 +66,8 @@ export class Arena {
     const L = FINISH_Z + 240;
 
     // Court floor in segments (gaps for spring-pad hole, tile zone and shot-clock zone handled by their own meshes)
-    const segments = [];
-    let z0 = -60;
-    for (const def of COURSE) {
-      if (def.type === "spring-pads") { segments.push([z0, def.z + def.gapZ]); z0 = def.z + def.gapZ + def.gapLength; }
-      if (def.type === "disappearing-tiles") { segments.push([z0, def.z]); z0 = def.z + def.rows * def.tileSize; }
-      if (def.type === "shot-clock-platform") { segments.push([z0, def.z]); z0 = def.z + def.length; }
-    }
-    segments.push([z0, L]);
     // Past the finish line the court carries on around the bend, back towards the start.
-    segments[segments.length - 1][1] = L;
+    const segments = solidCourt(L);
     const art = coursePaint(segments, {
       halfWidth: SIM.laneHalfWidth,
       warmUp: COURSE.find((def) => def.type === "rolling-balls"),
@@ -408,7 +401,7 @@ export class Arena {
     const nearby = (def) => def.z < playerZ + (this.light ? 120 : 200) && def.z + def.length > playerZ - 35;
     for (const { def, group } of this.obstacleGroups) group.visible = nearby(def);
     this.worlds.update(playerZ, this.light, this.calm);
-    if (player) this.life.update(raceTime, player, this.light);
+    if (player) this.life.update(raceTime, player, this.light, this.ballAt);
     for (const d of this.dynamic) if (nearby(d.def)) d.update(obstacleState(d.def, raceTime, padSeed), raceTime);
   }
 }

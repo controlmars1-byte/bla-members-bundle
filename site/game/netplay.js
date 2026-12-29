@@ -1,5 +1,7 @@
 // Smooth online racing on a slow or uneven connection. Everything here is about what this phone shows; the server alone decides the race.
 import { SIM } from "./shared/constants.js";
+import { HIT_TICKS } from "./shared/item-impact.js";
+import { makeBallPlay } from "./shared/loose-balls.js";
 import { KART, MODE, WAIT, canTouch, coast, isHit, raceStep, touch } from "./shared/race-step.js";
 import { sanitiseInput } from "./shared/sim.js";
 
@@ -91,6 +93,8 @@ export function makeOthers() {
     step(n) { for (const r of all.values()) on(r, n); },
     // Is anybody near enough to matter in the next moment?
     close(z) { for (const r of all.values()) { const g = row(r, r.to); if (r.hit || g && Math.abs(g.z - z) < 9) return true; } return false; },
+    // Everybody within sight of `z` at step n, as the loose balls need to know them.
+    bodies(z, n) { const out = []; for (const [id, r] of all) { const g = row(r, n); if (g && Math.abs(g.z - z) < 70) out.push({ seat: id, x: g.x, y: g.y, z: g.z, vz: g.vz, can: !(r.mode & MODE.clear), hurt: isHit(n, r.until) }); } return out; },
     // Forget the bumps this phone worked out itself, to work them out again with the latest news.
     clear() { for (const r of all.values()) r.hit = null; },
     // Is my racer, at step n, touching anybody? The server's own rule, so a bump shows at once and the server comes to the same answer.
@@ -115,6 +119,26 @@ export function makeOthers() {
       }
       return shown;
     },
+  };
+}
+
+// The loose balls. This phone knocks them away itself, for its own racer and for the others it can see, and the server's word takes over when it
+// comes. A ball that is about to hit my racer is one the server has already spoken of, so the flip starts at the same step for both.
+export function makeBalls(others) {
+  const play = makeBallPlay(); let seat = null, struck = 0;
+  return {
+    reset(mine = null) { play.clear(); seat = mine; struck = 0; },
+    hear(rows, tick) { play.hear(rows ?? [], tick); },
+    // My racer has just made step n, and so has everybody else. `until` is until when it is slowed by a hit. Says "hurt", "kick" or null.
+    step(p, n, until) {
+      const me = { seat, x: p.x, y: p.y, z: p.z, vz: p.vz, can: canTouch(p, n), hurt: isHit(n, until) }, them = others.bodies(p.z, n), all = () => [me, ...them];
+      for (const q of them) play.step(q, n, all);
+      const got = play.step(me, n, all, (f) => f.sure); if (!got) return null;
+      if (got.hurt) struck = n; return got.hurt ? "hurt" : "kick";
+    },
+    // Until when my racer is slowed: what the server says, and a ball this phone has seen hit it at a step the server has not come to yet.
+    until: (m) => struck > m.tick ? Math.max(m.impactUntil ?? 0, struck + HIT_TICKS) : m.impactUntil ?? 0,
+    at: (i, n) => play.at(i, n),
   };
 }
 

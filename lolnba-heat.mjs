@@ -4,6 +4,7 @@ import { FINISH_Z } from './site/game/shared/course.js';
 import { SIM } from './site/game/shared/constants.js';
 import { makePlayerState, sanitiseInput } from './site/game/shared/sim.js';
 import { KART, canTouch, isHit, modeOf, raceStep, reaches, startPlace, touch } from './site/game/shared/race-step.js';
+import { ARM_TICKS, makeBallPlay } from './site/game/shared/loose-balls.js';
 import { makeRaceItems } from './site/game/tournament/race-items.js';
 import { makeLeaderPickupRound } from './site/game/tournament/leader-pickup.js';
 import { playtestPickupSites } from './site/game/tournament/race-layout.js';
@@ -25,7 +26,7 @@ const copy = s => ({ ...s, springShortcut: s.springShortcut && { ...s.springShor
 
 export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
   let tick = 0;
-  const crowd = entries.length > 1, bumps = [], shaken = new Set(), rocketsOut = [];
+  const crowd = entries.length > 1, bumps = [], shaken = new Set(), rocketsOut = [], ballHits = [], balls = makeBallPlay();
   const racers = entries.map(({ uid, seat, avatar, live }, i) => ({
     uid, seat, avatar, id: String(seat), sim: Object.assign(makePlayerState(avatar, seed), startPlace(i, entries.length)), input: sanitiseInput(),
     seq: -1, impactUntil: 0, slowUntil: 0, collected: new Set(), hits: 0, dnf: false, last: -1,
@@ -111,6 +112,27 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
     }
   }
 
+  // Racer p has just reached a step: did it touch a loose ball, or did one that somebody else had knocked away hit it?
+  const rolling = (p, s, n) => ({ seat: p.seat, x: s.x, y: s.y, z: s.z, vz: s.vz, can: canTouch(s, n), hurt: isHit(n, p.impactUntil) });
+  function roll(p) {
+    const n = p.tick, got = balls.step(rolling(p, p.sim, n), n, () => racers.filter(q => q !== p && !q.dnf && Math.abs(q.sim.z - p.sim.z) < 80).map(q => {
+      const then = q.log[n % KEEP]; if (then?.n === n) return rolling(q, then.sim, n); // they have been there already; the others are nearly there
+      const s = rolling(q, q.sim, n); s.z += s.vz * SIM.dt * (n - q.tick); return s;
+    }));
+    if (!got) return;
+    got.flight.told = tick;
+    if (got.hurt) { applyItemImpact(p, n); shaken.add(p.uid); ballHits.push({ n, seat: p.seat }); }
+    // Everybody close by hears of it at once. Somebody who is already further on may have been in its way: then they go back to that moment.
+    let first = null;
+    for (const q of racers) {
+      if (q === p || q.dnf || Math.abs(q.sim.z - p.sim.z) > 60) continue;
+      if (Math.abs(q.sim.z - p.sim.z) < 20) shaken.add(q.uid);
+      for (let k = n + ARM_TICKS; k <= q.tick && !(first?.k <= k); k++) { const then = q.log[k % KEEP]; if (then?.n === k && balls.hits(got.flight, rolling(q, then.sim, k), k)) first = { q, k }; }
+    }
+    if (!first) return;
+    const { q, k } = first; q.sim = copy(q.log[k % KEEP].sim); q.tick = k; roll(q);
+  }
+
   // Always the racer who is furthest back in time first, so two racers are only ever compared at the same step.
   function run() {
     for (;;) {
@@ -119,6 +141,7 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
       if (!p) return;
       drive(p);
       if (crowd) meet(p);
+      roll(p);
     }
   }
 
@@ -138,6 +161,7 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
     bringRocket();
     rockets.resolve(racers, tick);
     items.advance(racers, tick);
+    if (tick % 30 === 0) balls.tidy(tick);
   }
 
   // Where a racer was at the last step that nothing can change any more: everybody close by has been driven that far too.
@@ -171,6 +195,8 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
       pos: racers.filter(p => !p.dnf).map(row),
       out: pads.flatMap((a, i) => visible.pads.some(b => a.z === b.z) ? [] : [i]),
       rockets: rocketsOut.filter(r => rockets.available(r.id)).map(r => [r.id, r.x, r.z]),
+      // Balls that were knocked away in the last second. Each phone keeps them going from there.
+      balls: balls.flights.filter(f => f.told > tick - 60).map(f => f.row),
       shots: [...visible.turtles.map(b => [0, cm(b.x), cm(b.z), cm(b.dx * 10), cm(b.dz * 10)]),
         // A rocket in the air: where and when it was fired, and at whom. Each phone draws the flight to where it sees that racer.
         ...rockets.flying().map(b => [1, cm(b.from.x), cm(b.from.z), cm(b.startY), b.firedAt, Number(b.target)]),
@@ -178,7 +204,7 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
     };
   }
 
-  return { startedAt, seed, racers, seats, control, ranked, frame, bumps, rocketsOut,
+  return { startedAt, seed, racers, seats, control, ranked, frame, bumps, rocketsOut, ballHits,
     get tick() { return tick; },
     // Members who were just bumped or hit by a rocket. Their phones are told straight away.
     shaken() { const list = [...shaken]; shaken.clear(); return list; },

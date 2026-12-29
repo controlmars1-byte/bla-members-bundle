@@ -47,6 +47,12 @@ Everybody starts side by side on one line, up to eleven racers. A bigger field h
 - A turtle goes straight ahead, or to the side its racer is steering. It only slows: one flip and two seconds.
 - A token or any other pick-up goes the moment the kart reaches it, with a coin sound for a token. The phone shows it at once and the server confirms it a moment later.
 
+## Loose balls (owner, 29 December 2026)
+
+Nothing happens to whoever touches a loose sports ball first. In a race with others the ball flies off, mostly ahead and a little towards the closest racer in front, and can hit the others. A hit is the same flip and two seconds of slowing down as from a turtle. Nobody goes back to the start and there are no tokens for it. One ball can hit each of the others once, never whoever knocked it away, and not in the first eighth of a second after a touch. It cannot hit somebody who is flipping already or has just come back after a fall. Three seconds after the first touch the ball is back in its place.
+
+The rule is in `site/game/shared/loose-balls.js`, used by the server and every phone. The server sends a knocked ball as one short row, and everybody works out the same path from it. A phone shows its own touch at once, and a hit on its racer at the same step as the server. Practice keeps the balls just for fun.
+
 ## Falling, and running out of time (owner, 29 December 2026)
 
 In a race with others a fall brings a racer back at the start of the last of the ten sections they reached, each 384 metres long. A rocket still sends them to the very start. Practice keeps the start line and the halfway line. When the four minutes run out, finishers come first and everybody else is placed by how far along they are at that moment, the same place their screen was showing. The cuts of 50, 30 and 20 and the podium use those places. Somebody who has left the race has no place.

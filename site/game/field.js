@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { HIT_TICKS, impactPose } from './shared/item-impact.js';
 import { MODE, reaches } from './shared/race-step.js';
 import { FLIGHT_TICKS, rocketAt } from './shared/rocket-flight.js';
-import { lean, makeOthers } from './netplay.js';
+import { lean, makeBalls, makeOthers } from './netplay.js';
 import { loadItems } from './graphics/race-models.js';
 import { raceGrid } from './graphics/race-grid.js';
 import { makeBlasts, makeFlame, makePops } from './graphics/race-sparks.js';
@@ -12,7 +12,7 @@ const TURTLE = 0, ROCKET = 1, LASER = 2, TOKEN = 3, WALL = 12;
 // Reuse geometry across levels. Distant markers share a single draw call.
 // `say` is told what just happened: a token taken, a rocket on the track, in the air, or on its way here.
 export function fieldView(scene, say = () => {}) {
-  const layer = new THREE.Group(), others = makeOthers();
+  const layer = new THREE.Group(), others = makeOthers(), balls = makeBalls(others);
   const racers = raceGrid(layer);
   layer.visible=false;
   scene.add(layer);
@@ -56,9 +56,10 @@ export function fieldView(scene, say = () => {}) {
     installRacer:racers.install,
     others, // where everybody else is, for the race to work out who touches whom
     get bumps() { return bumps; },
+    ballAt: balls.at, // where a loose ball is, once somebody has knocked it away
     reset() {
       layer.visible=false;
-      others.reset(self);
+      others.reset(self); balls.reset(self);
       objects.clear();
       shots=[]; flights.clear(); pops.clear(); blasts.clear();
       held=bump=null; bumps=[];
@@ -78,6 +79,7 @@ export function fieldView(scene, say = () => {}) {
     receive(frame, mine = frame.tick) {
       others.hear(frame.pos.filter(([id,,,,finished]) => id!==self && !finished).map(([id,x,y,z,,until=0,late=0,vx=0,vy=0,vz=0,steer=0,mode=0,bumped=0]) =>
         ({ id, x:x/100, y:y/100, z:z/100, tick:frame.tick-late, vx:vx/10, vy:vy/10, vz:vz/10, steer:steer/20, mode, until, bumped })), mine);
+      balls.hear(frame.balls, frame.tick);
       out = new Set(frame.out); shotTick = frame.tick;
       const here = new Set((frame.rockets ?? []).map(([id]) => id));
       for (const [id,x,z] of frame.rockets ?? []) if (!pads.some(p=>p.k===ROCKET && p.i===id)) { pad(ROCKET,id,x,z); say('rocket-here'); }
@@ -87,11 +89,14 @@ export function fieldView(scene, say = () => {}) {
       for (const [key,s] of up) if (!flights.has(key)) { flights.set(key,{ x:s[1]/100, z:s[2]/100, y:s[3]/100, at:s[4], target:s[5] }); say(s[5]===self?'rocket-coming':'rocket-up'); }
       for (const [key,f] of flights) if (!up.has(key)) { flights.delete(key); if (f.seen) blasts.add(f.seen.x,f.seen.y,f.seen.z,performance.now()); }
     },
-    // My own racer has just made step `n`, coming from `z0`. Everybody else makes it too, and then: did I touch a racer, or reach a pick-up?
-    step(p, z0, n) {
+    // My own racer has just made step `n`, coming from `z0`. Everybody else makes it too, and then: did I touch a racer or a loose ball, or reach a
+    // pick-up? `until` is until when I am slowed by a hit.
+    step(p, z0, n, until = 0) {
       const news = []; others.step(n);
       const hit = others.meet(p,n);
       if (hit) { bump = hit; bumps.push(hit); news.push('kart-bump'); }
+      const ball = balls.step(p,n,until);
+      if (ball) news.push(ball === 'hurt' ? 'ball-hurt' : 'ball-kick');
       if (p.falling || p.finished) return news;
       for (const q of pads) {
         if (Math.abs(q.z-p.z)>4 || !there(q,n) || !reaches(q,z0,p) || q.k!==TOKEN && (held || !p.grounded)) continue;
@@ -100,10 +105,12 @@ export function fieldView(scene, say = () => {}) {
       }
       return news;
     },
+    // Until when my racer is slowed by a hit, by the server's word and what this phone has seen since.
+    until: balls.until,
     // The server's word on my own racer. Returns what this phone had not noticed by itself.
     told(m, mine) {
       const news = [];
-      held = m.held; others.slowed(m.impactUntil ?? 0);
+      held = m.held; others.slowed(balls.until(m));
       for (const i of m.marks) if (!collected.has(i) && !(mine-pads.find(p=>p.k===TOKEN && p.i===i)?.gone < 90)) news.push('token');
       collected = new Set(m.marks);
       if ((m.bumpedAt ?? 0) > (bump?.n ?? 0)+12) { bump = { n:Math.round(mine), way:Math.sign(m.sim.vx)||1, late:true }; bumps.push(bump); news.push('kart-bump'); }

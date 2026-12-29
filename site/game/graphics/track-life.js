@@ -1,10 +1,10 @@
-// Life around the court: ball characters that wave, the models beside the track, and loose balls that bounce off the racer.
-// Drawing only. The race rules never hear about any of it, so a loose ball can't slow or stop anyone. Original art, no real marks.
+// Life around the court: ball characters that wave, the models beside the track, and loose balls that bounce off the racer. Drawing only.
+// In a race with others `ballAt` says where the balls really are, the same for everybody. On your own they are just for fun. Original art, no real marks.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { loadTrackModels } from "./track-models.js";
-import { KINDS, knock, looseBalls, restingBall } from "./loose-balls.js";
+import { KINDS, bounce, knock, looseBalls, restingBall } from "../shared/loose-balls.js";
 
 const TAU = Math.PI * 2, mod = (n, m) => ((n % m) + m) % m;
 function skin(kind) {
@@ -63,26 +63,30 @@ export function makeTrackLife({ segments, course, half, finishZ, props = [], gue
   const m4 = new THREE.Matrix4(), turn = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), size = new THREE.Vector3(1, 1, 1), done = new Set();
   let clock = null, lastZ = null;
   const put = (mesh, i = mesh.count++) => mesh.setMatrixAt(i, m4);
-  function update(raceTime, p, light = false) {
+  function update(raceTime, p, light = false, ballAt = null) {
     const now = performance.now() / 1000, dt = clock === null ? 0 : Math.min(0.05, now - clock); clock = now;
     const calm = !!still?.matches, z = p.z, ahead = light ? 60 : 125;
     if (lastZ !== null && z < lastZ - 60) for (const b of balls) b.fly = null; // a new race
     const speed = dt && lastZ !== null ? Math.max(0, Math.min(60, (z - lastZ) / dt)) : 0; lastZ = z;
     done.clear(); for (const m of root.children) m.count = 0;
-    for (const b of balls) {
-      if (b.z < z - 40 || b.z > z + ahead) { if (b.z > z + ahead) b.fly = null; continue; }
-      let at;
-      if (b.fly) {
+    for (let i = 0; i < balls.length; i++) {
+      const b = balls[i];
+      if (b.z < z - (ballAt ? 130 : 40) || b.z > z + ahead) { if (b.z > z + ahead) b.fly = null; continue; }
+      let at, whole = 1;
+      if (ballAt) {
+        const f = ballAt(i, raceTime * 60);
+        if (f) { if (Math.abs(f.z - z) > ahead) continue; at = f; whole = Math.min(1, f.left * 2); e.set(f.age * 9, 0, -f.age * 6 * f.way); }
+        else { at = restingBall(b, raceTime, false); if (at.z < z - 40) continue; if (calm) at.y = b.r; e.set(calm ? 0 : raceTime * 0.6 + b.seed, 0, b.x + b.seed); }
+      } else if (b.fly) {
         const f = b.fly; f.t += dt; if (f.t > 3) continue;
-        f.vy -= 22 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; if (f.y < b.r && Math.abs(f.x) < half + 1) { f.y = b.r; f.vy = Math.abs(f.vy) * 0.6; }
-        at = f; e.set(f.t * 9, 0, -f.t * 6 * Math.sign(f.vx));
+        bounce(f, b.r, half, dt); at = f; whole = Math.min(1, 3 - f.t); e.set(f.t * 9, 0, -f.t * 6 * Math.sign(f.vx));
       } else {
         at = restingBall(b, now, calm); const hit = p.finished ? null : knock(at, b.r, p, speed);
         if (hit) b.fly = { ...at, vx: hit.x, vy: hit.y, vz: hit.z, t: 0 };
         e.set(calm ? 0 : now * 0.6 + b.seed, 0, b.x + b.seed);
       }
       const mesh = looks[b.kind].loose; if (mesh.count >= LOOSE) continue;
-      m4.compose(pos.set(at.x, at.y, at.z), q.setFromEuler(e), size.setScalar(b.r * (b.fly ? Math.min(1, 3 - b.fly.t) : 1))); put(mesh);
+      m4.compose(pos.set(at.x, at.y, at.z), q.setFromEuler(e), size.setScalar(b.r * whole)); put(mesh);
     }
     for (const g of stars) {
       if (g.z < z - 25 || g.z > z + ahead + 45) continue;

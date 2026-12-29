@@ -239,7 +239,7 @@ function news(hear) {
 const onGrid = (id, seed, i, n) => { p = Object.assign(makePlayerState(id, seed), startPlace(Math.max(0, i), Math.max(1, n))); glide.reset(p); };
 
 function returnToLobby() {
-  phase = "ready"; field.reset(); raceHud.stop(); arena.setWorld(1); paintLevel(1);
+  phase = "ready"; field.reset(); raceHud.stop(); arena.setWorld(1); arena.ballAt = null; paintLevel(1);
   ui.overlay.classList.remove("hidden");
   ui.kicker.textContent = "COURT KINGZ";
   ui.title.textContent = "LOL NBA";
@@ -271,7 +271,7 @@ const lobby = connectLobby({
     ui.overlay.classList.add("hidden");
     presentation=makeRacePresentation();
     const edge=paintLevel(state.level);
-    arena.setWorld(state.level);
+    arena.setWorld(state.level); arena.ballAt = field.ballAt;
     ui.app.style.setProperty("--race-accent", edge);
     $(".brand small").textContent=state.theme+" · #"+m.seat;
   },
@@ -280,12 +280,11 @@ const lobby = connectLobby({
   result: m=>results.show(m, mySeat),
   self(m) {
     news((here) => {
-      const missed = field.told(m, here); lobby.own.hear(m, here);
+      const missed = field.told(m, here), until = field.until(m); lobby.own.hear({ ...m, impactUntil: until }, here);
       if (missed.includes("token")) raceAudio.play("coin");
       if (missed.includes("kart-bump")) raceAudio.play("bump");
       slowUntil=m.slowUntil;
-      const until=m.impactUntil ?? 0;
-      if (until>impactUntil && m.now<until) raceAudio.play('kart-hit');
+      if (until>impactUntil+30 && m.now<until) raceAudio.play('kart-hit'); // not twice for a hit this phone has seen already
       impactUntil=until;
       if ((m.blastedAt ?? 0) > blastedAt) { blastedAt = m.blastedAt; blast = { at: here, covered: false }; raceAudio.play('kart-hit'); shake = reducedMotion.matches ? 0 : 0.7; }
     });
@@ -372,7 +371,9 @@ function frame(now) {
         glide.before(p);
         const at = Math.round(raceTime / SIM.dt), from = p.z, events = lobby.active ? raceStep(p, inp, at, slowUntil, impactUntil) : stepPlayer(p, inp, raceTime);
         if (lobby.active) {
-          events.push(...field.step(p, from, at + 1));
+          events.push(...field.step(p, from, at + 1, impactUntil));
+          if (events.includes("ball-hurt")) { impactUntil = at + 1 + HIT_TICKS; field.others.slowed(impactUntil); raceAudio.play("kart-hit"); tell("HIT BY A BALL", 1100); }
+          if (events.includes("ball-kick")) raceAudio.play("kick");
           // Hit by a rocket: seen flying for a moment, then the usual cover while the racer is taken back.
           if (blast && !blast.covered && (at >= blast.at + 34 || events.includes("respawn"))) { blast.covered = true; events.unshift("fall"); }
           if (events.includes("token")) raceAudio.play("coin");
@@ -470,7 +471,7 @@ window.__LOLNBA = {
     const screenX = (bendPoint(debugProjection.set(0, PLAYER.radius, 0).applyMatrix4(headMesh.matrixWorld)).project(camera).x + 1) * canvas.clientWidth / 2;
     return { phase, raceTime, x: p.x, y: p.y, z: p.z, screenX, finished: p.finished, finishTime: p.finishTime,
       rocketTicks: p.rocketTicks, purpleFlight: !!p.purpleFlight, purpleDash: p.purpleDashTicks, springShortcutTicks: p.springShortcut ? SPRING_SHORTCUT_TICKS - p.springShortcut.tick : 0, rocketFlameVisible: rocketFlames.visible,
-      bumps: field.bumps, checkpointReached: p.checkpointReached, ribbonVisible: arena.checkpointRibbons.some(({ mesh }) => mesh.visible), deathStage };
+      bumps: field.bumps, hurtAt: impactUntil ? impactUntil - HIT_TICKS : 0, checkpointReached: p.checkpointReached, ribbonVisible: arena.checkpointRibbons.some(({ mesh }) => mesh.visible), deathStage };
   },
   renderer, SIM, version: "m1",
 };
