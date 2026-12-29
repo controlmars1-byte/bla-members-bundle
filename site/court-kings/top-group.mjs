@@ -773,10 +773,9 @@ export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
     );
     let matchedRaw = sig === 'King' ? combineKingProps(matchedElite, independent) : matchedElite;
     if (sig === 'Queen') {
-      const pending = new Set(matchedRaw.filter(e => Number.isFinite(e.queenAltLine?.line) &&
-        gradeOneScorecardEntry(e, finalsByGame, { useQueenAlt: true }).grade === 'pending'));
-      const keep = lowestQueenRows([...pending]);
-      matchedRaw = matchedRaw.filter(e => !pending.has(e) || keep.has(e));
+      // Choose before grading so the final result never changes the selected offer.
+      const keep = lowestQueenRows(matchedRaw);
+      matchedRaw = matchedRaw.filter(e => keep.has(e));
     }
     const gradedSig = sortScorecardEntries(
       matchedRaw.map(e => gradeOneScorecardEntry(e, finalsByGame, { useQueenAlt: sig === 'Queen' }))
