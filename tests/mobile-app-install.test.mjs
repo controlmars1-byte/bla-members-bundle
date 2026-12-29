@@ -90,7 +90,7 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(css, /\.ck-header-kicker/);
   assert.doesNotMatch(html, /ck-inst-signin-pill|data-auth-cta/);
   assert.doesNotMatch(html, /king[’']s signals/i);
-  assert.match(html, /\/props#\/\?member=court-kings&amp;view=scorecard/);
+  assert.match(html, /\/#\/\?member=court-kings&amp;view=scorecard/);
   for (const slug of [
     "follow-the-kings-props",
     "do-your-own-research",
@@ -107,7 +107,7 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(js, /beforeinstallprompt/);
   assert.match(js, /display-mode:\s*standalone/);
   assert.match(js, /IntersectionObserver/);
-  assert.match(js, /ck_guest_free_tokens_v1/);
+  assert.doesNotMatch(js, /ck_guest_free_tokens_v1/);
   assert.equal(existsSync(join(ROOT, "site/redblack-landing.html")), false, "old landing page removed");
 
   const showcaseImages = [
@@ -130,7 +130,7 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.doesNotMatch(read("site/public-shell.js"), /install\.(css|js)/);
 });
 
-test("My Progress neon boxes, Free Guest Token carry-over, and 3D Neon TV Mode Ladder Court are wired cleanly", () => {
+test("My Progress neon boxes, member-only tokens, and 3D Neon TV Mode Ladder Court are wired cleanly", () => {
   const progJs = read("site/gemini/progress-coins.js");
   const progCss = read("site/gemini/progress-coins.css");
   const tokenJs = read("site/gemini/token-board.js");
@@ -161,9 +161,9 @@ test("My Progress neon boxes, Free Guest Token carry-over, and 3D Neon TV Mode L
   assert.match(progCss, /\.ck-prog3d-extras/);
   assert.match(progCss, /grid-column:\s*auto\s*!important/);
 
-  // Free guest Straight Shot token carry-over
-  assert.match(tokenJs, /ck_guest_free_tokens_v1/);
-  assert.match(publicShell, /ck_guest_free_tokens_v1/);
+  // No automatic guest token carry-over
+  assert.doesNotMatch(tokenJs, /ck_guest_free_tokens_v1/);
+  assert.doesNotMatch(publicShell, /ck_guest_free_tokens_v1/);
 
   // 3D Neon TV Mode & 3D Ladder Challenge Court View (with Swoosh + Coin alerts)
   assert.match(tvJs, /tv3d-ladder-court/);
