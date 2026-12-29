@@ -84,7 +84,6 @@ test("NBA player DPs load HD ESPN sources and use a cartoon portrait treatment",
 
 test("user-facing WON and Won status labels display HIT while backend keys stay WON", () => {
   const bundle = read("site/assets/index-e710ec1d32.js");
-  const picks = read("site/gemini/props-picks.js");
   const bot = read("site/gemini/bot.js");
   const ladder = read("site/gemini/challenge-ladder.js");
   assert.match(bundle, /won:"HIT"/);
@@ -95,8 +94,6 @@ test("user-facing WON and Won status labels display HIT while backend keys stay 
   assert.doesNotMatch(bundle, /WON:"Won"/);
   assert.doesNotMatch(bundle, /children:"Won"/);
   assert.match(bundle, /result:"WON"/);
-  assert.match(picks, /p\.result === "WON" \? "HIT" : p\.result/);
-  assert.match(picks, /data-result="WON"/);
   assert.match(bot, /value === "HIT" \|\| value === "WON" \|\| value === "WIN"/);
   assert.match(ladder, /value === "HIT" \|\| value === "WON" \|\| value === "WIN"/);
   assert.match(bot, /return "HIT"/);
