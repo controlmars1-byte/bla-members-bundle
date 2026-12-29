@@ -11,7 +11,7 @@
     t.append(el("span", "", label), el("b", "kpi" + (tone ? " is-" + tone : ""), value));
     return t;
   }
-  let king = null, queen = null, period = "", kingPeriod = "", recordsBusy = false, lastRecords = -Infinity;
+  let king = null, queen = null, recordsBusy = false, lastRecords = -Infinity;
   const owner = document.documentElement.dataset.ckOwner;
   const memberView = () => owner !== "guest" && owner === document.documentElement.dataset.ckOwner &&
     !document.documentElement.classList.contains("ck-guest");
@@ -26,15 +26,14 @@
   }
 
   // Queen Alt and King Props (owner, 28 Dec 2026): the rate, then hits in green and misses in red. The same all-time figures as Top Prop Results.
-  function recordBox(label, r, accent, testid, windowLabel) {
+  function recordBox(label, r, accent, testid) {
     const a = extraBox(label, r ? r.rate : "\u2014", "/dashboard#/?member=court-kings&view=scorecard", accent, testid);
-    a.title = windowLabel ? "Settled results · " + windowLabel : "Settled results unavailable";
+    a.title = r ? "Settled results" : "Settled results unavailable";
     if (!r) return a;
     const line = el("small", "ck-prog3d-record");
     line.append(el("em", "is-hit", "Hits " + r.hits), " · ", el("em", "is-miss", "Misses " + r.misses));
     a.append(line);
-    if (windowLabel) a.append(el("small", "ck-prog3d-record", windowLabel));
-    a.setAttribute("aria-label", label + " · " + r.rate + " · " + line.textContent + " · " + a.title);
+    a.setAttribute("aria-label", label + " · " + r.rate + " · " + line.textContent);
     return a;
   }
 
@@ -47,14 +46,14 @@
 
   function paintExtras(box, anchor) {
     let strip = box.querySelector(".ck-prog3d-extras");
-    const key = JSON.stringify([queen, king, period, kingPeriod]);
+    const key = JSON.stringify([queen, king]);
     if (strip && strip.dataset.key === key) return;
     const next = el("div", "ck-prog3d-extras");
     next.dataset.key = key;
     next.setAttribute("aria-label", "Court Kingz neon feature boxes");
     next.append(
-      recordBox("Queen Alt", queen, "#ff4fb0", "prog-box-queen-alt", period),
-      recordBox("King Props", king, "#ffb52e", "prog-box-king-props", kingPeriod)
+      recordBox("Queen Alt", queen, "#ff4fb0", "prog-box-queen-alt"),
+      recordBox("King Props", king, "#ffb52e", "prog-box-king-props")
     );
     if (strip) strip.replaceWith(next); else anchor.after(next);
   }
@@ -108,11 +107,8 @@
       const nextKing = recordOf(report.king), nextQueen = recordOf(report.queen);
       king = nextKing;
       queen = nextQueen;
-      period = report.from && report.to ? report.from + " – " + report.to + " ET" : "";
-      kingPeriod = report.kingIncludesReplay ? period + " · Includes replays" : period;
     } catch {
       king = queen = null;
-      period = kingPeriod = "";
     } finally {
       recordsBusy = false;
       paint();

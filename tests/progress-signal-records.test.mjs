@@ -55,9 +55,9 @@ if(role==='guest'){assert.equal(count,0);assert.equal(await strip.count(),0);con
 await strip.locator('.is-hit').first().waitFor({state:'attached'})
 assert.deepEqual(await strip.locator('.is-hit').allTextContents(),['Hits 13','Hits 10'])
 assert.deepEqual(await strip.locator('.is-miss').allTextContents(),['Misses 0','Misses 2'])
-assert.match(await strip.locator('a').first().getAttribute('title'),/2026-12-20.*2026-12-28/)
-assert.match(await strip.locator('a').last().textContent(),/83\.3%.*Includes replays/)
-assert.doesNotMatch(await strip.locator('a').first().textContent(),/Includes replays/)
+assert.doesNotMatch(await strip.locator('a').first().getAttribute('title'),/2026-12|\bET\b/)
+for(const text of await strip.locator('a').allTextContents())assert.doesNotMatch(text,/2026-12|\bET\b|replay/i)
+assert.match(await strip.locator('a').last().textContent(),/83\.3%/)
 if(width===1440)assert.equal(await p.getByRole('button',{name:/^(King Props|Queen Alt Lines)$/i}).count(),role==='paid'?2:0)
 }
 if(role!=='guest'){
