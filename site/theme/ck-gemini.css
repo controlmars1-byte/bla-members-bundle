@@ -86,12 +86,6 @@ html.ck-ground .ck-acc-tabs button {
   background: linear-gradient(90deg, #f59e0b, #34d399) !important;
 }
 
-html.ck-guest [data-testid="rocket-ladder"],
-html.ck-public-page [data-testid="rocket-ladder"],
-[data-testid="rocket-ladder"] {
-  display: none !important;
-}
-
 .ck-gemini-ladder-bridge {
   margin: 16px;
   padding: 18px;

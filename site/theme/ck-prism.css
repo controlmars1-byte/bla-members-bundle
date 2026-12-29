@@ -1304,11 +1304,6 @@ html.ck-accounts-gate .ck-acc {
   border-color: rgba(52, 211, 153, 0.18) !important;
   background: rgba(8, 16, 13, 0.88) !important;
 }
-html.ck-guest [data-testid="rocket-ladder"],
-html.ck-public-page [data-testid="rocket-ladder"],
-[data-testid="rocket-ladder"] {
-  display: none !important;
-}
 .ck-gemini-ladder-bridge {
   margin: 16px;
   padding: 18px;
