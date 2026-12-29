@@ -104,7 +104,7 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="preload" as="image" href="/art/install/ck-logo-clean.webp?v=alpha1" fetchpriority="high" />
   <link rel="preload" as="image" href="/art/install/approved-shot-charts-baseline.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="/install.css?v=kq-glass-3d-clean5" />
+  <link rel="stylesheet" href="/install.css?v=ghost-arcs-1" />
   <script type="module" src="/court-kings/provider-picker.js"></script>
 </head>
 <body>
@@ -140,8 +140,8 @@
       <section class="ck-hero-open" aria-labelledby="install-heading" data-testid="install-hero-panel">
         <div class="ck-hero-content">
           <h1 id="install-heading" class="ck-hero-title ck-hero-title-3d">
-            <span class="ck-3d-line ck-3d-white" data-text="Our Court.">Our Court.</span>
-            <span class="ck-3d-line ck-3d-green" data-text="Your Ladder.">Your Ladder.</span>
+            <span class="ck-3d-line ck-3d-white" data-text="Every Court">Every Court</span>
+            <span class="ck-3d-line ck-3d-green" data-text="Has A King">Has A King</span>
           </h1>
           <p class="ck-hero-lead">
             Follow the King’s Props — NBA player props researched by a real prop specialist, with your own AI helper doing the legwork on alerts, odds, and tracking.
@@ -171,6 +171,33 @@
             Explore <a href="/nba/players">NBA player stats</a> or read the <a href="/nba-props-guides-faq.html">NBA prop guides</a>.
           </p>
           <p class="ck-inst-status" id="ck-install-status" role="status" aria-live="polite" hidden></p>
+        </div>
+        <div class="ck-hero-video">
+          <!-- PITCH VIDEO: starts muted, sound is one tap away -->
+            <div class="ck-pitch-video" data-pitch-video data-testid="landing-pitch-video">
+              <video
+                src="/art/install/the-tracking-game.93b2461f0c30.mp4"
+                poster="/art/install/the-tracking-game-poster.b7cb902eb7f7.webp"
+                width="1080"
+                height="1920"
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                aria-label="The Tracking Game video about betting limits and tracking results"
+              >
+                <track kind="captions" src="/art/install/landing-pitch.vtt" srclang="en" label="English" />
+              </video>
+              <div class="ck-pitch-video-controls">
+                <button type="button" data-video-play aria-label="Play video">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="ck-ico-play" d="M7 4.5v15l12-7.5z"/><path class="ck-ico-pause" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+                </button>
+                <button type="button" class="ck-pitch-video-sound" data-video-sound aria-pressed="false">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  <span data-video-sound-label>Sound</span>
+                </button>
+              </div>
+            </div>
         </div>
       </section>
 
@@ -232,32 +259,6 @@
 
         <div class="ck-stage-showcase">
           <div class="ck-stage-video-col">
-            <!-- PITCH VIDEO: starts muted, sound is one tap away -->
-            <div class="ck-pitch-video" data-pitch-video data-testid="landing-pitch-video">
-              <video
-                src="/art/install/the-tracking-game.38db9683bb05.mp4"
-                poster="/art/install/the-tracking-game-poster.b7cb902eb7f7.webp"
-                width="720"
-                height="1280"
-                muted
-                loop
-                playsinline
-                preload="metadata"
-                aria-label="The Tracking Game video about betting limits and tracking results"
-              >
-                <track kind="captions" src="/art/install/landing-pitch.vtt" srclang="en" label="English" />
-              </video>
-              <div class="ck-pitch-video-controls">
-                <button type="button" data-video-play aria-label="Play video">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="ck-ico-play" d="M7 4.5v15l12-7.5z"/><path class="ck-ico-pause" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-                </button>
-                <button type="button" class="ck-pitch-video-sound" data-video-sound aria-pressed="false">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                  <span data-video-sound-label>Sound</span>
-                </button>
-              </div>
-            </div>
-
             <div class="ck-stage-highlights">
               <div class="ck-mini-stat">
                 <strong>Real Human</strong>
@@ -273,62 +274,6 @@
               </div>
             </div>
           </div>
-
-          <!-- RIGHT: REAL PHONE PREVIEW -->
-          <aside class="ck-preview-col" aria-label="COURT KINGZ mobile app preview" data-testid="approved-app-preview">
-            <div class="ck-preview-switcher" role="group" aria-label="Preview screen selector">
-              <button type="button" class="ck-screen-btn is-active" data-preview-screen="shot-charts" aria-pressed="true">Shot Charts</button>
-              <button type="button" class="ck-screen-btn" data-preview-screen="points" aria-pressed="false">Player Props</button>
-              <button type="button" class="ck-screen-btn" data-preview-screen="queen" aria-pressed="false">Queen Alts</button>
-              <button type="button" class="ck-screen-btn" data-preview-screen="progress" aria-pressed="false">My Progress</button>
-            </div>
-
-            <div class="ck-phone" data-testid="approved-phone-frame">
-              <div class="ck-phone-notch" aria-hidden="true"><span></span></div>
-              <div class="ck-phone-screen">
-                <img
-                  src="/art/install/approved-shot-charts-baseline.webp"
-                  alt="Shai Gilgeous-Alexander’s shot locations compared with Houston’s defence by zone"
-                  width="390"
-                  height="844"
-                  class="ck-screen-img is-active"
-                  data-screen-img="shot-charts"
-                />
-                <img
-                  src="/art/install/approved-props-baseline.webp"
-                  alt="Example Shai Gilgeous-Alexander points card showing recent minutes and matchup details"
-                  width="390"
-                  height="844"
-                  class="ck-screen-img"
-                  data-screen-img="points"
-                  loading="lazy"
-                />
-                <img
-                  src="/art/install/approved-queen-results-baseline.webp"
-                  alt="Settled Queen Alts results with hits and misses grouped by market"
-                  width="390"
-                  height="844"
-                  class="ck-screen-img"
-                  data-screen-img="queen"
-                  loading="lazy"
-                />
-                <img
-                  src="/art/install/approved-my-progress-baseline.webp"
-                  alt="My Progress dashboard with Play Coins and weekly results"
-                  width="390"
-                  height="844"
-                  class="ck-screen-img"
-                  data-screen-img="progress"
-                  loading="lazy"
-                />
-              </div>
-              <div class="ck-phone-homebar" aria-hidden="true"></div>
-            </div>
-
-            <p class="ck-preview-caption" data-preview-caption>
-              Real COURT KINGZ app screens: Shot Charts, Player Props, settled Queen Alts, and Play Coins tracking.
-            </p>
-          </aside>
         </div>
 
         <div class="ck-promo-strip">
@@ -408,24 +353,60 @@
           Open the Props Page →
         </a>
       </div>
-      <div class="ck-split-media">
-        <img
-          src="/art/install/approved-shot-charts-baseline.webp"
-          alt="3D shot chart comparing Shai Gilgeous-Alexander’s shooting zones with Houston’s defence"
-          width="390"
-          height="844"
-          class="ck-tool-shot"
-          loading="lazy"
-        />
-        <img
-          src="/art/install/approved-props-baseline.webp"
-          alt="Shai Gilgeous-Alexander example card with a 31.5-point line and five-game minutes average"
-          width="390"
-          height="844"
-          class="ck-tool-shot is-offset"
-          loading="lazy"
-        />
-      </div>
+      <aside class="ck-preview-col" aria-label="COURT KINGZ mobile app preview" data-testid="approved-app-preview">
+        <div class="ck-preview-switcher" role="group" aria-label="Preview screen selector">
+          <button type="button" class="ck-screen-btn is-active" data-preview-screen="shot-charts" aria-pressed="true">Shot Charts</button>
+          <button type="button" class="ck-screen-btn" data-preview-screen="points" aria-pressed="false">Player Props</button>
+          <button type="button" class="ck-screen-btn" data-preview-screen="queen" aria-pressed="false">Queen Alts</button>
+          <button type="button" class="ck-screen-btn" data-preview-screen="progress" aria-pressed="false">My Progress</button>
+        </div>
+
+        <div class="ck-phone" data-testid="approved-phone-frame">
+          <div class="ck-phone-notch" aria-hidden="true"><span></span></div>
+          <div class="ck-phone-screen">
+            <img
+              src="/art/install/approved-shot-charts-baseline.webp"
+              alt="Shai Gilgeous-Alexander’s shot locations compared with Houston’s defence by zone"
+              width="390"
+              height="844"
+              class="ck-screen-img is-active"
+              data-screen-img="shot-charts"
+            />
+            <img
+              src="/art/install/approved-props-baseline.webp"
+              alt="Example Shai Gilgeous-Alexander points card showing recent minutes and matchup details"
+              width="390"
+              height="844"
+              class="ck-screen-img"
+              data-screen-img="points"
+              loading="lazy"
+            />
+            <img
+              src="/art/install/approved-queen-results-baseline.webp"
+              alt="Settled Queen Alts results with hits and misses grouped by market"
+              width="390"
+              height="844"
+              class="ck-screen-img"
+              data-screen-img="queen"
+              loading="lazy"
+            />
+            <img
+              src="/art/install/approved-my-progress-baseline.webp"
+              alt="My Progress dashboard with Play Coins and weekly results"
+              width="390"
+              height="844"
+              class="ck-screen-img"
+              data-screen-img="progress"
+              loading="lazy"
+            />
+          </div>
+          <div class="ck-phone-homebar" aria-hidden="true"></div>
+        </div>
+
+        <p class="ck-preview-caption" data-preview-caption>
+          Real COURT KINGZ app screens: Shot Charts, Player Props, settled Queen Alts, and Play Coins tracking.
+        </p>
+      </aside>
     </section>
 
     <!-- COPY MEMBERS FROM THE LEADERBOARD -->
@@ -615,7 +596,7 @@
         <p class="ck-kicker">JOIN COURT KINGZ · PLAY COINS ONLY</p>
         <h2 id="join-heading" class="ck-sec-title">Start Free, <span>Upgrade When You’re Ready</span></h2>
         <p class="ck-sec-lead">
-          Try full member access free for 30 days with email only — no card, no automatic charge.
+          Every plan includes King Props, Queen Alt Lines and the Ladder Challenge. Set a starting balance in virtual Play Coins to track your weekly profit and loss (P&amp;L), hits, misses and strike rate. Play Coins have no cash value.
         </p>
       </div>
 
@@ -624,15 +605,15 @@
           <span class="ck-plan-badge">NO CARD REQUIRED</span>
           <h3>30 Day Free Ladder Trial</h3>
           <p class="ck-plan-price">Free</p>
-          <p class="ck-plan-desc">Full member access for one 30-day trial with virtual Play Coins. Email only — no password, no card, no automatic charge.</p>
+          <p class="ck-plan-desc">Try full member access for 30 days. Explore player stats, follow picks and see your weekly P&amp;L in Play Coins. Sign up with email only. No card, no automatic charge.</p>
           <a href="/join" class="ck-btn-primary">Start Free, No Card →</a>
         </article>
 
         <article class="ck-plan-card">
-          <span class="ck-plan-badge">FLEXIBLE</span>
+          <span class="ck-plan-badge">SAVE US$7</span>
           <h3>Monthly</h3>
-          <p class="ck-plan-price">US$9.99 <span>/ month</span></p>
-          <p class="ck-plan-desc">Renews monthly until cancelled. Use the same email as your COURT KINGZ account to keep your account.</p>
+          <p class="ck-plan-price">US$2.99 <span>/ first paid month</span></p>
+          <p class="ck-plan-desc">After 30 free days, eligible new Whop customers can upgrade for US$2.99 in month two. From month three, US$9.99 monthly until cancelled. Keep tracking your weekly P&amp;L in Play Coins.</p>
           <a href="/signup" class="ck-btn-secondary">See Monthly Plan</a>
         </article>
 
@@ -640,10 +621,11 @@
           <span class="ck-plan-badge is-gold">BEST VALUE · ONE-TIME</span>
           <h3>Lifetime</h3>
           <p class="ck-plan-price">US$99.99 <span>once</span></p>
-          <p class="ck-plan-desc">One-time payment, no renewal or expiry. Use the same email as your COURT KINGZ account to keep your account.</p>
+          <p class="ck-plan-desc">Pay once for lifetime access to the same research tools, member picks and Ladder Challenge. Track your Play Coin P&amp;L week by week with no renewal or expiry.</p>
           <a href="/signup" class="ck-btn-primary">See Lifetime Plan →</a>
         </article>
       </div>
+      <p class="ck-sec-lead">Already have an account? Use the same email when you upgrade to keep your progress.</p>
 
       <div class="ck-faq-wrap" aria-label="Common questions">
         <h3 class="ck-faq-heading">Common Questions</h3>
@@ -706,6 +688,6 @@
       });
     }
   </script>
-  <script src="/install.js?v=kq-glass-3d-clean4" defer></script>
+  <script src="/install.js?v=ghost-arcs-1" defer></script>
 </body>
 </html>

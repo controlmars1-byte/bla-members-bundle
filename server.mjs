@@ -75,8 +75,10 @@ function blaSaveNow() {
     blaWriteFileSync(tmp, JSON.stringify({ v: 1, savedAt: at, kv: Object.fromEntries(blaWritten) }));
     blaRenameSync(tmp, BLA_DATA_FILE);
     blaSavedAt = at;
+    return true;
   } catch (e) {
     console.error("members storage: save failed:", e && e.message);
+    return false;
   }
 }
 function blaSaveSoon() {
@@ -2655,17 +2657,22 @@ const CK_GAMES_KEY = "court-kings/finished-games";
 const ckGzip = (buf, level = 6) => new Promise((ok, no) => gzip(buf, { level }, (e, out) => e ? no(e) : ok(out)));
 // The built prop list is the same for everyone who may see it, so it is built once and shared for a few seconds.
 const ckSlateMemo = new Map();
+const ckSharedAnswers = new WeakMap(); // answer -> its bytes, and those bytes squeezed once for everybody
 async function ckSharedSlate(kind, build) {
-  if (process.env.NODE_ENV === "test") return JSON.stringify(await build());
+  if (process.env.NODE_ENV === "test") return { bytes: Buffer.from(JSON.stringify(await build())) };
   const hit = ckSlateMemo.get(kind), now = Date.now();
   if (hit && hit.body && now - hit.at < 10_000) return hit.body;
-  const run = hit?.run || build().then((slate) => { const body = JSON.stringify(slate); ckSlateMemo.set(kind, { at: Date.now(), body }); return body; })
-    .catch((e) => { ckSlateMemo.delete(kind); throw e; });
+  // A list of the last two minutes goes out at once. The new one is made a moment later, so that it does not hold up the page that is just opening.
+  const ready = Boolean(hit && hit.body && now - hit.at < 120_000);
+  const run = hit?.run || (ready ? new Promise((go) => setTimeout(go, 1500)).then(build) : build()).then((slate) => {
+    const bytes = Buffer.from(JSON.stringify(slate)), body = { bytes, br: squeeze(bytes, "br", 5) }; body.br.catch(() => { delete body.br; });
+    ckSlateMemo.set(kind, { at: Date.now(), body }); return body;
+  }).catch((e) => { ckSlateMemo.delete(kind); throw e; });
   ckSlateMemo.set(kind, { ...hit, run });
-  if (hit && hit.body && now - hit.at < 120_000) { run.catch(() => {}); return hit.body; }
+  if (ready) { run.catch(() => {}); return hit.body; }
   return run;
 }
-const ckJsonBody = (body) => new Response(body, { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+const ckJsonBody = (shared) => { const answer = new Response(shared.bytes, { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } }); ckSharedAnswers.set(answer, shared); return answer; };
 async function getCkSlateService() {
   if (!ckSlateServicePromise) {
     ckSlateServicePromise = import("./site/court-kings/pipeline.mjs").then(m =>
@@ -5591,25 +5598,29 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
     return json2(200, await getPlayerStats(kv2));
   }
-  if (route === "court-kings/scorecard") {
-    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard }] = await Promise.all([
+  if (route === "court-kings/scorecard" || route === "public/signal-records") {
+    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard, guestSignalRecords }, { replayAdditions }, { formatEtSlateDate }] = await Promise.all([
       import("./site/court-kings/scorecard-server.mjs"),
       import("./site/court-kings/guest-settled-view.mjs"),
+      import("./king-prop-replay.mjs"),
+      import("./site/court-kings/top-group.mjs"),
     ]);
-    // Guest date input never selects unfinished rows or invokes pregame/provider writes.
-    const dates=await listGuestScorecardDates(kv2,now);
-    return json2(200,await newestCompletedGuestScorecard(kv2,dates,requestedDate=>getGradedScorecardFromKv({kv:kv2,requestedDate,nowMs:now,cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes}),str(url.searchParams.get("date"),16)||""));
+    const dates = await listGuestScorecardDates(kv2, now);
+    const cache = new Map();
+    const readDay = requestedDate => {
+      if (!cache.has(requestedDate)) cache.set(requestedDate, getGradedScorecardFromKv({
+        kv: kv2, requestedDate, nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes
+      }));
+      return cache.get(requestedDate);
+    };
+    const { settledHistory, ...records } = await guestSignalRecords(kv2, dates, readDay,
+      saved => replayAdditions(saved, formatEtSlateDate(now)));
+    if (route === "public/signal-records") return json2(200, records);
+    const day = await newestCompletedGuestScorecard(kv2, dates, readDay, str(url.searchParams.get("date"), 16) || "");
+    return json2(200, { ...day, settledHistory });
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
-  if (route === "public/signal-records") {
-    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { guestSignalRecords }] = await Promise.all([
-      import("./site/court-kings/scorecard-server.mjs"),
-      import("./site/court-kings/guest-settled-view.mjs"),
-    ]);
-    const dates = await listGuestScorecardDates(kv2, now);
-    return json2(200, await guestSignalRecords(kv2, dates, requestedDate => getGradedScorecardFromKv({ kv: kv2, requestedDate, nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes })));
-  }
   if (route === "public/leaderboards") {
     const board = await ckBuildPublicLeaderboards(kv2,{guestReadOnly:viewerIsGuest});
     if (!viewerIsGuest) return json2(200,board);
@@ -8186,6 +8197,7 @@ async function ckIssueJoinSession(user, stay, cfg, nowSec, req) {
 async function ckFinishJoin(rec, cfg, nowSec, req) {
   const email = rec.email;
   let user = ckFindUser(email);
+  let created = false;
   if (rec.purpose === "signin") {
     if (!user || !ckIsEmailJoinAccount(email)) return { error: "That code is invalid or has expired.", status: 400 };
   } else {
@@ -8211,6 +8223,7 @@ async function ckFinishJoin(rec, cfg, nowSec, req) {
         profileSetupComplete: false
       };
       await ckSaveUser(user);
+      created = true;
       ckRememberEmailJoin(email);
       if (ckMembershipGateOn() && !await ckHasPaidMembership({ email, role: user.role }, { skipTrial: true })) {
         const startedAt = Date.now();
@@ -8228,7 +8241,12 @@ async function ckFinishJoin(rec, cfg, nowSec, req) {
   if (!await ckHasPaidMembership(user)) return { error: "This account is paused. Sign in with Whop to continue as a paid member.", status: 403, denied: true };
   await ckMarkJoinUsed(rec, nowSec);
   const session = await ckIssueJoinSession(user, rec.stay, cfg, nowSec, req);
-  return { ok: true, user: session.pub, cookie: session.cookie };
+  return { ok: true, user: session.pub, cookie: session.cookie, created };
+}
+// A short-lived dashboard signal contains no identity or account details.
+function ckJoinResponse(response, done) {
+  if (done.created) response.headers.append("set-cookie", "ck_new_join=1; Path=/dashboard; Max-Age=60; SameSite=Lax; Secure");
+  return response;
 }
 async function handleJoinStart(req, cfg, nowSec) {
   if (req.method !== "POST") return json4(405, { error: "POST only" });
@@ -8312,7 +8330,7 @@ async function handleJoinVerify(req, cfg, nowSec) {
   const done = await ckFinishJoin(rec, cfg, nowSec, req);
   if (!done.ok) return done.denied ? ckMembershipDenied() : json4(done.status || 400, { error: done.error });
   clear(ip);
-  return json4(201, { ok: true, user: done.user, roles: done.user.roles }, done.cookie);
+  return ckJoinResponse(json4(201, { ok: true, user: done.user, roles: done.user.roles }, done.cookie), done);
 }
 async function handleJoinMagic(req, cfg, nowSec) {
   if (req.method !== "GET") return json4(405, { error: "GET only" });
@@ -8323,7 +8341,7 @@ async function handleJoinMagic(req, cfg, nowSec) {
   }
   const done = await ckFinishJoin(rec, cfg, nowSec, req);
   if (!done.ok) return new Response(null, { status: 302, headers: { location: "/join?reason=verify", "cache-control": "no-store" } });
-  return new Response(null, { status: 302, headers: { location: "/dashboard", "cache-control": "no-store", "set-cookie": done.cookie } });
+  return ckJoinResponse(new Response(null, { status: 302, headers: { location: "/dashboard", "cache-control": "no-store", "set-cookie": done.cookie } }), done);
 }
 function handleJoinTestInbox(req) {
   if (!ckJoinEmailCaptureOn()) return json4(404, { error: "not found" });
@@ -8744,7 +8762,7 @@ const CK_PUBLIC_CHECKOUT_HOLD="/signup";
 function ckPublicHeldPlans(){
   return [
     {id:"trial-30d",name:"30 Day Free Ladder Trial",priceLabel:"Free",detail:"Full member access for one 30-day trial, with virtual Play Coins. Sign up on the website with email only: no password, no card, no automatic charge. (On Whop the free month asks for a card.) To keep your account after the month, pay on Whop with the same email.",checkoutPath:"/join",altPath:"/membership/checkout/trial-24h"},
-    {id:"monthly",name:"Monthly",priceLabel:"US$9.99 / month",detail:"Renews monthly until cancelled. Virtual Play Coins. Pay on Whop with the same email as your account to keep it.",checkoutPath:"/membership/checkout/monthly"},
+    {id:"monthly",name:"Monthly",priceLabel:"US$9.99 / month",detail:"After 30 free days, eligible new Whop customers pay US$2.99 for month two when they upgrade. From month three, US$9.99 per month until cancelled. Check for the US$7 discount before paying. Pay on Whop with the same email.",checkoutPath:"/membership/checkout/monthly"},
     {id:"lifetime",name:"Lifetime",priceLabel:"US$99.99 once",detail:"One payment, no renewal or expiry. Virtual Play Coins. Pay on Whop with the same email as your account to keep it.",checkoutPath:"/membership/checkout/lifetime"},
   ].map(t=>({...t,available:true}));
 }
@@ -8754,6 +8772,11 @@ function ckMembershipOffer() {
 function ckMembershipCheckoutUrl(plan) {
   const plans = ckMembershipPlans();
   const match = plans.find((row) => row.id === plan) || plans.find((row) => row.id === "monthly") || plans[0];
+  if (match.id === "monthly" && match.checkoutUrl === CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT) {
+    const url = new URL(match.checkoutUrl);
+    url.searchParams.set("promoCode", "KINGZMONTH2");
+    return url.href;
+  }
   return match.checkoutUrl;
 }
 var CK_WHOP_ACCOUNT_ID_DEFAULT = "biz_Nyls2heYiHLR5A";
@@ -8828,8 +8851,10 @@ async function ckRememberPaidEmail(email, active, extra = {}) {
   const map = { ...ckPaidMemberMap() };
   // Signing in with Whop does not say which plan it is, so keep a plan we already know.
   const known = map[nextEmail] && map[nextEmail].planId;
+  // Whop's own word on the membership (active, trialing, past_due...), kept until Whop says otherwise. Only the game asks for it.
+  const word = map[nextEmail] && map[nextEmail].status;
   if (active) {
-    map[nextEmail] = { active: true, at: Date.now(), ...known ? { planId: known } : {}, ...extra, ...known && !extra.planId ? { planId: known } : {} };
+    map[nextEmail] = { active: true, at: Date.now(), ...known ? { planId: known } : {}, ...word ? { status: word } : {}, ...extra, ...known && !extra.planId ? { planId: known } : {} };
     void ckClearMembershipLapsed(nextEmail);
   } else delete map[nextEmail];
   mem.set(CK_WHOP_PAID_KEY, map);
@@ -9122,7 +9147,9 @@ async function ckHandleWhopWebhook(req, res) {
     // Paid Coins are never a membership.
     await ckRecordTopupPayment(kv(), email, event.type, data);
   } else if (email && ckWhopEventAllowed(data)) {
-    await ckRememberPaidEmail(email, ckWhopEventActive(event.type, data), { source: "webhook", type: event.type || "", planId: ckWhopEventPlanId(data) });
+    const about = /^membership/.test(String(event.type || "")) ? String(data.status || "").toLowerCase() : "";
+    await ckRememberPaidEmail(email, ckWhopEventActive(event.type, data), { source: "webhook", type: event.type || "", planId: ckWhopEventPlanId(data), ...about ? { status: about } : {} });
+    ckGameForget(email);
   }
   res.writeHead(200, { "content-type": "application/json", ...SEC });
   res.end('{"ok":true}');
@@ -9194,7 +9221,7 @@ var api_default = async (req, _ctx) => {
 // render/server.ts
 globalThis.Netlify = { env: { get: (k) => process.env[k] } };
 var ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), process.env.SITE_DIR || "site");
-var TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4", ".vtt": "text/vtt; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml; charset=utf-8" };
+var TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4", ".glb": "model/gltf-binary", ".vtt": "text/vtt; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml; charset=utf-8" };
 var SEC = { "x-frame-options": "DENY", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" };
 async function api(req, res) {
   if (!seedLoaded()) {
@@ -9222,16 +9249,18 @@ async function api(req, res) {
   });
   const sc = out.headers.getSetCookie();
   if (sc.length) h["set-cookie"] = sc;
-  const rawBuf = Buffer.from(await out.arrayBuffer());
+  const shared = ckSharedAnswers.get(out);
+  const rawBuf = shared ? shared.bytes : Buffer.from(await out.arrayBuffer());
   const ct = String(h["content-type"] || "");
-  const acceptsGzip = /\bgzip\b/i.test(String(req.headers["accept-encoding"] || ""));
-  if (acceptsGzip && !h["content-encoding"] && rawBuf.length > 1024 && /^(application\/json|text\/)/i.test(ct)) {
-    const gz = await ckGzip(rawBuf, 5);
-    h["content-encoding"] = "gzip";
+  const accepts = String(req.headers["accept-encoding"] || "");
+  const enc = /\bbr\b/i.test(accepts) ? "br" : /\bgzip\b/i.test(accepts) ? "gzip" : "";
+  if (enc && !h["content-encoding"] && rawBuf.length > 1024 && /^(application\/json|text\/)/i.test(ct)) {
+    const small = await (shared ? shared[enc] ??= squeeze(rawBuf, enc, 5) : squeeze(rawBuf, enc, enc === "br" ? 4 : 5));
+    h["content-encoding"] = enc;
     h["vary"] = h["vary"] ? `${h["vary"]}, Accept-Encoding` : "Accept-Encoding";
     delete h["content-length"];
     res.writeHead(out.status, h);
-    res.end(gz);
+    res.end(small);
     return;
   }
   res.writeHead(out.status, h);
@@ -9496,24 +9525,37 @@ function ckPublicHoldCopy(html,kind,keepPrompt){
     // Signed-in members keep the original prompt card; guests never receive the prompt text.
     if (!keepPrompt) out=out.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"").replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/div>/g,"");
   }
-  if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: US$9.99 / month. Lifetime: US$99.99 once. Free month: sign up with email only, no password. To keep your account, pay on Whop with the same email.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
+  if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: Eligible new Whop customers pay US$2.99 for the first paid month, then US$9.99 / month until cancelled. Lifetime: US$99.99 once. Free month: sign up with email only, no password. To keep your account, pay on Whop with the same email.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
   return out.replace(/data-whop-checkout="[^"]*"/g,"").replace(/Open monthly trial checkout/g,"Pay on Whop (monthly)").replace(/Open yearly season pass checkout/g,"Pay on Whop (lifetime)").replace(/Pay US\$9\.99\/mo/g,"Pay on Whop");
 }
+const ckHeldPages = { "/home.html": "home", "/landing.html": "landing", "/public-shell.js": "public-shell", "/foundations/accounts.js": "accounts" };
+const siteSpeed = createSiteSpeed({ root: ROOT, transform: Object.fromEntries(Object.entries(ckHeldPages).map(([address, kind]) => [address, (text) => ckPublicHoldCopy(text, kind)])), pages: {
+  "/index.html": { soon: ["/court-kings/board.js"], inline: "/gemini/props-early.js", fonts: [["/fonts/CKMatchup.woff2", '1em "CK Matchup"'], ["/fonts/CKMatchupPlain.woff2", '1em "CK Matchup Plain"'], ["/fonts/barlow-condensed-latin-800-normal.woff2", '800 1em "CK Street"'], ["/assets/orbitron-latin-700-normal-4jsRXGGJ.woff2", '700 1em Orbitron']] },
+  "/challenge-center.html": { fonts: [["/fonts/CKMatchup.woff2"], ["/fonts/CKMatchupPlain.woff2"], ["/fonts/montserrat-latin-800-900.woff2"]] },
+  "/leaderboard.html": { fonts: [["/fonts/CKMatchupPlain.woff2"]] },
+  "/sign-in.html": { fonts: [["/fonts/montserrat-latin-800-900.woff2"]] },
+  } });
 async function serveStatic(pathname, req, res, head) {
-  const publicHeldKinds={"/home.html":"home","/landing.html":"landing","/public-shell.js":"public-shell","/foundations/accounts.js":"accounts"};
-  if(publicHeldKinds[pathname]){
-    const file=path.join(ROOT,pathname);
-    const member=pathname==="/landing.html"?await signedInMember(req):false;
-    let html=ckPublicHoldCopy(await readFile(file,"utf8"),publicHeldKinds[pathname],member);
-    if(pathname==="/landing.html") html=gateLandingAiPrompt(html, member);
-    res.writeHead(200,{...SEC,"content-type":pathname.endsWith(".js")?"text/javascript; charset=utf-8":"text/html; charset=utf-8","cache-control":"no-store","vary":pathname==="/landing.html"?"Cookie":"Accept-Encoding"});
-    return res.end(head?undefined:html);
-  }
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
-  if (blockLolnbaInternals(p) || /^court-kings\/(nba-stats-server|pipeline|scorecard-server)\.mjs$/i.test(p.replace(/^\/+/, ""))) {
+  if (blockLolnbaInternals(p) || /^(?:site-speed|court-kings\/(nba-stats-server|pipeline|scorecard-server))\.mjs$/i.test(p.replace(/^\/+/, ""))) {
     res.writeHead(404, { "content-type": "text/plain", ...SEC });
     res.end("not found");
     return;
+  }
+  const memberRace = /^game(?:\/|$)/i.test(p.replace(/^\/+/, ""));
+  if (memberRace) {
+    const uid = await raceMember(req);
+    if (!uid) {
+      // Signed in but not paid (a free trial, a failed payment): say it is for paid members, rather than sending them round the sign-in page.
+      const access = await pageMemberAccess(req);
+      return access.ok ? serveStatic("/lolnba-members.html", req, res, head) : redirectPublic(res, "/sign-in");
+    }
+    if (await gameOnline.blocked(uid)) {
+      res.writeHead(403, { ...SEC, "cache-control": "private, no-store" });
+      res.end();
+      return;
+    }
+    if (/^\/?game\/?$/i.test(p)) return redirectPublic(res, "/game/index.html");
   }
   const noIndexShell = /^(?:challenge-center|leaderboard)\.html$/i.test(p.replace(/^\/+/, ""));
   const guestNoIndex = noIndexShell && !(await signedInMember(req));
@@ -9565,14 +9607,19 @@ async function serveStatic(pathname, req, res, head) {
   const hasVersion = String(req?.url || "").includes("?v=");
   // Files whose name carries a fingerprint never change. Images/videos and versioned CSS/JS cache at the CDN edge;
   // unversioned CSS/JS cache briefly with stale-while-revalidate; HTML pages re-check each visit.
-  const cache = privateSource || noIndexShell ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
-    : image || ext === ".mp4" ? "public, max-age=3600, stale-while-revalidate=86400"
+  let cache = memberRace || privateSource || noIndexShell ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
+    : image || ext === ".mp4" ? "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
     : codeAsset ? (hasVersion ? "public, max-age=0, s-maxage=300, stale-while-revalidate=86400" : "public, max-age=0, s-maxage=60, stale-while-revalidate=86400")
     : "no-cache";
   const ctype = TYPES[ext] || "application/octet-stream";
-  const info = await stat(file);
-  const etag = await ckFileTag(file, info);
-  const base = { "content-type": ctype, "cache-control": cache, etag, ...SEC, ...(guestNoIndex ? {"x-robots-tag":"noindex, follow"} : {}) };
+  const address = "/" + path.relative(ROOT, file).split(path.sep).join("/"), sent = ext === ".mp4" ? null : await siteSpeed.out(address).catch((e) => { console.error("[speed]", address, e?.message); return null; });
+  const info = sent || await stat(file);
+  const etag = sent ? `W/"${sent.hash}"` : await ckFileTag(file, info);
+  // An address with the file's own fingerprint never changes, so it is kept for good: by everybody, or in the game by that member's own browser.
+  // During an update the other server can still be asked for the new address. What it has then is never kept.
+  const named = sent && /[?&]h=([0-9a-f]{12})(?:&|$)/.exec(String(req?.url || ""))?.[1];
+  if (named) cache = named !== sent.hash ? "private, no-store" : memberRace ? "private, max-age=31536000, immutable" : "public, max-age=31536000, immutable";
+  const base = { "content-type": ctype, "cache-control": cache, etag, ...SEC, ...(memberRace ? {"x-robots-tag":"noindex, nofollow"} : guestNoIndex ? {"x-robots-tag":"noindex, follow"} : {}) };
   if (String(req?.headers?.["if-none-match"] || "").split(",").some((t) => t.trim() === etag)) {
     res.writeHead(304, base);
     res.end();
@@ -9582,7 +9629,7 @@ async function serveStatic(pathname, req, res, head) {
   const accepts = String(req?.headers?.["accept-encoding"] || "");
   const enc = /\bbr\b/i.test(accepts) ? "br" : /\bgzip\b/i.test(accepts) ? "gzip" : "";
   if (!head && enc && compressible && info.size > 1024) {
-    const out = await ckPacked(file, etag, enc);
+    const out = await (sent ? siteSpeed.packed(sent, enc) : ckPacked(file, etag, enc));
     res.writeHead(200, { ...base, "content-encoding": enc, "vary": "Accept-Encoding" });
     res.end(out);
     return;
@@ -9607,7 +9654,7 @@ async function serveStatic(pathname, req, res, head) {
     base["content-length"] = info.size;
   }
   res.writeHead(200, base);
-  res.end(head ? void 0 : await readFile(file));
+  res.end(head ? void 0 : sent ? sent.bytes ?? await readFile(sent.file) : await readFile(file));
 }
 // The tag is a fingerprint of the file's own bytes, so an update only re-downloads what really changed.
 const ckFileTags = new Map();
@@ -9631,20 +9678,113 @@ function ckPacked(file, etag, enc) {
   ckPackedFiles.set(key, { etag, body });
   return body;
 }
+import { createSiteSpeed, squeeze } from "./site/site-speed.mjs";
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
 import { assignStarter, cleanPlayerDp, nextAvatar, topListPlayers } from "./site/member-starter-dp.mjs";
+// ---- LOL NBA and its poker: paid members only (owner, 29 Dec 2026) ----
+// "Paid" needs proof: a Whop membership on a paid plan whose status is active (monthly) or completed (lifetime). Anyone on a free
+// trial, here or on Whop, or whose payment has failed, keeps what the rest of the site gives them but not the game. No proof, no entry.
+var CK_GAME_PAID_STATUSES = new Set(["active", "completed"]), CK_GAME_OLD_FREE_PLAN_IDS = ["plan_D5sWx7m44aqTI"]; // the earlier store's free month
+var CK_GAME_PAID_MS = 10 * 60 * 1000, CK_GAME_UNPAID_MS = 60 * 1000, CK_GAME_STALE_MS = 6 * 3600 * 1000;
+var ckGameSeen = new Map(), ckGameRows = { at: 0, rows: null, busy: null };
+function ckGamePaidRow(status, planId) {
+  const free = [...CK_GAME_OLD_FREE_PLAN_IDS, ckMembershipPlans().find((plan) => plan.id === "trial-24h").planId];
+  return CK_GAME_PAID_STATUSES.has(String(status || "").toLowerCase()) && ckWhopAllowedPlanIds().has(planId) && !free.includes(planId);
+}
+function ckGameForget(email) { ckGameSeen.delete(email); ckGameRows.at = 0; }
+// Every membership Whop lists for our product and plans, or null when Whop could not be asked. Shared for a minute.
+async function ckGameWhopRows() {
+  if (ckGameRows.rows && Date.now() - ckGameRows.at < CK_GAME_UNPAID_MS) return ckGameRows.rows;
+  return ckGameRows.busy ??= (async () => {
+    const id = encodeURIComponent, account = id(String(process.env.WHOP_ACCOUNT_ID || "").trim() || CK_WHOP_ACCOUNT_ID_DEFAULT), product = id(String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT);
+    const rows = new Map();
+    for (const which of [`product_id=${product}`, ...[...ckWhopAllowedPlanIds()].map((plan) => `plan_id=${id(plan)}`)]) for (let page = 0, after = ""; page < 10; page++) {
+      const got = await ckWhopFetch(`/memberships?${which}&account_id=${account}&first=100${after ? `&after=${id(after)}` : ""}`);
+      if (!Array.isArray(got && got.data)) return null; // half a list is no proof either way
+      for (const row of got.data) rows.set(row.id || JSON.stringify(row), row);
+      if (!got.page_info || !got.page_info.has_next_page || !got.page_info.end_cursor) break; after = String(got.page_info.end_cursor);
+    }
+    ckGameRows.rows = [...rows.values()]; ckGameRows.at = Date.now(); return ckGameRows.rows;
+  })().catch(() => null).finally(() => { ckGameRows.busy = null; });
+}
+async function ckGameWhopPaid(email, userId) {
+  const rows = await ckGameWhopRows(); if (!rows) return null;
+  const paying = rows.filter((row) => ckGamePaidRow(row.status, ckWhopPlanIdFromRow(row))), who = (row) => String(row.user_id || row.user && row.user.id || ""), mail = (row) => ckNormEmail(row.email || row.user && row.user.email || row.member && row.member.email);
+  if (paying.some((row) => mail(row) === email || userId && who(row) === userId)) return true;
+  for (const row of paying) if (!mail(row) && who(row)) { const user = await ckWhopFetch("/users/" + encodeURIComponent(who(row))); if (!user) return null; if (ckNormEmail(user.email) === email) return true; }
+  return false;
+}
+async function ckPaidForGame(account) {
+  // Owner and admin accounts only: not the demo readers, and the site's own membership switch does not open the game either.
+  if (ckApprovedAccount(account) && !/^user_BLA/.test(account.id)) return true;
+  if (ckMembershipLapsed(account) || ckTrialUnverified(account)) return false; // an email nobody has checked opens nothing, even a paid member's
+  const email = ckNormEmail(account && account.email); if (!email) return false;
+  if (ckTestPaidEmail(email)) return true;
+  const seen = ckGameSeen.get(email), age = seen ? Date.now() - seen.at : Infinity;
+  if (seen && age < (seen.paid ? CK_GAME_PAID_MS : CK_GAME_UNPAID_MS)) return seen.paid;
+  const stored = ckPaidMemberMap()[email], told = await ckGameWhopPaid(email, stored && stored.userId);
+  // Whop could not be asked: go by its last word on this membership, or by our own check in the last few hours.
+  const paid = told ?? (stored && stored.active && stored.status ? ckGamePaidRow(stored.status, stored.planId) : !!(seen && seen.paid && age < CK_GAME_STALE_MS));
+  if (ckGameSeen.size > 5000) ckGameSeen.clear();
+  if (told !== null) ckGameSeen.set(email, { paid, at: Date.now() });
+  return paid;
+}
+async function raceMember(req) {
+  const access = await pageMemberAccess(req);
+  if (!access.ok || !access.user.roles.includes("member")) return null;
+  const uid = access.user.id;
+  if ([TEST_MEMBER_SUB, TEST_MEMBER_SUB_2, TEST_MEMBER_SUB_3].some(id => uid === CK_ACCOUNT_PREFIX + id)) return null;
+  if (!await ckPaidForGame(access.account)) return null;
+  return uid;
+}
+// Can a race result be saved right now? This really saves something: the last save having worked says nothing about the next one.
+// Every admission and every start gets a save that began after it was asked for. Those who ask while one is being written share the next.
+let ckGameSaving = null, ckGameSaveNext = null;
+async function ckGameSaveOnce() {
+  // Straight to the saved copy: this is not news for anybody's open page.
+  const key = "lolnba/save-check", row = { at: Date.now() };
+  mem.set(key, row); blaWritten.set(key, row); blaDbQueue(key);
+  if (!blaDbOn) return blaSaveNow() === true;
+  await blaDbFlush();
+  return !blaDbError;
+}
+async function ckGameCanSave() {
+  if (!blaDiskOn) return false;
+  if (ckGameSaving) return ckGameSaveNext ??= ckGameSaving.then(() => { ckGameSaveNext = null; return ckGameCanSave(); });
+  // No answer in time is a no.
+  ckGameSaving = Promise.race([ckGameSaveOnce().catch(() => false), new Promise((done) => setTimeout(done, 4000, false).unref())]).finally(() => { ckGameSaving = null; });
+  return ckGameSaving;
+}
 const gameOnline = createLolnbaRoute({
   origin: () => configFromEnv(key => process.env[key]).origin,
-  async verifyMember(req) {
-    const cfg = configFromEnv(key => process.env[key]);
-    let member;
-    try {
-      member = await userFrom({ headers: new Headers(req.headers) }, cfg, Math.floor(Date.now() / 1000));
-    } catch { return null; }
-    if (!member?.roles?.includes("member")) return null;
-    // Existing test accounts do not occupy production multiplayer seats.
-    if ([TEST_MEMBER_SUB, TEST_MEMBER_SUB_2, TEST_MEMBER_SUB_3].some(id => member.id === CK_ACCOUNT_PREFIX + id)) return null;
-    return member.id;
+  verifyMember: raceMember,
+  async identify(uid, req) {
+    const access = await pageMemberAccess(req);
+    if (!access.ok || access.user.id !== uid) throw new Error("Sign in required");
+    const who = await ckIdentity(kv(), uid);
+    return { name: who.displayName || who.username || "Member", staff: !!ckUserIsAdmin(access.user, access.account) };
+  },
+  load: key => kv().get(key), save: (key,value) => kv().set(key,value), locked: blaLocked,
+  // The normal KV writer is deferred. Confirm a whole heat once, before
+  // emitting token receipts. Replays use the same per-member award ID.
+  canSave: ckGameCanSave,
+  async confirmAwards() {
+    if (blaDbOn) {
+      await blaDbFlush();
+      if (blaDbError) throw Error("Game token transaction pending");
+    } else if (!blaSaveNow()) throw Error("Game storage unavailable");
+  },
+  async award({ uid, raceId, tokens }) {
+    if (!blaDiskOn) throw Error("Game storage unavailable");
+    const T = await import("./game-tokens.mjs");
+    const key = T.TOKEN_KEY(uid);
+    await blaLocked(key, async () => {
+      const row = await kv().get(key) || T.emptyTokens();
+      const ids = row.raceAwards || [];
+      if (ids.includes(raceId)) return;
+      await kv().set(key, { ...row, tokens: row.tokens + tokens, raceAwards: [...ids.slice(-99), raceId] });
+      ckTokenBoard = null;
+    });
   },
 });
 // The ladder a member is in right now, for the shared court and its chat. Levels passed count from when they came into this ladder.
@@ -9677,6 +9817,19 @@ const ladderCourt = !ladderCourtPresent ? null : (await import("./ladder-court.m
   },
   load: key => kv().get(key), save: (key, value) => kv().set(key, value), locked: blaLocked,
 });
+// Texas Hold'em in the race lobby, for game tokens only. It never reads or writes Play Coins.
+let lobbyPokerPresent = false;
+try { lobbyPokerPresent = blaStatSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "lobby-poker.mjs")).isFile(); } catch {}
+const lobbyPoker = !lobbyPokerPresent ? null : (await import("./lobby-poker.mjs")).createPoker({
+  origin: () => configFromEnv(k => process.env[k]).origin,
+  async verifyMember(req) { const uid = await raceMember(req); return uid && !await gameOnline.blocked(uid) ? uid : null; },
+  async name(id) {
+    const who = await ckIdentity(kv(), id);
+    return [who.displayName, who.username].find((x) => x && !/@/.test(x)) || "Member"; // never an email address
+  },
+  load: key => kv().get(key), save: (key, value) => kv().set(key, value), locked: blaLocked,
+  tokenKey: (await import("./game-tokens.mjs")).TOKEN_KEY, raceClock: (await import("./lolnba-race.mjs")).raceClock,
+});
 const tvPairingModule = path.join(path.dirname(fileURLToPath(import.meta.url)), "tv-pairing-route.mjs");
 let tvPairingModulePresent = false;
 try { tvPairingModulePresent = blaStatSync(tvPairingModule).isFile(); } catch {}
@@ -9684,7 +9837,7 @@ try { tvPairingModulePresent = blaStatSync(tvPairingModule).isFile(); } catch {}
 const tvPairingEnabled = process.env.CK_TV_PAIRING !== "0" && tvPairingModulePresent;
 const tvPairing = tvPairingEnabled
   ? (await import("./tv-pairing-route.mjs")).createTvPairing({
-      otherSocket: url => !!ladderCourt?.matches(url),
+      otherSocket: url => gameOnline.matches(url) || !!ladderCourt?.matches(url) || !!lobbyPoker?.matches(url),
       origin: () => configFromEnv(k => process.env[k]).origin,
       async verifyMember(req) { const access = await pageMemberAccess(req); return access.ok ? access.user.id : null; },
       async readList(id) { return (await kv().get(`court-kings/list:${id}`))?.items ?? []; },
@@ -9709,9 +9862,8 @@ var blaServer = http.createServer((req, res) => {
     serveStatic("/tv-pairing/connect.html", req, res, req.method === "HEAD").catch(done);
     return;
   }
-  if (gameOnline.matches(u.pathname)) {
-    gameOnline.handle(req, res, u).catch(done);
-    return;
+  if (gameOnline.matches(u.pathname) || blockLolnbaInternals(u.pathname)) {
+    res.writeHead(404, { ...SEC, "cache-control": "no-store" }); res.end(); return;
   }
   if (u.pathname === "/api/live-version" || u.pathname === "/api/live-version/") {
     try { ckHandleLiveVersion(req, res); } catch (e) { done(e); }
@@ -9747,6 +9899,8 @@ var blaServer = http.createServer((req, res) => {
 });
 tvPairing?.install(blaServer);
 ladderCourt?.install(blaServer);
+lobbyPoker?.install(blaServer);
+gameOnline.install(blaServer);
 async function blaBoot() {
   const url = process.env.DATABASE_URL;
   if (!url || !seed) return;
@@ -9792,12 +9946,30 @@ blaBoot().then(async () => {
   if (seedLoaded() && process.env.NODE_ENV !== "test" && !process.env.BLA_BLT_NO_TIMER) {
     const warmCkSlate = () => getCkSlateService()
       .then(svc => svc.getExternalSlate(Date.now(), true))
-      .then(() => { ckBumpLive("props"); })
+      .then(() => { ckBumpLive("props"); void keepVisitorSlate(); })
       .catch(() => {});
+    // The visitors' list is always ready. Making it takes this server seconds, and the first visitor after a quiet spell had to wait for that.
+    const keepVisitorSlate = () => handleGuestApi(null, "court-kings/slate", "GET", kv(), {}, new Date(), new URL("http://localhost/api/court-kings/slate")).catch(() => {});
+    setInterval(keepVisitorSlate, 75_000).unref?.();
     const warmCkPlayerStats = () => import("./site/court-kings/nba-stats-server.mjs")
       .then(({ getPlayerStats }) => getPlayerStats(kv()))
       .catch(() => {});
     setTimeout(() => { void warmCkSlate(); void warmCkPlayerStats(); }, 1000).unref?.();
+    let archiveRunning = false;
+    const archiveRecentResults = async () => {
+      if (archiveRunning) return;
+      archiveRunning = true;
+      try {
+        const { archiveRecentGuestScorecards } = await import("./site/court-kings/scorecard-server.mjs");
+        await archiveRecentGuestScorecards(kv());
+      } catch (error) {
+        console.error("[scorecard] could not archive settled results", error?.message);
+      } finally {
+        archiveRunning = false;
+      }
+    };
+    setTimeout(archiveRecentResults, 5000).unref?.();
+    setInterval(archiveRecentResults, 5 * 60 * 1000).unref?.();
     setInterval(warmCkSlate, 15 * 60 * 1000).unref?.();
     setInterval(() => { void ckKingTick().catch(() => {}); }, 90_000).unref?.();
     setInterval(warmCkPlayerStats, 60 * 60 * 1000).unref?.();
@@ -9808,5 +9980,7 @@ blaBoot().then(async () => {
     setInterval(() => { void ckLadderAutoSlipTick().then(() => ckBumpLive("ladder")).catch(() => {}); }, 60 * 1000).unref?.();
   }
   blaServer.listen(Number(process.env.PORT) || 1e4, tvPairing && process.env.NODE_ENV === "test" ? "127.0.0.1" : "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : "")));
+  // Live only: the main pages and all they load are squeezed right after an update, before the first visitor needs them.
+  if (process.env.RENDER) setTimeout(() => void siteSpeed.ready(["/index.html", "/landing.html", "/challenge-center.html", "/leaderboard.html", "/sign-in.html", "/home.html", "/settings.html", "/profile.html", "/bot.html", "/info.html"]), 1500);
   blaServer.on("close", ckCloseLiveClients);
 });

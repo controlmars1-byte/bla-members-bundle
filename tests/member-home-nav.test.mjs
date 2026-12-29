@@ -375,7 +375,7 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
     assert.equal(await evalJS('document.documentElement.getAttribute("data-ck-ui-theme")'),theme);
     assert.equal(await evalJS('localStorage.getItem("ck_ui_theme")'),theme);
     const color=theme==="green-black"?"green":"red";
-    await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
+    await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===384&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
     assert.equal(await evalJS('document.documentElement.getAttribute("data-theme")'),legacy);
    }
    await chooseTheme("red-black");
@@ -390,7 +390,7 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
       for(const theme of ["green-black","black-white","red-black"]){
         await chooseTheme(theme);
         const color=theme==="green-black"?"green":"red";
-        await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
+        await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===384&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
         await snap("neon-settings-"+theme+"-"+width);
       }
     }

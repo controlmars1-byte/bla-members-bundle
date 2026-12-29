@@ -55,8 +55,8 @@
   let guestBag = loadGuestBag();
 
   function draw(data) {
-    const arena = document.querySelector(".sa-arena"); if (!arena) return;
-    if (!box) { box = document.createElement("section"); box.className = "tb"; box.setAttribute("aria-label", "Token leaders"); arena.append(box); }
+    const slot = document.querySelector("[data-token-board]") || document.querySelector(".sa-arena"); if (!slot) return;
+    if (!box) { box = document.createElement("section"); box.className = "tb"; box.setAttribute("aria-label", "Token leaders"); slot.append(box); }
     const html = `<div class="tb-frame">${rows(data, guestBag)}</div>`; if (box.innerHTML !== html) box.innerHTML = html;
   }
 

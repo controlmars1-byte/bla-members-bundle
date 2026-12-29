@@ -18,3 +18,10 @@ test('existing 3D court precedes the join controls in DOM, while desktop puts th
   assert.equal((html.match(/data-ladder-start(?:\s|>)/g)||[]).length,1);
   assert.equal((html.match(/id="level-cards"/g)||[]).length,1);
 });
+
+test('Token Leaders is the first thing under the menu on the Challenge Center (owner, 29 Dec 2026)',()=>{
+  const slot=html.indexOf('data-token-board'), menu=html.indexOf('</header>'), lobby=html.indexOf('data-ck-lobby-3d');
+  assert.ok(menu>=0 && menu<slot && slot<lobby);
+  const js=readFileSync(new URL('../site/gemini/token-board.js',import.meta.url),'utf8');
+  assert.match(js,/querySelector\("\[data-token-board\]"\)/);
+});

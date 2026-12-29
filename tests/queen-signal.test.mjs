@@ -6,7 +6,7 @@ import { selectStatLeaderSignal } from '../site/court-kings/scorecard-signals.mj
 import { evaluateTopGroupQualification } from '../site/court-kings/top-group.mjs';
 const alt=(line=13.5,overrides={})=>({line,reductionPct:30.8,decimalOdds:1.25,americanOdds:'-400',bookmaker:'DraftKings',...overrides});
 const row=(market='pts', overrides={})=>({id:market,line:19.5,market,side:'over',decimalOdds:1.84,
-  tipISO:'2030-01-01T00:00:00Z',gameState:'pre',nbaStats:{nbaPlayerId:1,seasonMpg:30},queenAltLine:alt(),
+  tipISO:'2030-01-01T00:00:00Z',gameState:'pre',nbaStats:{nbaPlayerId:1,seasonMpg:30},queenAltLine:alt(),score:65,logs:[24,21,22,23,14].map((stat,i)=>({stat,outcome:i<Math.round((overrides.l5HitPct??80)/20)?"hit":"miss"})),
   dvpRank:12,l5HitPct:80,rawScore:65,rankDelta:1,breakdown:{defenseAvailable:true,defensePts:1,zonesAvailable:true,zonePts:1,paceAvailable:true,pacePts:0.06},...overrides});
 const stat=(id,p={})=>({id,GP:3,PTS:60,REB:30,AST:24,FG3M:9,STL:6,BLK:6,...p});
 const stats={status:'fresh',players:[stat(1)]};
@@ -23,7 +23,7 @@ test('Queen needs 28+ minutes and a last 5 at 70%+, and has no games-played or p
   assert.equal(queenPicks([row('pts',{nbaStats:{nbaPlayerId:1,seasonMpg:27.9}})],opts).length,0,'under 28 minutes');
   assert.equal(queenPicks([row('pts',{nbaStats:{nbaPlayerId:1,seasonMpg:28,gp:3}})],opts).length,1,'28 minutes, any games played');
   assert.equal(queenPicks([row('pts',{l5Hits:3,l5Misses:2,l5HitPct:60})],opts).length,0,'two misses in the last 5');
-  assert.equal(queenPicks([row('pts',{l5Hits:4,l5Misses:1,l5HitPct:80})],opts).length,1,'one miss in the last 5 is allowed');
+  assert.equal(queenPicks([row('pts',{l5Hits:4,l5Misses:1,l5HitPct:80})],opts).length,1,'one regular miss is allowed when the alternate hits five times');
   assert.equal(queenPicks([row('pts',{breakdown:{...row().breakdown,pacePts:-1}})],opts).length,1,'matchup and shot zones are two greens');
   assert.equal(queenPicks([row()],{...opts,includePace:false}).length,1,'a points Elite Over does not need pace');
 });
@@ -90,7 +90,7 @@ test('Pro alt row: L5 and L10 at the exact alternate line; pushes, voids and mis
 });
 test('two regular lines leading to one alternate offer give one Queen pick, in any order',()=>{
   const a=row('pts',{id:'a',player:'P',gameKey:'G'}),b=row('pts',{id:'b',player:'P',gameKey:'G',line:20.5,rawScore:70});
-  assert.deepEqual(queenPicks([a,b],opts).map(r=>r.id),['b']);assert.deepEqual(queenPicks([b,a],opts).map(r=>r.id),['b']);
+  assert.deepEqual(queenPicks([a,b],opts).map(r=>r.id),['a']);assert.deepEqual(queenPicks([b,a],opts).map(r=>r.id),['a']);
 });
 test('regular 30.5 aims at 21.35 and takes the closest line really offered',()=>{
   const q=(...lines)=>findClosestQueenAltLine(30.5,lines.map(line=>({line,side:'over',decimalOdds:1.2})));
@@ -152,4 +152,49 @@ test('the Alt price lights up: L5 5/5, scorecard >60, any 2 of DvP/Zones/Pace gr
   // Pace excluded → need DvP + Zones (2 of 2 available)
   assert.equal(altAllGreen(mkRow(), logs, false), true, 'pace off but DvP+Zones green → 2 of 2');
   assert.equal(altAllGreen(mkRow({ defensePts: -1 }), logs, false), false, 'pace off + DvP bad → only 1');
+});
+
+test('Queen requires five actual hits on the exact alternate in the original five games',()=>{
+  const pick=row('fg3m',{line:3.5,queenAltLine:alt(2.5),logs:[4,5,4,6,3].map(stat=>({stat}))});
+  const count=logs=>queenPicks([pick],{...opts,postedRows:[{...pick,logs}]}).length;
+  assert.equal(count(pick.logs),1);
+  for(const queenAltLine of [null,alt(1.5),alt(2.5,{stale:true}),alt(2.5,{side:'under'})]){
+    assert.equal(queenPicks([pick],{...opts,postedRows:[{...pick,queenAltLine}]}).length,0);
+  }
+  const four=pick.logs.slice(0,4);
+  assert.equal(count(four),0);
+  for(const bad of [{stat:2},{stat:4,void:true},{stat:4,didNotPlay:true},{stat:null},{}]){
+    assert.equal(count([...four,bad,{stat:6}]),0);
+  }
+  assert.equal(queenPicks([{...pick,logs:[]}],opts).length,0);
+  assert.equal(queenPicks([{...pick,queenAltLine:alt(3)}],opts).length,0,'push');
+  assert.equal(queenPicks([{...pick,score:60}],opts).length,0,'non-glowing score');
+});
+
+test('feed retains one priced alternate per stat and keeps regular rows intact', async () => {
+  const {retainQueenOffers} = await import('../site/court-kings/pipeline.mjs');
+  const rows = [26.5,28.5,27.5,25,10].map((line,i) => ({
+    playerKey:'tatum',gameKey:'CLE-BOS',market:i===4?'reb':'pts', side:'over',line,oddsStale:i===3,
+    queenAltLine:findClosestQueenAltLine(line,[7,17.5,18.5,19.5].map(line=>({line,decimalOdds:1.4})))
+  }));
+  retainQueenOffers(rows);
+  assert.deepEqual(rows.map(r=>r.line),[26.5,28.5,27.5,25,10]);
+  assert.deepEqual(rows.map(r=>r.queenAltLine?.line),[18.5,undefined,undefined,undefined,7]);
+});
+
+test('Queen floor is strictly above 1.10 at displayed precision before ranking and on cached cards', async()=>{
+ const {retainQueenOffers}=await import('../site/court-kings/pipeline.mjs');
+ const {genuineQueenAlt}=await import('../site/court-kings/queen-signal.mjs');
+ for(const price of [1.09,1.1,1.104,NaN,null,Infinity]){
+   const bad={line:14,decimalOdds:price};
+   assert.equal(findClosestQueenAltLine(20,[bad]),null);
+   assert.equal(findClosestQueenAltLine(20,[bad,{line:13.5,decimalOdds:1.11}]).line,13.5);
+   const r=row('pts',{line:20,decimalOdds:1.08,queenAltLine:bad,altLines:[bad]});
+   assert.equal(genuineQueenAlt(r),false);
+   retainQueenOffers([r]);
+   assert.equal(r.queenAltLine,null);
+   assert.deepEqual(r.altLines,[]);
+   assert.equal(r.decimalOdds,1.08);
+ }
+ assert.ok(genuineQueenAlt(row('pts',{queenAltLine:alt(14,{decimalOdds:1.11})})));
 });

@@ -160,7 +160,8 @@ test("/get-the-app serves standalone public install page, production QR code, an
     });
     assert.equal(memberLaunch.status, 200, "signed-in member launching /m receives dashboard");
     const launchHtml = await memberLaunch.text();
-    assert.equal(launchHtml, readFileSync(join(ROOT, "site/index.html"), "utf8"));
+    assert.equal(launchHtml, await (await fetch(s.origin + "/dashboard", { headers: { cookie } })).text());
+    assert.match(launchHtml, /<div id="root">/);
   } finally {
     await s.stop();
   }

@@ -17,6 +17,7 @@ const work = mkdtempSync(join(tmpdir(), "bla-redblack-"));
 writeFileSync(join(work, "server.mjs"), readFileSync(join(ROOT, "server.mjs"), "utf8"));
 symlinkSync(join(ROOT, "site"), join(work, "site"));
 symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
+symlinkSync(join(ROOT, "king-prop-replay.mjs"), join(work, "king-prop-replay.mjs"));
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   SESSION_SECRET: randomBytes(36).toString("base64url"),
@@ -97,7 +98,7 @@ test("guest / uses the King & Queen black-and-green landing page and removes the
   const css = readFileSync(join(ROOT, "site/install.css"), "utf8");
   assert.match(css, /--ck-bg:\s*#06090b/);
   assert.match(css, /--ck-green:\s*#00ff88/);
-  assert.match(html, /Our Court\.<\/span>[\s\S]*Your Ladder\.<\/span>/);
+  assert.match(html, /Every Court<\/span>[\s\S]*Has A King<\/span>/);
   assert.match(html, /We are NOT selling AI picks\./);
   assert.match(html, /data-testid="approved-app-preview"/);
   assert.match(html, /href="\/signup"[^>]*data-testid="landing-main-cta"/);
@@ -108,7 +109,7 @@ test("guest / uses the King & Queen black-and-green landing page and removes the
   const s = await startServer();
   try {
     const landing = await (await fetch(s.origin + "/")).text();
-    assert.match(landing, /Our Court\.<\/span>[\s\S]*Your Ladder\.<\/span>/);
+    assert.match(landing, /Every Court<\/span>[\s\S]*Has A King<\/span>/);
     assert.match(landing, /See All Plans/i);
     assert.match(landing, /Start Free, No Card/i);
     assert.match(landing, /Already a member\? <a href="\/sign-in">Sign in<\/a>/);

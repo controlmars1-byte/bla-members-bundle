@@ -136,6 +136,7 @@ test("email-only join needs no quick check, sends a hashed inbox code, and creat
     assert.equal(bad.status, 400);
     const verified = await s.api("/api/auth/join/verify", "POST", { email: "join.one@example.com", code: mail.code, stay: false });
     assert.equal(verified.status, 201, JSON.stringify(verified.json));
+    assert.match(verified.headers.get("set-cookie") || "", /ck_new_join=1/);
     assert.match(verified.headers.getSetCookie().join(";"), /Max-Age=43200/);
     assert.equal((await fetch(s.origin + "/api/home", { headers: { cookie: verified.cookie } })).status, 200);
 
@@ -162,6 +163,7 @@ test("magic link signs the member in once, and a returning email-only member can
     assert.equal(magic.status, 302);
     assert.equal(magic.headers.get("location"), "/dashboard");
     const cookie = s.cookieOf(magic);
+    assert.match(magic.headers.get("set-cookie") || "", /ck_new_join=1/);
     assert.equal((await fetch(s.origin + "/api/session", { headers: { cookie } })).status, 200);
     const reused = await fetch(mail.magicUrl, { redirect: "manual" });
     assert.equal(reused.status, 302);
@@ -173,6 +175,7 @@ test("magic link signs the member in once, and a returning email-only member can
     const second = (await s.api("/api/auth/join/test-inbox")).json.emails.at(-1);
     const signed = await s.api("/api/auth/join/verify", "POST", { email: "magic.join@example.com", code: second.code, stay: true });
     assert.equal(signed.status, 201, JSON.stringify(signed.json));
+    assert.doesNotMatch(signed.headers.get("set-cookie") || "", /ck_new_join=1/);
   } finally {
     await s.stop();
   }
@@ -252,4 +255,14 @@ test("join email uses Cloudflare first, then webhook, then Resend, and missing t
     await hook.close();
     await resend.close();
   }
+});
+
+test('new registration sends one signup event, including after refresh',async()=>{
+  const {runInNewContext}=await import('node:vm');
+  const script=readFileSync(join(ROOT,'site/index.html'),'utf8').split('<script>').find(s=>s.includes('ck_new_join=1')).split('</script>')[0];
+  const page={document:{cookie:'ck_new_join=1'}, location:{pathname:'/dashboard'}};
+  page.window=page;
+  runInNewContext(script,page);
+  runInNewContext(script,page);
+  assert.deepEqual(JSON.parse(JSON.stringify(page.dataLayer.filter(a=>a[0]==='event').map(a=>Array.from(a)))), [['event','sign_up',{method:'email'}]]);
 });

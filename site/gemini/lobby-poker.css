@@ -1,0 +1,63 @@
+/* The poker table in the games lobby: black and red like the ladder court, green felt. */
+.pk{box-sizing:border-box;width:min(560px,100vw);max-width:none;height:min(860px,100dvh);max-height:none;margin:auto;padding:0;border:1.5px solid #a3172a;border-radius:20px;background:linear-gradient(180deg,#1a0508,#070304 45%);color:#fff;font:500 15px/1.35 Inter,system-ui,sans-serif;overflow:hidden;box-shadow:0 0 40px rgba(229,25,45,.35)}
+.pk[open]{display:flex;flex-direction:column}.pk::backdrop{background:rgba(3,1,2,.86)}
+.pk p{margin:0}.pk button{font:800 15px/1.1 Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}.pk button:disabled{opacity:.45;cursor:default}
+.pk :is(button,input):focus-visible{outline:3px solid #fff;outline-offset:2px}
+.pk-top{flex:none;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-bottom:1px solid #4d0f19}
+.pk-top h2{margin:0;flex:1;font:400 27px/1 "CK Matchup Plain",Impact,Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#ff5a69}
+.pk-purse{font-weight:800;color:#ffd36b;font-variant-numeric:tabular-nums}
+.pk-x{width:44px;height:44px;border:0;background:none;color:#fff}
+.pk-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px;overflow:auto}
+.pk-lead{color:#e6cfd2;text-align:center;text-wrap:balance}.pk-empty{padding:40px 0;text-align:center;color:#c9aeb2}
+.pk-body.is-lobby{padding:18px 16px;gap:16px}
+.pk-tables{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.pk-tables li{display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 6px 4px 14px;border:1px solid #6d1320;border-radius:14px;background:#1d080d}
+.pk-tables span{flex:1;color:#d9bfc3}.pk-go{min-width:74px;min-height:44px;border:1.5px solid #ff4a5b;border-radius:12px;background:#860e20;color:#fff}
+.pk-felt{position:relative;flex:1;min-height:330px;perspective:900px}
+.pk-top3d{position:absolute;inset:0 0 4%;transform:rotateX(24deg);transform-origin:50% 60%;box-sizing:border-box;border:13px solid #6b1522;border-top-color:#8f2032;border-bottom-color:#43090f;border-radius:150px/130px;background:radial-gradient(ellipse at 50% 34%,#1e8f5a,#0e5535 58%,#062a1a);box-shadow:inset 0 0 0 3px #d9a441,inset 0 10px 34px rgba(0,0,0,.65),0 0 0 2px #d9a441,0 9px 0 2px #2c060c,0 17px 0 1px #180307,0 34px 34px rgba(0,0,0,.75)}
+.pk-deck{position:absolute;left:50%;top:21.5%;width:21px;height:29px;margin:-14px 0 0 -10px;border-radius:4px;border:1.5px solid #f3e6e8;box-sizing:border-box;background:repeating-linear-gradient(45deg,#8d1022 0 4px,#5c0814 4px 8px);transform:rotateX(38deg) rotateZ(-14deg);box-shadow:-1px 2px 0 #e9dcde,-2px 4px 0 #b9a7aa,-3px 6px 0 #e9dcde,-4px 11px 9px rgba(0,0,0,.6)}
+.pk-middle{position:absolute;left:50%;top:41%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px;width:62%}
+.pk-middle p{font-weight:800;text-align:center;text-wrap:balance;text-shadow:0 1px 3px #000}
+.pk-board{display:flex;gap:4px}.pk-slot{display:block;width:38px;height:54px;border-radius:7px;border:1px dashed rgba(255,255,255,.22)}
+.pk-card{display:block;width:38px;height:54px;perspective:420px;font-style:normal;line-height:1}
+.pk-in{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d}.pk-card.is-down .pk-in{transform:rotateY(180deg)}
+.pk-side{position:absolute;inset:0;box-sizing:border-box;display:grid;align-content:center;justify-items:center;border-radius:7px;background:linear-gradient(150deg,#fff,#f1ede2);color:#15171c;box-shadow:0 1px 0 #cfc7b4,0 3px 6px rgba(0,0,0,.55);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.pk-side b{font-weight:900;font-size:20px}.pk-side em{font-style:normal;font-size:19px}.pk-side.is-red{color:#c4142b}
+.pk-side.is-back{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#8d1022 0 4px,#5c0814 4px 8px);border:2px solid #f3e6e8}
+.pk-card.is-small{width:25px;height:35px}.is-small .pk-side{border-radius:5px}.is-small .pk-side b{font-size:14px}.is-small .pk-side em{font-size:12px}
+.pk-seat{position:absolute;box-sizing:border-box;display:grid;justify-items:center;width:84px;min-height:42px;padding:4px 5px;border-radius:12px;border:1.5px solid #5b4a4d;background:rgba(10,5,7,.92);text-align:center;font-size:12px;transform:translate(-50%,-50%)}
+.pk-seat b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pk-chips{color:#ffd36b;font-weight:800;font-variant-numeric:tabular-nums}.pk-seat small{color:#9dffb0;font-size:12px;font-weight:700}
+.pk-hand{display:flex;gap:2px;margin-top:-22px}
+.pk-seat.is-empty{border-style:dashed;border-color:rgba(255,255,255,.25);background:rgba(0,0,0,.22);color:rgba(255,255,255,.6);align-content:center;min-height:30px}
+.pk-seat.is-out{opacity:.62}.pk-seat.is-turn{border-color:#ffd36b;box-shadow:0 0 14px rgba(255,211,107,.7)}.pk-seat.is-won{border-color:#5dffb0;box-shadow:0 0 16px rgba(93,255,176,.7)}
+.pk-seat.is-turn::after{content:"";position:absolute;left:6px;right:6px;bottom:-7px;height:4px;border-radius:4px;background:#ffd36b;transform:scaleX(var(--left,1));transform-origin:0 50%;transition:transform .5s linear}
+.pk-dealer{position:absolute;right:-9px;top:-9px;width:20px;height:20px;border-radius:50%;background:#fff;color:#15171c;font:900 12px/20px Inter,sans-serif}
+.pk-seat[data-spot="0"]{left:50%;top:95%}.pk-seat[data-spot="1"]{left:14%;top:86%}.pk-seat[data-spot="2"]{left:11.5%;top:57%}.pk-seat[data-spot="3"]{left:11%;top:27%}.pk-seat[data-spot="4"]{left:29%;top:3%}.pk-seat[data-spot="5"]{left:71%;top:3%}.pk-seat[data-spot="6"]{left:88%;top:31%}.pk-seat[data-spot="7"]{left:87%;top:72%}
+.pk-mine{flex:none;display:flex;justify-content:center;align-items:center;gap:8px;min-height:102px;padding-top:12px;box-sizing:content-box;color:#c9aeb2}
+.pk-mine .pk-card{width:54px;height:76px}.pk-mine .pk-side{border-radius:9px}.pk-mine .pk-side b{font-size:27px}.pk-mine .pk-side em{font-size:26px}
+.pk .pk-peek{display:grid;justify-items:center;gap:5px;min-width:170px;padding:0;border:0;background:none;color:#ffd36b;touch-action:none}.pk-pair{display:flex;gap:8px;perspective:600px}.pk-peek small{font-size:12px;font-weight:700}
+.pk-note{flex:none;padding:0 14px;text-align:center;color:#ffb3bb;font-weight:700}.pk-note:not(:empty){padding-bottom:6px}
+.pk-foot{flex:none;display:grid;gap:8px;padding:6px 10px calc(12px + env(safe-area-inset-bottom))}
+.pk-acts{display:flex;gap:8px}.pk-acts button{flex:1;min-height:52px;padding:4px 6px;border-radius:14px;color:#fff}.pk-acts [hidden]{display:none}
+.pk-main{border:1.5px solid #ff4a5b;background:linear-gradient(165deg,#c01c34,#7d0d1e)}.pk-raise{border:1.5px solid #ffd36b;background:linear-gradient(165deg,#ffb52e,#e25a18);color:#1b0502!important}.pk-quiet{border:1.5px solid #6d1320;background:#1c070b}
+.pk-size{display:flex;flex-wrap:wrap;gap:6px}.pk-chip{flex:1;min-height:44px;border:1px solid #6d1320;border-radius:11px;background:#25080d;color:#fff;font-size:13px!important}
+.pk-size input{flex:1 0 100%;height:34px;margin:0;accent-color:#ffb52e}
+.pk-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:560px){.pk{border-radius:0;border-width:0;height:100dvh}}
+@media (min-width:561px){.pk-card:not(.is-small),.pk-slot{width:46px;height:65px}.pk-seat{width:100px;font-size:13px}}
+@media (prefers-reduced-motion:reduce){.pk *{transition:none!important}}
+
+/* --head is the room above the felt for the dealer. It and the felt shrink with the screen, so your own cards always show. */
+.pk{--head:clamp(38px,calc(22dvh - 62px),104px)}
+.pk-stage{position:absolute;left:0;right:0;bottom:0;top:calc(var(--head)*-1);width:100%;height:calc(100% + var(--head));pointer-events:none;opacity:0}
+.pk-felt.has-stage{margin-top:var(--head)}.has-stage .pk-stage{opacity:1}.has-stage .pk-top3d{display:none}
+.pk-felt{min-height:clamp(158px,34dvh,330px)}
+@media (max-height:820px){.pk-body{padding:6px 10px;gap:4px}.pk-top{padding-block:2px}.pk-mine{min-height:62px;padding-top:9px}.pk-mine .pk-card{width:42px;height:59px}.pk-mine .pk-side b{font-size:21px}.pk-mine .pk-side em{font-size:20px}
+.pk .pk-peek{display:flex;align-items:center;gap:10px}.pk-foot{gap:6px;padding-block:4px calc(8px + env(safe-area-inset-bottom))}.pk-acts button{min-height:46px}
+.pk-card:not(.is-small,.pk-mine *),.pk-slot{width:31px;height:44px}.pk-board{gap:3px}.pk-board .pk-side b{font-size:17px}.pk-board .pk-side em{font-size:15px}.pk-middle{gap:3px;top:45%}
+.pk-seat{width:68px;min-height:36px;padding:2px 3px;line-height:1.22}.pk-hand{margin-top:-17px}.pk-card.is-small{width:20px;height:27px}.pk-seat[data-spot="0"]{top:91%}.pk-seat[data-spot="2"]{left:10.4%}}
+@media (max-height:600px){.pk-seat{width:70px;font-size:12px;grid-template-columns:auto auto;justify-content:center;column-gap:4px}.pk-seat>:is(b,.pk-hand,span:only-child){grid-column:1/-1}.pk-seat small{font-size:12px;white-space:nowrap}.pk-chips:last-of-type:not(:has(+small)){grid-column:1/-1}.pk-hand{margin-top:-13px}.pk-card.is-small{width:17px;height:23px}.is-small .pk-side b{font-size:11px}.is-small .pk-side em{font-size:10px}.pk-seat[data-spot="0"]{top:89%}.pk-seat[data-spot="1"]{top:88%;left:12%}.pk-seat[data-spot="2"]{top:58%}.pk-seat[data-spot="3"]{left:10%}.pk-seat[data-spot="7"]{left:89%}
+.pk-mine .pk-card{width:36px;height:50px}.pk-mine{min-height:52px;padding-top:7px}.pk-chip{min-height:40px}.pk-size input{height:26px}.pk-x{height:40px}}
+/* A phone on its side: the table on the left, your buttons on the right. */
+@media (max-height:450px) and (min-width:500px){.pk{--head:26px;width:100vw;height:100dvh;border-radius:0}.pk[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 214px}.pk-top{grid-column:1/-1}.pk-body{grid-row:2}.pk-foot{grid-row:2;grid-column:2;align-content:center}.pk-note{grid-column:1/-1}
+.pk-felt{min-height:120px}.pk-acts{flex-wrap:wrap}.pk-acts button{flex:1 0 40%}.pk-mine{min-height:44px;padding-top:4px}.pk-mine .pk-card{width:30px;height:42px}.pk-mine .pk-side b{font-size:16px}.pk-mine .pk-side em{font-size:15px}.pk-seat{min-height:28px}.pk-seat[data-spot="1"]{left:27%;top:93%}.pk-seat[data-spot="2"]{left:9%;top:70%}.pk-seat[data-spot="3"]{left:9%;top:26%}.pk-seat[data-spot="6"]{left:91%;top:26%}.pk-seat[data-spot="7"]{left:89%;top:72%}}

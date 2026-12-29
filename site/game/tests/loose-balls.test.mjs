@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { COURSE, FINISH_Z } from '../shared/course.js';
 import { SIM } from '../shared/constants.js';
-import { KINDS, knock, looseBalls, restingBall } from '../graphics/loose-balls.js';
+import { BALLS, KINDS, knock, looseBalls, restingBall } from '../shared/loose-balls.js';
 
 const balls = looseBalls([[-60, FINISH_Z + 240]], COURSE, SIM.laneHalfWidth, FINISH_Z);
 test('all five sports balls lie around the whole course, on the court and clear of obstacles', () => {

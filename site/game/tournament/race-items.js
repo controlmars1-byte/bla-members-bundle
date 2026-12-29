@@ -3,18 +3,51 @@ const WIDTH = 12;
 const LASER_TICKS = 72;
 const PICKUP_COOLDOWN = 300;
 const BALL_STEP = 0.95;
+const AIM_STEP = 0.5;
 const MAX_TURTLE_TICKS = 180;
 const TURTLE_RADIUS = 1.15;
 const active = r => r && !r.dnf && !r.sim.finished && !r.sim.falling;
 const types = new Set(["laser", "turtle"]);
+const crosses = (p, previousZ, sim) => previousZ < p.z && p.z <= sim.z && Math.abs(sim.x-p.x) < 1.35;
 
-export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites }) {
+// `takes` says when a racer reaches a pick-up. `aimed` turtles go straight ahead, or to the side the racer is steering.
+export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites, takes = crosses, aimed = false }) {
   const charges = new Map(), turtles = [], beams = [];
   const pads = sites.map(p => ({ ...p, readyTick: 0 }));
+  const sorted = pads.every((p, i) => !i || p.z >= pads[i - 1].z);
+  const bucketCount = sorted ? ((Math.ceil(finishZ || 4096) + 64) >> 5) + 1 : 0;
+  const padBuckets = sorted ? new Array(bucketCount).fill(null) : null;
+  if (sorted) {
+    for (let i = 0; i < pads.length; i++) {
+      const p = pads[i];
+      if (!types.has(p.kind)) continue;
+      const b = Math.max(0, Math.min(bucketCount - 1, Math.floor(p.z) >> 5));
+      if (!padBuckets[b]) padBuckets[b] = [p];
+      else padBuckets[b].push(p);
+    }
+  }
   function collect(r, previousZ, tick) {
     if (!active(r) || r.bot || !r.sim.grounded || charges.has(r.id)) return false;
-    const box = pads.find(p => p.readyTick <= tick && types.has(p.kind) &&
-      previousZ < p.z && p.z <= r.sim.z && Math.abs(r.sim.x-p.x) < 1.35);
+    let box = null;
+    if (sorted) {
+      const zMin = previousZ < r.sim.z ? previousZ : r.sim.z;
+      const zMax = previousZ > r.sim.z ? previousZ : r.sim.z;
+      const b0 = Math.max(0, Math.floor(zMin - 2) >> 5);
+      const b1 = Math.min(bucketCount - 1, Math.floor(zMax + 2) >> 5);
+      outer: for (let b = b0; b <= b1; b++) {
+        const list = padBuckets[b];
+        if (!list) continue;
+        for (let i = 0; i < list.length; i++) {
+          const p = list[i];
+          if (p.readyTick <= tick && takes(p, previousZ, r.sim)) { box = p; break outer; }
+        }
+      }
+    } else {
+      for (let i = 0; i < pads.length; i++) {
+        const p = pads[i];
+        if (p.readyTick <= tick && types.has(p.kind) && takes(p, previousZ, r.sim)) { box = p; break; }
+      }
+    }
     if (!box) return false;
     box.readyTick = tick + PICKUP_COOLDOWN;
     charges.set(r.id, box.kind);
@@ -28,11 +61,11 @@ export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites }
         r.sim.z > z && r.sim.z-z <= 26 && Math.abs(r.sim.x-x) < 2 &&
         Math.abs(r.sim.y-y) < 1.4).sort((a,b) => a.sim.z-b.sim.z || a.id.localeCompare(b.id))[0];
       if (!target) return false;
-      slow(target, tick+LASER_TICKS);
+      slow(target, tick+LASER_TICKS, shooter.id);
       beams.push({ x,z,toX:target.sim.x,toZ:target.sim.z,expires:tick+7 });
     } else {
       turtles.push({ owner: shooter.id, x: shooter.sim.x, z: shooter.sim.z+0.5,
-        dx: shooter.input.x < 0 ? -BALL_STEP : BALL_STEP, dz: BALL_STEP,
+        dx: aimed ? (shooter.input.x || 0) * AIM_STEP : shooter.input.x < 0 ? -BALL_STEP : BALL_STEP, dz: BALL_STEP,
         expires: tick + MAX_TURTLE_TICKS, bounces: 0 });
     }
     charges.delete(shooter.id);
@@ -72,7 +105,7 @@ export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites }
         p.dx=-p.dx;p.bounces++;
       }
       hit ||= traceHit(from,to,p.owner,racers);
-      if (hit) { turtles.splice(i,1);bench(hit,"turtle");continue; }
+      if (hit) { turtles.splice(i,1);bench(hit,"turtle",p.owner);continue; }
       Object.assign(p,to);
     }
   }
@@ -81,7 +114,7 @@ export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites }
     held: id => charges.get(id) ?? null,
     visible: tick => ({
       pads: pads.filter(p => p.readyTick <= tick).map(({x,z,kind})=>({x,z,kind})),
-      turtles: turtles.map(({x,z,bounces})=>({x,z,bounces})),
+      turtles: turtles.map(({x,z,bounces,dx,dz})=>({x,z,bounces,dx,dz})),
       beams: beams.map(({x,z,toX,toZ}) => ({x,z,toX,toZ})),
     }),
   };
