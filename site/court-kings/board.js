@@ -1125,7 +1125,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       if (state.threePmSignal) setFilterFlag('threePmSignal', false);
       if (state.arSignal) setFilterFlag('arSignal', false);
       state.market = 'all';
-      state.side = 'Both';
+      state.side = 'Over';
     }
     state[key] = val;
     const signalKeys = ['queenSignal', 'reboundSignal', 'blockSignal', 'stealSignal', 'kingSignal', 'threePmSignal', 'arSignal'];
@@ -1273,7 +1273,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return { ranked: picks, diagnostics, ds };
     }
     if (state.kingSignal) {
-      const picks = visibleRanked.filter(r => ds.kingIds.has(r.id));
+      const picks = visibleRanked.filter(r => r.side === 'over' && r.market === 'pts' && !isAltListRow(r) && ds.kingIds.has(r.id));
       ds.signalIds = ds.kingIds;
       return { ranked: picks, diagnostics, ds };
     }

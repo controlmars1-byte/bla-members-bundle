@@ -293,8 +293,8 @@ export function compareKing(a, b) {
 export function pinKingSignal(rows, ids) {
   const kings = [], rest = [];
   for (const row of rows) {
-    if (ids.has(row.id)) kings.push({ ...row, isKingSignal: true });
-    else rest.push(row);
+    if (row.side === "over" && row.market === "pts" && !row.isAltLine && !row.isQueenAltLine && row.selectionKind !== "alt" && ids.has(row.id)) kings.push({ ...row, isKingSignal: true });
+    else rest.push(row.isKingSignal ? { ...row, isKingSignal: false } : row);
   }
   return kings.sort(compareKing).concat(rest);
 }
@@ -749,7 +749,7 @@ export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
   const hitsOnly = orderedAll.filter(e => e.grade === 'hit');
   const summary = summarizeScorecard(orderedAll);
 
-  const independent = (storeDoc?.kingEntries || []).filter(e => e?.market === 'pts' &&
+  const independent = (storeDoc?.kingEntries || []).filter(e => e?.market === 'pts' && e.side === 'over' &&
     e.signalsEvaluated === true && e.signals?.includes('King') && Date.parse(e.frozenAt) < Date.parse(e.tipISO));
   const evaluatedRaw = rawEntries.filter(e => e?.signalsEvaluated === true);
   const signalsAvailable = rawEntries.length > 0 ? evaluatedRaw.length > 0 : Boolean(storeDoc?.signalsEvaluated === true);
@@ -773,6 +773,7 @@ export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
       e =>
         Array.isArray(e.signals) &&
         e.signals.includes(sig) &&
+        (sig !== 'King' || e.side === 'over') &&
         (!requiredMkt || normalizeCkMarket(e.market) === requiredMkt)
     );
     let matchedRaw = sig === 'King' ? combineKingProps(matchedElite, independent) : matchedElite;
