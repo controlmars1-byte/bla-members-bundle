@@ -15,6 +15,7 @@ import { COURSE_RECORD_KEY, FINISH_Z, districtLabelAt, obstacleLabelAt, ROCKET_P
 import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
 import { Arena } from "./arena.js";
 import { makeGlide, makePacer, makeSharpness, trail, writer } from "./smooth.js";
+import { onlineStep } from "./netplay.js";
 import { aimCamera, bendPoint } from "./graphics/loop-track.js";
 import { makeLoopMap } from "./graphics/loop-map.js";
 import { buildHead } from "./heads.js";
@@ -251,7 +252,8 @@ const lobby = connectLobby({
     ui.app.style.setProperty("--race-accent", edge);
     $(".brand small").textContent=state.theme+" · #"+m.seat;
   },
-  field: m=>{ field.receive(m); raceHud.frame(m.pos); },
+  // Everyone is compared at the same moment, so somebody whose news is slower to arrive is not shown a place too low.
+  field: m=>{ field.receive(m, raceTime / SIM.dt); raceHud.frame(m.pos.map((r) => r[6] ? [r[0], r[1], r[2], r[3] + r[6] * 51.6, r[4]] : r)); },
   result: m=>results.show(m, mySeat),
   self(m) {
     field.marks(m.marks);
@@ -259,11 +261,12 @@ const lobby = connectLobby({
     const until=m.impactUntil ?? 0;
     if (until>impactUntil && m.tick<until) raceAudio.play('kart-hit');
     impactUntil=until;
-    // Reconcile the local projection without rewinding a smooth short lead.
-    const gap = Math.hypot(p.x-m.sim.x,p.y-m.sim.y,p.z-m.sim.z);
-    if (gap>1.8 || p.finished!==m.sim.finished || p.falling!==m.sim.falling ||
-        p.stun!==m.sim.stun || Math.abs(raceTime-m.tick*SIM.dt)>.1) {
-      p=m.sim; raceTime=m.tick*SIM.dt; accumulator=0; glide.correct(p);
+    // Compared with where this phone had the racer at that same step. Only something it could not know, like a hit, changes anything.
+    const here = Math.round(raceTime / SIM.dt), fix = lobby.own.hear(m, here, p.finished);
+    if (fix) {
+      if (fix.p.finished && !p.finished) raceHud.finish(fix.p.finishTime, false);
+      p = fix.p; glide.correct(p);
+      if (fix.tick !== here) { raceTime = fix.tick * SIM.dt; accumulator = 0; }
     }
   },
   end:returnToLobby,
@@ -331,13 +334,12 @@ function frame(now) {
   if (quality.value === "auto" && phase === "running") sharp.sample(now - lastFrame, Math.max(1000 / 60, pacer.refresh));
   const dtMs = Math.min(100, now - lastFrame); lastFrame = now;
   const dt = dtMs / 1000;
-  const inp = sanitiseInput(input.poll(dt));
+  const inp = lobby.controls(sanitiseInput(input.poll(dt)), now, Math.round(raceTime / SIM.dt));
   let snapCamera = false;
   const frameAudioEvents = [];
-  lobby.controls(inp,now);
 
   if (phase === "countdown" || phase === "running") {
-    accumulator += dt;
+    accumulator += lobby.active ? dt * lobby.own.rate : dt;
     let steps = 0;
     while (accumulator >= SIM.dt && steps < SIM.maxSubSteps) {
       if (phase === "countdown") {
@@ -345,12 +347,11 @@ function frame(now) {
         if (raceTime >= 0) { raceTime = 0; phase = "running"; setStatus("GO!"); }
         else setStatus(String(Math.ceil(-raceTime)));
       } else {
-        if (lobby.active && raceTime/SIM.dt<slowUntil && p.grounded && !p.rocketTicks && !p.purpleDashTicks)
-          p.vz = Math.min(p.vz, PLAYER.baseSpeed*.56);
         glide.before(p);
-        const events = stepPlayer(p, inp, raceTime, lobby.active && Math.round(raceTime/SIM.dt)<impactUntil);
+        const at = Math.round(raceTime / SIM.dt), events = lobby.active ? onlineStep(p, inp, at, slowUntil, impactUntil) : stepPlayer(p, inp, raceTime);
         frameAudioEvents.push(...events);
-        raceTime += SIM.dt;
+        raceTime = lobby.active ? (at + 1) * SIM.dt : raceTime + SIM.dt;
+        if (lobby.active) lobby.own.note(at + 1, inp, p);
         if (!lobby.active && ghostPractice.active) ghostPractice.sample(Math.round(raceTime / SIM.dt), p, events.includes("respawn"));
         for (const e of events) {
           if (recordRacePresentationEvent(presentation, e, raceTime)) { snapCamera = true; shake = 0; glide.reset(p); }
@@ -424,7 +425,7 @@ function frame(now) {
   put(ui.obstacle, p.courtLiftId ? "COURT LIFT · WAIT" : releaseOpen ? "RELEASE NOW · JUMP" : p.purpleFlight ? "AIM · TAP JUMP ON GREEN" : perfect ? "PERFECT RELEASE" : purpleTicks ? "BANK SHOT · BONUS BOOST" : p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z));
 
   ghostPractice.render(worldTime / SIM.dt, p, !lobby.active && phase === "running");
-  if (lobby.active) field.draw(p,now,arena.light,reducedMotion.matches);
+  if (lobby.active) field.draw(me,now,arena.light,reducedMotion.matches,worldTime/SIM.dt);
   renderer.render(scene, camera);
 
 }

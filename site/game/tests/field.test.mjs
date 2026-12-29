@@ -20,7 +20,7 @@ test('the full and light fields can enter every level including the podium final
     assert.equal(T.REVISION,'170');
     for(const level of [1,2,3,4,1]) {
       field.start({roster:[],seat:1,track:{items:[],crates:[],marks:[]}});
-      field.receive({pos:[],used:[],out:[],shots:[]});
+      field.receive({tick:0,pos:[],used:[],out:[],shots:[]});
       for(const light of [false,true]) {
         field.draw({x:0,z:35},performance.now(),light);
         const visible=[];
@@ -41,13 +41,13 @@ test('100 entrants use a bounded set of full, far and marker draws with independ
     const roster=Array.from({length:100},(_,i)=>[i+1,CHARACTERS[i%8].id]);
     const track={items:[],marks:[],crates:[]};
     field.start({roster,track,seat:1});
-    const frame=z=>field.receive({shots:[],out:[],used:[],
+    const frame=(tick,z)=>field.receive({tick,shots:[],out:[],used:[],
       pos:roster.map(([seat])=>[seat,0,0,z+seat*180,0])});
-    frame(0);frame(280);
+    frame(0,0);frame(6,280);
     const racers=scene.getObjectByName('Racers');
     const count=prefix=>racers.children.filter(m=>m.name.startsWith(prefix)).reduce((n,m)=>n+m.count,0);
     for (const [light,full,far,dots] of [[false,8,12,79],[true,3,6,90],[false,8,12,79]]) {
-      field.draw({x:0,y:0,z:0},performance.now()+100,light);
+      field.draw({x:0,y:0,z:0},performance.now(),light,false,12);
       assert.equal(count('full '),full);
       assert.equal(count('far '),far);
       assert.equal(count('Field markers'),dots);
@@ -78,7 +78,7 @@ test('100 entrants use a bounded set of full, far and marker draws with independ
     const draws=racers.children.filter(o=>o.name==='far '+id);
     assert.equal(draws.length,2);
     assert.equal(draws[1].geometry.boundingSphere.center.y,2);
-    field.draw({x:0,y:0,z:0},performance.now()+100,false);
+    field.draw({x:0,y:0,z:0},performance.now(),false,false,12);
     assert.ok(draws[0].count>0);
     assert.equal(draws[1].count,draws[0].count);
     field.reset();

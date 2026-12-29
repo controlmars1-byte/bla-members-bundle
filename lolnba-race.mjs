@@ -49,9 +49,9 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
     else deadline ??= at + COUNTDOWN_MS;
   }
   function admit() {
-    for (const [uid, avatar] of waiting) {
+    for (const [uid, entry] of waiting) {
       if (members.size === CAPACITY) break;
-      members.set(uid, { uid, avatar, seat: ++seats });
+      members.set(uid, { uid, ...entry, seat: ++seats });
       waiting.delete(uid);
     }
   }
@@ -141,12 +141,13 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
     drain() { return result.splice(0); },
     startWhen(fn) { gate = fn; },
     refused() { return refused.splice(0); },
-    join(uid, avatar) {
+    // `live` means this member's page sends the step number with its controls, so it can be driven step for step with it.
+    join(uid, avatar, live = false) {
       if (!uid || !avatars.has(avatar)) return false;
       advance();
       if (members.has(uid) || waiting.has(uid)) return true;
       if (waiting.size >= 500) return false;
-      waiting.set(uid, avatar);
+      waiting.set(uid, { avatar, live });
       if (canJoinNext() && !round) { // between rounds: straight in, with the full minute for everyone to get ready
         const alone = members.size === 1;
         admit();

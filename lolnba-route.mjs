@@ -61,7 +61,7 @@ export function createLolnbaRoute({ origin, verifyMember, identify, load, save, 
     if (m.t === 'join') {
       if (await canSave() !== true) return tell(p,PAUSED);
       if (peers.get(p.uid) !== p) return;
-      if (!race.join(p.uid,m.avatar)) return tell(p,{t:'notice',join:true,error:'That did not work. Please try again.'});
+      if (!race.join(p.uid,m.avatar,m.live===true)) return tell(p,{t:'notice',join:true,error:'That did not work. Please try again.'});
       p.hoops = false;
     } else if (m.t === 'leave') race.leave(p.uid);
     else if (m.t === 'hoops') p.hoops = m.open === true;

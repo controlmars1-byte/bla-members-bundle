@@ -27,3 +27,7 @@ The server saves something for real when a member joins and again as each countd
 ## Paid members only (29 December 2026)
 
 Paid means a Whop membership on a paid plan with the status `active` or `completed`, or an owner or admin account. Trials on any plan, a missing plan and a failed payment are refused at the page and both sockets. A page that is already open is closed the next time it does something, or at the next check.
+
+## Online movement (29 December 2026)
+
+Each phone runs its own race from the shared rules. Every control is sent with the number of the step it starts from, and the server drives that racer with it from exactly that step, so the phone and the server reach the same place however long the message took. A racer may run up to half a second (30 steps) behind the server's clock while messages are on the way. After that the server drives on without them. Nobody can run ahead of the server or change an earlier step. Finish times count each racer's own steps, so a slow connection does not cost a place. The phone only corrects itself for things it could not know, such as being hit. Other racers are drawn from their latest news and moved forward by its age, so level looks level.

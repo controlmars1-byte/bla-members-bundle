@@ -1,3 +1,4 @@
+import { makeOwnRacer } from './netplay.js';
 const $ = s=>document.querySelector(s);
 const btn = (text,fn)=>{
   const b=document.createElement('button');
@@ -8,7 +9,9 @@ const btn = (text,fn)=>{
 export function connectLobby({ avatar, ready, start, field, self, end, countdown, result }) {
   const enter=$('#btn-race'), queue=$('#queue'), touch=$('#btn-hoops'), hoop=$('#hoops');
   const chat=$('#game-chat'), info=$('#chat-status'), results=$('#classification'), fire=$('#fire');
-  let socket, state, active, channel, seq=0, last=0, lastInput='', closed=false, latest=0, sentAt=0;
+  // This phone's own racer online: its controls carry the step they start from, so the server drives the same race step for step.
+  const own=makeOwnRacer();
+  let socket, state, active, channel, closed=false, latest=0, sentAt=0;
   function send(m) {
     if (socket?.readyState!==1 || socket.bufferedAmount>16384) return false;
     socket.send(JSON.stringify(m));
@@ -29,9 +32,9 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
   enter.onclick=()=>{
     ready();
     if (!hoop.hidden) hoops(false);
-    if (send(state?.state==='idle'?{t:'join',avatar:avatar()}:{t:'leave'})) enter.disabled=true;
+    if (send(state?.state==='idle'?{t:'join',avatar:avatar(),live:true}:{t:'leave'})) enter.disabled=true;
   };
-  function shoot() { if (active && !fire.hidden) send({t:'fire',seq:++seq,raceId:active}); }
+  function shoot() { if (active && !fire.hidden) send({t:'fire',seq:own.nextShot(),raceId:active}); }
   fire.onclick=shoot;
   window.addEventListener('keydown',e=>{ if (!e.repeat && e.code==='KeyF') shoot(); });
   let tap = -Infinity;
@@ -116,12 +119,12 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
         state=m; latest=performance.now(); describe(); break;
       case 'start':
         if (!hoop.hidden) hoops(false);
-        active=m.raceId; seq=0; results.hidden=true;
+        active=m.raceId; own.reset(); results.hidden=true;
         start(m,state); break;
       case 'field': if(m.raceId===active) field(m); break;
       case 'self':
         if(m.raceId!==active) break;
-        seq=Math.max(seq,m.seq);
+        own.heardSeq(m.seq);
         fire.hidden=!m.held || m.sim.finished;
         fire.textContent='FIRE'; fire.dataset.item=m.held||''; fire.setAttribute('aria-label','Fire '+(m.held||''));
         self(m); break;
@@ -163,13 +166,10 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
   setInterval(()=>{if(socket?.readyState===1) send({t:'ping',c:sentAt=performance.now()});},3000);
   return {
     get active(){return active;},
-    controls(input,now) {
-      const key=[input.x,input.jump,input.dive].join('/');
-      if (!active || now-last<32 && input.jump===this.jump && input.dive===this.dive ||
-          now-last<100 && key===lastInput) return;
-      send({t:'input',raceId:active,seq:++seq,...input});
-      this.jump=input.jump; this.dive=input.dive;
-      lastInput=key; last=now;
+    own,
+    // What is pressed at this step. Online, only what the server has been told counts, so both sides steer the same.
+    controls(input,now,tick) {
+      return active?own.press(input,tick,now,m=>send({t:'input',raceId:active,...m})):input;
     },
   };
 }

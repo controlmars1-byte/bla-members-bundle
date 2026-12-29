@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { impactPose } from './shared/item-impact.js';
+import { makeOthers } from './netplay.js';
 import { loadItems } from './graphics/race-models.js';
 import { raceGrid } from './graphics/race-grid.js';
 
 // Reuse geometry across levels. Distant markers share a single draw call.
 export function fieldView(scene) {
-  const layer = new THREE.Group(), points = new Map();
+  const layer = new THREE.Group(), points = new Map(), others = makeOthers();
   const racers = raceGrid(layer);
   layer.visible=false;
   scene.add(layer);
@@ -18,7 +19,7 @@ export function fieldView(scene) {
   const paints = [0x62ff8a,0xff6a43,0xf78cff,0xffd040].map(color=>new THREE.MeshBasicMaterial({color}));
   const shapes = [globe,bolt,box,coin,beam];
   const effects = [];
-  let track, roster, self, updateAt, updateTick=0, pads, shots = [], used, out, collected;
+  let track, roster, self, pads, shots = [], used, out, collected;
   // Real models take over from the plain shapes as soon as they arrive, even mid-race.
   let models = [];
   function wear(mesh, kind) {
@@ -42,7 +43,7 @@ export function fieldView(scene) {
     installRacer:racers.install,
     reset() {
       layer.visible=false;
-      points.clear();
+      points.clear(); others.reset();
       objects.clear();
       shots=[];
       for (const m of effects) m.visible=false;
@@ -63,27 +64,25 @@ export function fieldView(scene) {
         });
       layer.visible=true;
     },
-    receive(frame) {
-      updateAt = performance.now(); updateTick=frame.tick;
-      const gone = new Set(points.keys());
-      for (const [id,x,y,z,finished,impactUntil=0] of frame.pos) {
-        if (id===self || finished) continue;
+    // `mine` is this phone's own step number, which everybody else's news is compared with.
+    receive(frame, mine = frame.tick) {
+      const racing = frame.pos.filter(([id,,,,finished]) => id!==self && !finished), gone = new Set(points.keys());
+      others.hear(racing.map(([id,x,y,z,,,late=0]) => [id,x/100,y/100,z/100,frame.tick-late]), mine);
+      for (const [id,,,,,impactUntil=0] of racing) {
         gone.delete(id);
-        const next = new THREE.Vector3(x/100,y/100,z/100);
-        const old = points.get(id)?.at ?? next;
-        points.set(id,{ id, impactUntil, from:old.distanceTo(next)>20 ? next : old, next, at:old.clone() });
+        if (!points.has(id)) points.set(id,{ id });
+        points.get(id).impactUntil = impactUntil;
       }
       for (const id of gone) points.delete(id);
       used = new Set(frame.used); out = new Set(frame.out); shots = frame.shots;
     },
     marks(list) { collected = new Set(list); },
-    draw(player, now, light, reducedMotion=false) {
+    draw(player, now, light, reducedMotion=false, mine=0) {
       if (!layer.visible || !pads) return;
-      const t=Math.min(1,Math.max(0,(now-updateAt)/100));
-      const rows = [...points.values()];
+      const rows = [...points.values()], where = others.at(mine);
       for (const r of rows) {
-        r.pose=reducedMotion||!r.impactUntil?null:impactPose(r.impactUntil,updateTick+Math.min(6,(now-updateAt)*.06));
-        r.at.lerpVectors(r.from,r.next,t);
+        Object.assign(r,where.get(r.id));
+        r.pose=reducedMotion||!r.impactUntil?null:impactPose(r.impactUntil,mine-others.lag(r.id));
         r.distance = Math.hypot(r.at.z-player.z,r.at.x-player.x);
       }
       rows.sort((a,b)=>a.distance-b.distance);

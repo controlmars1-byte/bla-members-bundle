@@ -16,7 +16,7 @@ export function makeGlide() {
     correct(p) { const dx = shown.x - p.x, dy = shown.y - p.y, dz = shown.z - p.z; this.reset(p); if (Math.hypot(dx, dy, dz) < 12) { off.x = dx; off.y = dy; off.z = dz; } },
     // `share` is how much of the next step has already passed, from 0 to 1.
     at(p, share, dt = 0) {
-      const jump = !known || Math.hypot(p.x - before.x, p.y - before.y, p.z - before.z) > FAR, fade = Math.exp(-9 * dt);
+      const jump = !known || Math.hypot(p.x - before.x, p.y - before.y, p.z - before.z) > FAR, fade = Math.exp(-5 * dt);
       for (const k of PARTS) shown[k] = jump || k === "facing" && Math.abs(p[k] - before[k]) > 1 ? p[k] : before[k] + (p[k] - before[k]) * share;
       for (const k in off) { off[k] *= fade; if (Math.abs(off[k]) < 0.004) off[k] = 0; shown[k] += off[k]; }
       return shown;
