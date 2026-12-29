@@ -226,10 +226,12 @@ const CK_QUALIFIED_KING_MURAL = `<img class="cks-qualified-king-mural" src="/cou
 function withQualifiedKingPortrait(avatar, mural) {
   return mural ? `<span class="cks-avatar-with-king">${avatar}${mural}</span>` : avatar;
 }
+const phonePreview = typeof location !== 'undefined' && location.pathname === '/court-kings/phone-preview.html';
 async function apiJson(path, method = 'GET', payload = undefined) {
+  if (phonePreview && (method !== 'GET' || path !== 'court-kings/slate' && !/^court-kings\/scorecard(?:\?|$)/.test(path))) throw Error('Read-only public preview');
   const opts = {
     method,
-    credentials: 'same-origin',
+    credentials: phonePreview ? 'omit' : 'same-origin',
     headers: { Accept: 'application/json' },
   };
   if (payload !== undefined) {
@@ -651,7 +653,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   // Visitors see the same cards and breakdown as members; filters, slip and saving stay members-only.
-  const PUBLIC_PAGE = location.pathname.replace(/\/+$/, '') === '/props';
+  const PUBLIC_PAGE = phonePreview || location.pathname.replace(/\/+$/, '') === '/props';
   const GUEST_BLOCKED_ACTS = new Set(['toggle-list','star','toggle-dock','toggle-slip','open-filters','toggle-filter','reset-filters','toggle-pro-alt','quick-start','ps-leaderboard','pick-market','sort-select','sort-col']);
   const GUEST_BLOCKED_VIEWS = new Set(['movers', 'mylist', 'watchlist']);
   const GUEST_BLOCKED_QS = new Set(['leaders', 'cushion', 'minutes_up', 'threes', 'form', 'defense', 'saved']);
@@ -3962,9 +3964,21 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     } catch {}
   }
 
-  hydrateSessionCache();
+  if (!phonePreview) hydrateSessionCache();
 
   function loadAllData() {
+    if (phonePreview) {
+      if (state.previewReady) return;
+      state.previewReady = true;
+      state.mode = 'pro';
+      state.onboardingDone = true;
+      state.watchlist.clear();
+      state.visibleLimit = 12;
+      import('./phone-preview.mjs').then(({ startPreview }) =>
+        startPreview(state, render, () => apiJson('court-kings/slate'), () => disposed)
+      ).catch(() => { state.loading = false; state.error = 'Preview unavailable'; render(); });
+      return;
+    }
     // Progressive independent fetches so slow NBA.com stats never block rendering the prop board
     apiJson('court-kings/slate')
       .then(slateRes => {
@@ -4292,6 +4306,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const el = ev.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act;
+    if (phonePreview && !['view-details','open-mobile-breakdown','close-drawer','pick-log','pick-chart-line','toggle-zones-table','show-more','pick-zone','open-scorecard','close-scorecard','scorecard-signal','scorecard-grade','refresh-scorecard','results-week'].includes(act)) return;
     if (guestVisitor() && GUEST_BLOCKED_ACTS.has(act)) {
       ev.preventDefault();
       return;
@@ -5083,7 +5098,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   // Automatic 15-minute slate poll; filter & mode changes never trigger NBA.com or paid AI requests
   const pollTimer = window.setInterval(() => {
-    if (!document.hidden && !disposed && state.subPage !== 'scorecard') {
+    if (!phonePreview && !document.hidden && !disposed && state.subPage !== 'scorecard') {
       apiJson('court-kings/slate')
         .then(slate => {
           if (!disposed && slate?.props) {

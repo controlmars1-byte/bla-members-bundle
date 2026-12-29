@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" class="ck-guest">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Court Kingz · Guest preview</title>
+<link rel="stylesheet" href="/court-kings/board.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#05150f;color:white;font:16px system-ui,sans-serif;color-scheme:dark}
+#preview{background:linear-gradient(135deg,#103d2e,#061810);padding:24px 16px 12px;border-bottom:1px solid #1e5840}
+#preview div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#preview small{font-size:13px;color:#83f2b4}
+progress{width:100%;height:12px;accent-color:#43f09d;margin:8px 0}
+#preview h1{font-size:23px;letter-spacing:-.6px;margin:12px 0}
+#preview :is(input,select,button){background:#081f16;border:1px solid #39634e;border-radius:12px;font:600 16px system-ui;padding:10px;color:white;min-width:0}
+#preview button{color:#07150c;background:#58ed9c}
+#preview input{width:100%;margin:0 0 8px}#preview select{flex:1}
+body:has(.cks-topbar[hidden]) #preview,.cks-topbar,.cks-rail,.cks-active-chips,.cks-root [data-act="toggle-list"],.cks-root [data-act="star"],.cks-compact-slip,.cks-root [data-act="stake-coins-single"],.cks-root [data-act="toggle-slip"],.cks-root [data-act="open-filters"],.cks-root [data-act="reset-filters"],.cks-root [data-act="set-mode"],.cks-root [data-act="go-page"],.cks-root a{display:none!important}
+.cks-root {--cks-green:#57f8a4;--cks-bg:#05150f;--cks-panel:#0a2019;--cks-card:#0a2019}
+#app .cks-root .cks-mcard-actions [data-act="toggle-list"],#app [data-act="star"],body .cks-filters-portal [data-act="toggle-list"],body .cks-filters-portal [data-act="star"] {display:none!important}
+</style>
+</head>
+<body>
+<section id="preview">
+<div><b>My Progress</b><small id="count">Guest preview</small></div>
+<progress max="1" value="0" aria-label="Players explored"></progress>
+<div><h1>Player Props</h1><button type="button" id="results">Top Results</button></div>
+<input id="player" type="search" placeholder="Search players" aria-label="Search players" maxlength="65">
+<div><select id="market" aria-label="Stat"><option value="all">All stats</option></select>
+<select id="side" aria-label="Side"><option>Both</option><option>Over</option><option>Under</option></select></div>
+</section>
+<main id="app"></main>
+<script type="module">
+import {mountCourtKings} from './board.js';
+mountCourtKings(document.getElementById('app'));
+</script>
+</body></html>

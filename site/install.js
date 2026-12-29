@@ -1,7 +1,7 @@
 /* COURT KINGZ — Landing Page & App Installer Controller (/ and /install)
    Loads live real settled records for King Props & Queen Alts (never invented numbers),
    renders the volumetric 3D dotted wave ribbon behind the frosted-glass stage,
-   controls the pitch video, 4-screen mobile preview, guest Free Token carry-over pill,
+   controls the pitch video, interactive mobile preview, guest Free Token carry-over pill,
    and smart PWA/QR app install tabs. */
 (function () {
   let deferredPrompt = null;
@@ -13,15 +13,6 @@
   const detectedEl = document.querySelector("[data-install-detected]");
   const iosNonSafariEl = document.querySelector("[data-ios-nonsafari]");
   const copyBtn = document.querySelector("[data-copy-install-url]");
-  const captionEl = document.querySelector("[data-preview-caption]");
-
-  const PREVIEW_CAPTIONS = {
-    "shot-charts": "3D Shot Charts — see where a player shoots and how the opponent defends those zones.",
-    points: "Player Props — clear match-up, pace, minutes, and recent form details on every card.",
-    queen: "Queen Alts — real settled results on safer alternate lines.",
-    progress: "My Progress — Play Coins balance, weekly profit or loss, hits, misses, and strike rate.",
-  };
-
   function detectEnvironment() {
     const ua = navigator.userAgent || "";
     const platform = navigator.platform || "";
@@ -55,68 +46,12 @@
     });
   }
 
-  function activatePreviewScreen(screen) {
-    document.querySelectorAll("[data-preview-screen]").forEach((btn) => {
-      const on = btn.getAttribute("data-preview-screen") === screen;
-      btn.classList.toggle("is-active", on);
-      btn.setAttribute("aria-pressed", String(on));
-    });
-    document.querySelectorAll("[data-screen-img]").forEach((img) => {
-      const on = img.getAttribute("data-screen-img") === screen;
-      img.classList.toggle("is-active", on);
-    });
-    if (captionEl && PREVIEW_CAPTIONS[screen]) {
-      captionEl.textContent = PREVIEW_CAPTIONS[screen];
-    }
+  const frame = document.querySelector(".ck-preview-frame");
+  if (frame) {
+    const fit = () => { frame.style.transform = "scale(" + frame.parentElement.clientWidth / 390 + ")"; };
+    fit();
+    new ResizeObserver(fit).observe(frame.parentElement);
   }
-
-  // Always show real settled records beside the percentage, like "83% (10 of 12)". Never invent numbers.
-  function formatRecord(stat) {
-    const hits = Number(stat?.hits) || 0;
-    const misses = Number(stat?.misses) || 0;
-    const decided = Number(stat?.decided ?? (hits + misses)) || 0;
-    if (decided <= 0) return "No settled picks yet";
-    const pct = Math.round((100 * hits) / decided);
-    return `${pct}% (${hits} of ${decided})`;
-  }
-
-  async function loadLiveSignalRecords() {
-    const kingEl = document.querySelector('[data-live-record="king"]');
-    const queenEl = document.querySelector('[data-live-record="queen"]');
-    const metaEl = document.querySelector("[data-live-record-meta]");
-    if (!kingEl && !queenEl) return;
-
-    const paint = (king, queen, note) => {
-      if (kingEl) kingEl.textContent = formatRecord(king);
-      if (queenEl) queenEl.textContent = formatRecord(queen);
-      if (metaEl && note) metaEl.textContent = note;
-    };
-
-    try {
-      const res = await fetch("/api/public/signal-records", { credentials: "same-origin", cache: "no-store" });
-      if (res.ok) {
-        const d = await res.json();
-        const hasAny = (d?.king?.decided || 0) > 0 || (d?.queen?.decided || 0) > 0;
-        if (hasAny) {
-          const span = d.from && d.to && d.from !== d.to ? `Settled slates ${d.from} to ${d.to}. ` : d.to ? `Settled slate ${d.to}. ` : "";
-          paint(d.king, d.queen, `${span}Past results do not promise future results.`);
-          return;
-        }
-      }
-      // Fallback to newest completed public scorecard if aggregate returned empty
-      const scRes = await fetch("/api/court-kings/scorecard", { credentials: "same-origin", cache: "no-store" });
-      if (scRes.ok) {
-        const sc = await scRes.json();
-        const k = sc?.signalsBreakdown?.King?.summary;
-        const q = sc?.signalsBreakdown?.Queen?.summary;
-        const span = sc?.slateDate ? `Latest completed slate (${sc.slateDate}). ` : "";
-        paint(k, q, `${span}Past results do not promise future results.`);
-        return;
-      }
-    } catch {}
-    paint(null, null, "Live settled results appear automatically once a slate finishes. Past results do not promise future results.");
-  }
-
   function renderGuestFreeTokens() {
     const pill = document.getElementById("ck-guest-token-pill");
     const txt = document.getElementById("ck-guest-token-text");
@@ -779,10 +714,6 @@
     tab.addEventListener("click", () => activateTab(tab.getAttribute("data-platform-tab")));
   });
 
-  document.querySelectorAll("[data-preview-screen]").forEach((btn) => {
-    btn.addEventListener("click", () => activatePreviewScreen(btn.getAttribute("data-preview-screen")));
-  });
-
   copyBtn?.addEventListener("click", async () => {
     const installUrl = location.origin + "/install";
     try {
@@ -800,6 +731,6 @@
   setupWayCards();
   setupPitchVideo();
   renderGuestFreeTokens();
-  void loadLiveSignalRecords();
+
   void syncMemberSession();
 })();

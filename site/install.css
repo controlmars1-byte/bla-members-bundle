@@ -1938,3 +1938,5 @@ a.ck-way-card {
     left: var(--ck-menu-center-offset, 0px);
   }
 }
+
+.ck-preview-frame { position:absolute; inset:0; border:0; width:390px; height:844px; transform-origin:top left; }
