@@ -18,7 +18,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--white);overflow:
 .rocket-mode[hidden]{display:none}
 .hud-mid{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .progress{height:6px;border-radius:4px;background:#ffffff22;overflow:hidden}
-#progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--gold));transition:width .12s linear}
+#progress-fill{height:100%;width:100%;transform:scaleX(0);transform-origin:0 50%;background:linear-gradient(90deg,var(--mint),var(--gold))}
 .obstacle-label{font-size:10px;letter-spacing:1.3px;color:#e9eef8;font-weight:800;min-height:14px;text-shadow:0 1px 4px #000c}
 .perf{position:absolute;left:14px;bottom:calc(130px + env(safe-area-inset-bottom));font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#c7ffef;background:#0b1220cc;border:1px solid #1f8f74;border-radius:8px;padding:8px 10px;white-space:pre;pointer-events:none}
 .perf[hidden]{display:none}

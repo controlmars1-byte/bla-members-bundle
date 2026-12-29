@@ -9,6 +9,7 @@ import { CHARACTERS, characterById } from "./shared/characters.js";
 import { COURSE_RECORD_KEY, FINISH_Z, districtLabelAt, obstacleLabelAt, ROCKET_PLATFORM, obstacleState } from "./shared/course.js";
 import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
 import { Arena } from "./arena.js";
+import { makeGlide, makePacer, makeSharpness, trail, writer } from "./smooth.js";
 import { aimCamera, bendPoint } from "./graphics/loop-track.js";
 import { makeLoopMap } from "./graphics/loop-map.js";
 import { buildHead } from "./heads.js";
@@ -29,7 +30,7 @@ const canvas = $("#gl");
 // ---------- renderer ----------
 const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+const sharp = makeSharpness({ top: Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2), apply: (v) => renderer.setPixelRatio(v) });
 renderer.shadowMap.enabled = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -56,6 +57,7 @@ let headMesh = null;
 const rocketFlames = makeRocketFlames();
 const attachHeadAsset = createHeadAssets({ THREE });
 let p = makePlayerState(selected.id);
+const glide = makeGlide(), pacer = makePacer(); glide.reset(p);
 function spawnHead() {
   if (headMesh) scene.remove(headMesh);
   headMesh = buildHead(selected);
@@ -116,12 +118,13 @@ function formatTime(s) {
   const m = Math.floor(ms / 60000), sec = Math.floor(ms / 1000) % 60, cs = Math.floor((ms % 1000) / 10);
   return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}.${String(cs).padStart(2, "0")}`;
 }
-function setStatus(t) { ui.status.textContent = t; }
+const put = writer();
+function setStatus(t) { put(ui.status, t); }
 const ghostPractice = makeGhostPractice({ THREE, scene, settings: steeringControl.closest(".control-settings"), formatTime });
 
 function startRun() {
   raceAudio.unlock(); countdown.reset();
-  p = makePlayerState(selected.id, ghostPractice.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]);
+  p = makePlayerState(selected.id, ghostPractice.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]); glide.reset(p);
   ghostPractice.begin(p);
   presentation = makeRacePresentation();
   raceTime = -3; accumulator = 0; phase = "countdown";
@@ -163,14 +166,16 @@ window.addEventListener("resize", resize); resize();
 
 // ---------- camera ----------
 // `rig` is where the camera sits on the straight court; aimCamera then puts it on the loop.
-const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), rig = new THREE.Vector3(), jolt = new THREE.Vector3();
+const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), camWas = new THREE.Vector3(), rig = new THREE.Vector3(), jolt = new THREE.Vector3();
 function updateCamera(dt, snap = false) {
   const behind = window.innerWidth < window.innerHeight ? 14 : 12;
   const up = window.innerWidth < window.innerHeight ? 9 : 7.5;
-  camPos.set(p.x * 0.65, Math.max(p.y, 0) + up, p.z - behind);
-  camTarget.set(p.x * 0.78, Math.max(p.y, 0) + 2.2, p.z + 15);
+  const me = glide.shown;
+  camWas.copy(camPos);
+  camPos.set(me.x * 0.65, Math.max(me.y, 0) + up, me.z - behind);
+  camTarget.set(me.x * 0.78, Math.max(me.y, 0) + 2.2, me.z + 15);
   if (snap) rig.copy(camPos);
-  else rig.lerp(camPos, 1 - Math.pow(0.001, dt));
+  else trail(rig, camWas, camPos, dt);
   jolt.set(0, 0, 0);
   if (shake > 0) { jolt.set((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0); shake = Math.max(0, shake - dt * 1.4); }
   rig.add(jolt);
@@ -197,8 +202,11 @@ function renderRacePresentation() {
 }
 
 // ---------- main loop ----------
+let hudAt = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!pacer.due(now, phase !== "ready" && phase !== "finished")) return;
+  if (phase === "running" && !document.hidden) sharp.sample(now - lastFrame, Math.max(1000 / 60, pacer.refresh));
   const dtMs = Math.min(100, now - lastFrame); lastFrame = now;
   const dt = dtMs / 1000;
   const inp = sanitiseInput(input.poll(dt));
@@ -214,12 +222,13 @@ function frame(now) {
         if (raceTime >= 0) { raceTime = 0; phase = "running"; setStatus("GO!"); }
         else setStatus(String(Math.ceil(-raceTime)));
       } else {
+        glide.before(p);
         const events = stepPlayer(p, inp, raceTime);
         frameAudioEvents.push(...events);
         raceTime += SIM.dt;
         if (ghostPractice.active) ghostPractice.sample(Math.round(raceTime / SIM.dt), p, events.includes("respawn"));
         for (const e of events) {
-          if (recordRacePresentationEvent(presentation, e, raceTime)) { snapCamera = true; shake = 0; }
+          if (recordRacePresentationEvent(presentation, e, raceTime)) { snapCamera = true; shake = 0; glide.reset(p); }
           if (e.startsWith("hit:")) shake = reducedMotion.matches ? 0 : 0.5;
           if (e === "fall") shake = reducedMotion.matches ? 0 : 0.25;
           if (e === "finish") finishRun();
@@ -236,17 +245,19 @@ function frame(now) {
   }
 
   // obstacles animate from raceTime (frozen at 0 before the gun; visible so players can read the course)
-  const worldTime = Math.max(0, raceTime);
-  arena.update(worldTime, p.z, p.padSeed, p);
-  rocketRunway.visible = Math.abs(p.z - ROCKET_PLATFORM.z) < 150;
+  // The race moves in fixed steps; the picture shows the moment between the last two, so movement is even on any screen.
+  const share = phase === "running" ? Math.min(1, accumulator / SIM.dt) : 1, me = glide.at(p, share, dt);
+  const worldTime = Math.max(0, raceTime - SIM.dt * (1 - share));
+  arena.update(worldTime, me.z, p.padSeed, p);
+  rocketRunway.visible = Math.abs(me.z - ROCKET_PLATFORM.z) < 150;
   const rocketDeck = rocketRunway.visible ? obstacleState(ROCKET_PLATFORM, worldTime).platform : null;
   if (rocketDeck) rocketRunway.position.y = rocketDeck.yOffset;
 
   // head pose
-  const rise = p.grounded && rocketDeck && !rocketDeck.dropped && Math.abs(p.x) < ROCKET_PLATFORM.platformHalf
-    ? rocketRampRise(p.z) : 0;
-  headMesh.position.set(p.x, p.y + rise, p.z);
-  headMesh.rotation.y = p.facing;
+  const rise = p.grounded && rocketDeck && !rocketDeck.dropped && Math.abs(me.x) < ROCKET_PLATFORM.platformHalf
+    ? rocketRampRise(me.z) : 0;
+  headMesh.position.set(me.x, me.y + rise, me.z);
+  headMesh.rotation.y = me.facing;
   const squash = p.dive > 0 ? 0.55 : p.stun > 0 ? 0.85 : 1;
   headMesh.scale.set(1 + (1 - squash) * 0.5, squash, 1 + (1 - squash) * 0.5);
   if (p.purpleFlight?.banked) headMesh.scale.multiplyScalar(0.45);
@@ -271,14 +282,12 @@ function frame(now) {
   countdown.update(phase, raceTime);
 
   // HUD
-  if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
-  else if (phase === "finished") ui.timer.textContent = formatTime(p.finishTime ?? SIM.raceLimit);
-  ui.fill.style.width = `${Math.min(100, (p.z / FINISH_Z) * 100).toFixed(1)}%`;
-  showOnMap(p.z);
+  if (phase === "running") { if (now - hudAt > 45) { hudAt = now; put(ui.timer, formatTime(raceTime)); showOnMap(me.z); ui.fill.style.transform = `scaleX(${Math.min(1, me.z / FINISH_Z).toFixed(4)})`; } setStatus(deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
+  else if (phase === "finished") { put(ui.timer, formatTime(p.finishTime ?? SIM.raceLimit)); showOnMap(p.z); ui.fill.style.transform = "none"; }
   const releaseOpen=purpleReleaseIsOpen(p.purpleFlight);
   const perfect=Boolean(purpleTicks&&p.purplePerfect);
   ui.obstacle.classList.toggle("perfect-release",releaseOpen||perfect);
-  ui.obstacle.textContent = p.courtLiftId ? "COURT LIFT · WAIT" : releaseOpen ? "RELEASE NOW · JUMP" : p.purpleFlight ? "AIM · TAP JUMP ON GREEN" : perfect ? "PERFECT RELEASE" : purpleTicks ? "BANK SHOT · BONUS BOOST" : p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z);
+  put(ui.obstacle, p.courtLiftId ? "COURT LIFT · WAIT" : releaseOpen ? "RELEASE NOW · JUMP" : p.purpleFlight ? "AIM · TAP JUMP ON GREEN" : perfect ? "PERFECT RELEASE" : purpleTicks ? "BANK SHOT · BONUS BOOST" : p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z));
 
   ghostPractice.render(worldTime / SIM.dt, p, phase === "running");
   renderer.render(scene, camera);
