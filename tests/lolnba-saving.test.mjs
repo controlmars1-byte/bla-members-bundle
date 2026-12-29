@@ -36,12 +36,16 @@ test('between rounds the race waits for saving to come back, and stops if it doe
 });
 
 test('on the real server a failed save stops a race at the door and at the end of its countdown', { timeout: 90000 }, async (t) => {
-  const s = await site(t, [], { WHOP_TEST_PAID_EMAILS: 'paid@race.example.com' }), cookie = await s.account('paid@race.example.com'), ws = await s.socket('/api/lolnba/socket', cookie, true), seen = []; ws.on('message', (raw) => { const m = JSON.parse(raw); if (['lobby', 'notice', 'start'].includes(m.t)) seen.push(m); });
-  const until = async (what, ms = 5000) => { for (let i = 0; i < ms / 25; i++) { const m = seen.find(what); if (m) return m; await wait(25); } return null; }, ask = (m) => { seen.length = 0; ws.send(JSON.stringify(m)); };
+  const s = await site(t, [], { WHOP_TEST_PAID_EMAILS: 'paid@race.example.com,second@race.example.com' });
+  const member = async (email) => { const ws = await s.socket('/api/lolnba/socket', await s.account(email), true), seen = []; ws.on('message', (raw) => { const m = JSON.parse(raw); if (['lobby', 'notice', 'start'].includes(m.t)) seen.push(m); });
+    return { ws, seen, ask() { seen.length = 0; ws.send(JSON.stringify({ t: 'join', avatar: 'nix-orbit' })); }, async until(what, ms = 5000) { for (let i = 0; i < ms / 25; i++) { const m = seen.find(what); if (m) return m; await wait(25); } return null; }, state: () => seen.filter((m) => m.t === 'lobby').at(-1)?.state }; };
+  const one = await member('paid@race.example.com'), two = await member('second@race.example.com');
   // The server writes to this name first, so a folder in its place makes every save fail, whoever runs the test.
-  const trap = join(s.dir, 'bla-members-kv.json.tmp'), queued = (m) => m.state === 'queued', paused = (m) => m.t === 'notice' && /paused while we fix saving/.test(m.error);
-  await mkdir(trap); await wait(3100); ask({ t: 'join', avatar: 'nix-orbit' }); assert.ok(await until(paused)); assert.ok(!seen.some(queued), 'refused at the door');
-  await rmdir(trap); await wait(3100); ask({ t: 'join', avatar: 'nix-orbit' }); assert.ok(await until(queued), 'open again once a save has worked');
-  await mkdir(trap); assert.ok(await until(paused, 20000), 'refused as the countdown ends'); await wait(300); assert.equal(seen.filter((m) => m.t === 'lobby').at(-1).state, 'idle'); assert.ok(!seen.some((m) => m.t === 'start'));
-  await rmdir(trap); await wait(3100); ask({ t: 'join', avatar: 'nix-orbit' }); assert.ok(await until((m) => m.t === 'start', 20000), 'and races once saving is back'); ws.close();
+  const trap = join(s.dir, 'bla-members-kv.json.tmp'), queued = (m) => m.state === 'queued', paused = (m) => m.t === 'notice' && /paused while we fix saving/.test(m.error), started = (m) => m.t === 'start';
+  await mkdir(trap); one.ask(); assert.ok(await one.until(paused)); assert.ok(!one.seen.some(queued), 'refused at the door');
+  await rmdir(trap); one.ask(); assert.ok(await one.until(queued), 'open again as soon as a save works');
+  // A good save a moment ago lets nobody else in: saving breaks right after the first member joined, and the second asks straight away.
+  await mkdir(trap); two.ask(); assert.ok(await two.until(paused), 'the second member is refused'); assert.ok(!two.seen.some(queued), 'and was never queued');
+  assert.ok(await one.until(paused, 20000), 'refused as the countdown ends'); await wait(300); assert.equal(one.state(), 'idle'); assert.ok(![...one.seen, ...two.seen].some(started));
+  await rmdir(trap); one.ask(); two.ask(); assert.ok(await one.until(queued) && await two.until(queued), 'two at once, both backed by a save'); assert.ok(await one.until(started, 20000) && await two.until(started), 'and they race once saving is back'); one.ws.close(); two.ws.close();
 });

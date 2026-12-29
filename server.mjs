@@ -9679,21 +9679,22 @@ async function raceMember(req) {
   return uid;
 }
 // Can a race result be saved right now? This really saves something: the last save having worked says nothing about the next one.
-// People joining within the same three seconds share a check; a round about to start always gets its own. No answer in time is a no.
-let ckGameSaveAsk = null, ckGameSaveAt = 0;
-async function ckGameCanSave({ fresh = false } = {}) {
+// Every admission and every start gets a save that began after it was asked for. Those who ask while one is being written share the next.
+let ckGameSaving = null, ckGameSaveNext = null;
+async function ckGameSaveOnce() {
+  // Straight to the saved copy: this is not news for anybody's open page.
+  const key = "lolnba/save-check", row = { at: Date.now() };
+  mem.set(key, row); blaWritten.set(key, row); blaDbQueue(key);
+  if (!blaDbOn) return blaSaveNow() === true;
+  await blaDbFlush();
+  return !blaDbError;
+}
+async function ckGameCanSave() {
   if (!blaDiskOn) return false;
-  if (!fresh && ckGameSaveAsk && Date.now() - ckGameSaveAt < 3000) return ckGameSaveAsk;
-  ckGameSaveAt = Date.now();
-  const save = async () => {
-    // Straight to the saved copy: this is not news for anybody's open page.
-    const key = "lolnba/save-check", row = { at: Date.now() };
-    mem.set(key, row); blaWritten.set(key, row); blaDbQueue(key);
-    if (!blaDbOn) return blaSaveNow() === true;
-    await blaDbFlush();
-    return !blaDbError;
-  };
-  return ckGameSaveAsk = Promise.race([save().catch(() => false), new Promise((done) => setTimeout(done, 4000, false).unref())]);
+  if (ckGameSaving) return ckGameSaveNext ??= ckGameSaving.then(() => { ckGameSaveNext = null; return ckGameCanSave(); });
+  // No answer in time is a no.
+  ckGameSaving = Promise.race([ckGameSaveOnce().catch(() => false), new Promise((done) => setTimeout(done, 4000, false).unref())]).finally(() => { ckGameSaving = null; });
+  return ckGameSaving;
 }
 const gameOnline = createLolnbaRoute({
   origin: () => configFromEnv(key => process.env[key]).origin,

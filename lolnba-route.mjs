@@ -14,7 +14,7 @@ export function createLolnbaRoute({ origin, verifyMember, identify, load, save, 
   const chat = createGameChat({load,save,locked,now});
   const PAUSED = {t:'notice',join:true,error:'New races are paused while we fix saving. Please try again in a few minutes.'};
   // Checked again as each round is about to start, not only when somebody joins.
-  race.startWhen?.(()=>canSave({fresh:true}));
+  race.startWhen?.(()=>canSave());
   const tell = (p, obj) => {
     if (p.ws.readyState === 1 && p.ws.bufferedAmount < 65536) p.ws.send(typeof obj === 'string' ? obj : JSON.stringify(obj));
   };

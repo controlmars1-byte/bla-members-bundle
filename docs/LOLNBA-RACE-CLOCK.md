@@ -22,7 +22,7 @@ One member can start the race alone. The first person in starts the 15-second co
 
 ## Saving has to work (29 December 2026)
 
-The server saves something for real when a member joins and again as each countdown ends. If that save fails, or takes longer than a few seconds, nobody starts. A new race sends everyone back to the lobby with a message. A race already under way waits 15 seconds and asks again, and stops after two minutes. Starts open again only after a save has worked. While the server waits for the answer `msToRace` is 0 and the state stays `queued` or `racing`.
+The server saves something for real when a member joins and again as each countdown ends. A save from a moment earlier is never reused, so each admission has its own. If that save fails, or takes longer than a few seconds, nobody starts. A new race sends everyone back to the lobby with a message. A race already under way waits 15 seconds and asks again, and stops after two minutes. Starts open again only after a save has worked. While the server waits for the answer `msToRace` is 0 and the state stays `queued` or `racing`.
 
 ## Paid members only (29 December 2026)
 
