@@ -23,10 +23,10 @@ test('a filter with no cards says so plainly', () => assert.match(show({ gradeFi
 test('every list links a member name to the stat card', () => {
   for (const f of ['challenge-ladder', 'bot', 'ck-leaderboard-preview', 'ladder-balls']) assert.match(readFileSync(new URL(`../site/gemini/${f}.js`, import.meta.url), 'utf8'), /\/profile\?member=\$\{encodeURIComponent\(/);
 });
-test('the logo matches the page: red on the Challenge Center, the chosen theme in Settings, green everywhere else', () => {
+test('the logo matches the page: green on the Challenge Center 3D Lobby, the chosen theme in Settings, green everywhere else', () => {
   const js = readFileSync(new URL('../site/gemini/ck-ui-theme.js', import.meta.url), 'utf8');
   const pick = (pathname, theme, settings) => new Function('location', 'document', 'normalize', js.match(/const pageTheme = [\s\S]*?;\n/)[0] + 'return pageTheme;')({ pathname }, { documentElement: { getAttribute: () => (settings ? '' : null) } }, (t) => t)(theme);
-  for (const theme of ['green-black', 'red-black', 'black-white']) { for (const page of ['/leaderboard', '/dashboard', '/bot', '/profile']) assert.equal(pick(page, theme), 'green-black'); assert.equal(pick('/challenge-center', theme), 'red-black'); assert.equal(pick('/dashboard', theme, true), theme); }
+  for (const theme of ['green-black', 'red-black', 'black-white']) { for (const page of ['/leaderboard', '/dashboard', '/bot', '/profile', '/challenge-center']) assert.equal(pick(page, theme), 'green-black'); assert.equal(pick('/dashboard', theme, true), theme); }
 });
 test('every signal filter button has its own painted face, so none is ever blank', () => {
   const board = readFileSync(new URL('../site/court-kings/board.js', import.meta.url), 'utf8'), css = readFileSync(new URL('../site/gemini/graffiti-art.css', import.meta.url), 'utf8');
