@@ -719,8 +719,11 @@ function gradeOneScorecardEntry(entry, finalsByGame, { useQueenAlt = false } = {
  * Grades a frozen pregame snapshot strictly against official final box scores WITHOUT modifying `originalScore`.
  */
 // Pick only among qualified offers. Never collapse different games or stat markets.
-export function lowestQueenRows(rows) {
+export function closestQueenRows(rows) {
   const best = new Map();
+  // Compare each posted offer against its own regular line, independent of the outcome.
+  const distance = r => Number.isFinite(r.line) && r.line > 0
+    ? Math.round(Math.abs(10 * r.queenAltLine.line - 7 * r.line) * 1000) : Infinity;
   const score = r => r.rawScore ?? r.originalRawScore ?? r.score ?? r.originalScore ?? 0;
   for (const r of rows) {
     const player = r.playerKey || cleanPlayerKey(r.player || '') || r.espnPlayerId;
@@ -729,9 +732,10 @@ export function lowestQueenRows(rows) {
     if (!player || !game || !r.market || !Number.isFinite(line)) { best.set(r, r); continue; }
     const key = JSON.stringify([player, game, normalizeCkMarket(r.market) || r.market]);
     const old = best.get(key);
-    if (!old || line < old.queenAltLine.line ||
-        (line === old.queenAltLine.line && (score(r) > score(old) ||
-          (score(r) === score(old) && String(r.id) < String(old.id))))) best.set(key, r);
+    if (!old || distance(r) < distance(old) ||
+        (distance(r) === distance(old) && (line < old.queenAltLine.line ||
+          (line === old.queenAltLine.line && (score(r) > score(old) ||
+          (score(r) === score(old) && String(r.id) < String(old.id))))))) best.set(key, r);
   }
   return new Set(best.values());
 }
@@ -774,7 +778,7 @@ export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
     let matchedRaw = sig === 'King' ? combineKingProps(matchedElite, independent) : matchedElite;
     if (sig === 'Queen') {
       // Choose before grading so the final result never changes the selected offer.
-      const keep = lowestQueenRows(matchedRaw);
+      const keep = closestQueenRows(matchedRaw);
       matchedRaw = matchedRaw.filter(e => keep.has(e));
     }
     const gradedSig = sortScorecardEntries(

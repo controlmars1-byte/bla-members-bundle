@@ -1,5 +1,5 @@
 // Research & verified BallDontLie ~30%-reduced alternate Over line selector for Queen Alt Lines.
-import { evaluateTopGroupQualification, lowestQueenRows } from './top-group.mjs?v=two-greens-1';
+import { evaluateTopGroupQualification, closestQueenRows } from './top-group.mjs?v=two-greens-1';
 
 import { normalizeCkMarket } from './scoring.mjs';
 import { LEADERBOARD_BY_CODE, SEASON_RANK_PRESETS, computePerGameLeaders } from './player-stats.mjs';
@@ -197,7 +197,7 @@ export function queenPicks(rows, {postedRows = rows, includePace = true, slateSt
     // Elite itself now needs the last 5 at 70% or better of decided games, so Queen inherits it.
     return q.qualifies;
   });
-  const keep = lowestQueenRows(picks);
+  const keep = closestQueenRows(picks);
   return picks.filter(r => keep.has(r));
 }
 
