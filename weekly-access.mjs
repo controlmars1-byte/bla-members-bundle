@@ -78,3 +78,20 @@ export async function freeWeek(doc,now,read=lookup) {
   const pendingToday=[...kingHistory,...queenHistory].filter(r=>r.grade==='pending'&&r.date===formatEtSlateDate(now)).length;
   return {...doc,kingHistory,queenHistory,pendingToday};
 }
+
+// Use the exact public history for live percentages. Keep private pending rows
+// separate, so a published final cannot also be counted as waiting.
+export function alignWeek(week, settled, now) {
+  const out = {...week, liveOnly:true, kingReplay:false, from:settled.from,
+    signals:{...week.signals,...settled.signals}};
+  const identity = r => JSON.stringify([r.date,r.espnGameId || r.game,r.player,r.market,r.side,r.line]);
+  for (const key of ['kingHistory','queenHistory']) {
+    const history = settled[key];
+    const decided = new Set(history.filter(r=>!r.replay).map(identity));
+    const pending = week[key].filter(r=>r.grade==='pending' && !decided.has(identity(r)));
+    out[key] = history.concat(pending).sort((a,b)=>b.date.localeCompare(a.date));
+  }
+  out.pendingToday = [...out.kingHistory,...out.queenHistory]
+    .filter(r=>r.grade==='pending' && r.date===formatEtSlateDate(now)).length;
+  return out;
+}

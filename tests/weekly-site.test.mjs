@@ -42,6 +42,13 @@ test('weekly draft: access, receipt transitions, account switch, direct routes a
     assert.equal(res.status,200);
   };
   const other=await join('other@weekly.example.com');
+  const self=await (await req('/api/session',free)).json();
+  assert.match(await (await req('/dashboard',free)).text(),new RegExp('data-owner="'+encodeURIComponent(self.id)+'"'));
+  assert.equal((await req('/foundations/account-scope.js')).status,200);
+  const write=cookie=>req('/api/account/state',cookie,{owner:self.id,state:{'ck.stats.watchlist.v1':'["synthetic"]'}});
+  assert.equal((await write(free)).status,200);
+  assert.equal((await write(other)).status,409);
+  assert.doesNotMatch(await (await req('/api/account/state',other)).text(),/synthetic/);
   for(const status of ['trialing','active','past_due','expired']){
     await hook(status);
     // Malformed synthetic requests stop at the existing request-key check for entitled users.

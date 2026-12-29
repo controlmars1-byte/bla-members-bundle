@@ -46,3 +46,14 @@ test('shared raw slate remains intact and free props preserve regular Queen only
   assert.doesNotMatch(JSON.stringify(safe),/king|altLine|11/i);
   assert.equal(raw.props[0].queenAltLine.line,11);
 });
+test('weekly summary shares settled rows and does not re-count a pending pick after it settles', async()=>{
+  const {alignWeek}=await import('../weekly-access.mjs');
+  const row={date:'2026-12-28',player:'Sample',game:'A-B',market:'pts',side:'over',line:22.5};
+  const pending={...row,grade:'pending'};
+  const settled={from:row.date,kingHistory:[{...row,grade:'miss'}],queenHistory:[],signals:{King:{hits:0,misses:1}}};
+  const week=alignWeek({kingHistory:[pending],queenHistory:[pending]},settled,tip);
+  assert.deepEqual(week.signals.King,settled.signals.King);
+  assert.deepEqual(week.kingHistory,settled.kingHistory);
+  assert.deepEqual(week.queenHistory,[pending]);
+  assert.equal(week.guest,undefined);
+});

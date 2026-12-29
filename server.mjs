@@ -1,5 +1,5 @@
 const weeklyDraft = () => process.env.CK_WEEKLY_DRAFT === "1";
-const { premiumAccess, standardSlate, freeResults, freeWeek } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
+const { premiumAccess, standardSlate, freeResults, freeWeek, alignWeek } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
 const { evaluatePreTipSignalSets: weeklySignals } = weeklyDraft() ? await import('./king-signal.mjs') : {};
 import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);
 
@@ -5567,6 +5567,40 @@ async function ckPublicName(kv2, id) {
   const ident = await ckIdentity(kv2, id);
   return ident.displayName && !/@/.test(ident.displayName) ? ident.displayName : "Member"; // never an email address
 }
+async function readSignalHistory(kv2, now) {
+  const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard, guestSignalRecords }, { replayAdditions }, { formatEtSlateDate }] = await Promise.all([
+    import("./site/court-kings/scorecard-server.mjs"),
+    import("./site/court-kings/guest-settled-view.mjs"),
+    import("./king-prop-replay.mjs"),
+    import("./site/court-kings/top-group.mjs"),
+  ]);
+  const dates = await listGuestScorecardDates(kv2, now);
+  const cache = new Map();
+  const readDay = requestedDate => {
+    if (!cache.has(requestedDate)) cache.set(requestedDate, getGradedScorecardFromKv({
+      kv: kv2, requestedDate, nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes
+    }));
+    return cache.get(requestedDate);
+  };
+  const { settledHistory, ...records } = await guestSignalRecords(kv2, dates, readDay,
+    saved => replayAdditions(saved, formatEtSlateDate(now)));
+  if (weeklyDraft()) {
+    for (const label of ["king","queen"]) {
+      const rows=settledHistory[label+"History"].filter(r=>!r.replay);
+      const hits=rows.filter(r=>r.grade==="hit").length;
+      const record={hits,misses:rows.length-hits,decided:rows.length,hitRatePct:rows.length?Math.round(hits*1000/rows.length)/10:null,voids:null,pushes:null};
+      records[label]=record;
+      settledHistory.signals[label==="king"?"King":"Queen"]=record;
+    }
+    settledHistory.kingReplay=false;
+    settledHistory.liveOnly=true;
+    const dates=[...settledHistory.queenHistory,...settledHistory.kingHistory].filter(r=>!r.replay).map(r=>r.date).sort();
+    records.from=settledHistory.from=dates[0]||null;
+    records.to=settledHistory.to=dates.at(-1)||null;
+    records.slatesCounted=new Set(dates).size;
+  }
+  return {settledHistory,records,dates,readDay,newestCompletedGuestScorecard};
+}
 async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest = true) {
   if (m !== "GET") return deny(401, "Sign in required");
   if (route === "forum" || route.startsWith("forum/") || route === "live-chat" || route.startsWith("live-chat/")) return deny(401, "Members only");
@@ -5616,37 +5650,7 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     return json2(200, await getPlayerStats(kv2));
   }
   if (route === "court-kings/scorecard" || route === "public/signal-records") {
-    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard, guestSignalRecords }, { replayAdditions }, { formatEtSlateDate }] = await Promise.all([
-      import("./site/court-kings/scorecard-server.mjs"),
-      import("./site/court-kings/guest-settled-view.mjs"),
-      import("./king-prop-replay.mjs"),
-      import("./site/court-kings/top-group.mjs"),
-    ]);
-    const dates = await listGuestScorecardDates(kv2, now);
-    const cache = new Map();
-    const readDay = requestedDate => {
-      if (!cache.has(requestedDate)) cache.set(requestedDate, getGradedScorecardFromKv({
-        kv: kv2, requestedDate, nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes
-      }));
-      return cache.get(requestedDate);
-    };
-    const { settledHistory, ...records } = await guestSignalRecords(kv2, dates, readDay,
-      saved => replayAdditions(saved, formatEtSlateDate(now)));
-    if (weeklyDraft()) {
-      for (const label of ["king","queen"]) {
-        const rows=settledHistory[label+"History"].filter(r=>!r.replay);
-        const hits=rows.filter(r=>r.grade==="hit").length;
-        const record={hits,misses:rows.length-hits,decided:rows.length,hitRatePct:rows.length?Math.round(hits*1000/rows.length)/10:null,voids:null,pushes:null};
-        records[label]=record;
-        settledHistory.signals[label==="king"?"King":"Queen"]=record;
-      }
-      settledHistory.kingReplay=false;
-      settledHistory.liveOnly=true;
-      const dates=[...settledHistory.queenHistory,...settledHistory.kingHistory].filter(r=>!r.replay).map(r=>r.date).sort();
-      records.from=settledHistory.from=dates[0]||null;
-      records.to=settledHistory.to=dates.at(-1)||null;
-      records.slatesCounted=new Set(dates).size;
-    }
+    const {settledHistory,records,dates,readDay,newestCompletedGuestScorecard}=await readSignalHistory(kv2,now);
     if (route === "public/signal-records") return json2(200, records);
     const day = await newestCompletedGuestScorecard(kv2, dates, readDay, str(url.searchParams.get("date"), 16) || "");
     return json2(200, { ...day, settledHistory });
@@ -6019,10 +6023,12 @@ async function handle(req, deps) {
     return json2(200, { ok: true });
   }
   if (route === "account/state" || route === "account/sync") {
-    if (route === "account/state" && m === "GET") return json2(200, { ok: true, state: ckReadState(user.id) });
+    if (route === "account/state" && m === "GET") return json2(200, { ok: true,
+      ...(weeklyDraft() ? {owner:user.id} : {}), state: ckReadState(user.id) });
     if (m !== "PUT" && m !== "POST") return deny(405, "GET, PUT or POST only");
     if ((req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() !== "application/json") return deny(415, "JSON required");
     const b = await body(req);
+    if (weeklyDraft() && b.owner !== user.id) return deny(409, "Account changed");
     const mergeMissing = route === "account/sync" || b.mergeMissing === true;
     const state = await ckWriteState(user.id, b.state || b.local || {}, { mergeMissing });
     return json2(200, { ok: true, state });
@@ -6163,7 +6169,11 @@ async function handle(req, deps) {
       if (m !== "GET") return deny(405, "GET only");
       const { getWeekResults } = await import("./site/court-kings/scorecard-server.mjs");
       const { replayAdditions } = await import("./king-prop-replay.mjs");
-      const week=await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) });
+      let week=await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) });
+      if (weeklyDraft()) {
+        const {settledHistory}=await readSignalHistory(kv2,Number(now));
+        week=alignWeek(week,settledHistory,Number(now));
+      }
       return json2(200, await weeklyPremium(user,now) ? week : await freeWeek(week,Number(now)));
     }
     case "court-kings/list": {
@@ -9411,13 +9421,17 @@ async function requireDashboardMember(req, res) {
   }
   return true;
 }
+async function accountShell(id) {
+  const html=await readFile(path.join(ROOT,"index.html"),"utf8");
+  return html.replace("<head>",()=>'<head><script src="/foundations/account-scope.js" data-owner="'+encodeURIComponent(id)+'"></script>');
+}
 async function servePublicPage(req, res, head) {
   const u = new URL(req.url || "/", "http://x");
   const clean = (u.pathname.replace(/\/+$/, "") || "/");
   if (weeklyDraft()) {
     if (clean === "/") {
       if (await signedInMember(req)) return redirectPublic(res,"/dashboard"+u.search);
-      const html=(await readFile(path.join(ROOT,"index.html"),"utf8"))
+      const html=(await accountShell("guest"))
         .replace('<meta name="robots" content="noindex" />','<link rel="canonical" href="https://court-kingz.com/" />');
       res.writeHead(200,{...SEC,"content-type":"text/html; charset=utf-8","cache-control":"private, no-store","vary":"Cookie"});
       return res.end(head?undefined:html);
@@ -9652,6 +9666,12 @@ async function serveStatic(pathname, req, res, head) {
     }
     if (!(await requireDashboardMember(req, res))) return;
     file = path.join(ROOT, "index.html");
+  }
+  if (weeklyDraft() && file === path.join(ROOT,"index.html")) {
+    const access=await pageMemberAccess(req);
+    const html=await accountShell(access.ok ? access.user.id : "guest");
+    res.writeHead(200,{...SEC,"content-type":"text/html; charset=utf-8","cache-control":"private, no-store","vary":"Cookie","x-robots-tag":"noindex, follow"});
+    return res.end(head?undefined:html);
   }
   const ext = path.extname(file).toLowerCase();
   const image = [".webp", ".png", ".jpg", ".jpeg", ".svg", ".woff2", ".woff", ".gif", ".ico"].includes(ext);

@@ -1089,7 +1089,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   // Pro only: Alt Lines switch. On by default; the member's choice is kept on this device and never reaches Beginner.
   function canSeePremium() {
-    return !guestVisitor() && Boolean(state.slate) && state.slate.premiumSignals !== false;
+    return !guestVisitor() && Boolean(state.slate) && (document.documentElement.hasAttribute('data-ck-owner') ? state.slate.premiumSignals === true : state.slate.premiumSignals !== false);
   }
   function proAltLinesOn() {
     return state.mode === 'pro' && canSeePremium() && state.proAltLines;
