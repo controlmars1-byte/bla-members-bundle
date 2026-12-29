@@ -10,16 +10,49 @@
   <link rel="stylesheet" href="./lobby.css">
   <script defer src="/gemini/street-hoop.js"></script>
   <script defer src="/gemini/street-arena.js"></script>
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=2">
   <link rel="stylesheet" href="/theme/ck-prism.css">
   <link rel="stylesheet" href="./race-lobby.css">
   <link rel="stylesheet" href="/gemini/lobby-poker.css">
   <script defer src="/gemini/lobby-poker.js"></script>
+  <!-- The old game let phones keep its files for a day, so the first visit after 29 December 2026 could mix old files with this page.
+       The files both games have are asked for under a new address here. Members' files are never kept any more, so this can go in January. -->
   <script type="importmap">
   {
     "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "./arena.js": "./arena.js?v=2",
+      "./ghost-practice.js": "./ghost-practice.js?v=2",
+      "./heads.js": "./heads.js?v=2",
+      "./input.js": "./input.js?v=2",
+      "./presentation.js": "./presentation.js?v=2",
+      "./smooth.js": "./smooth.js?v=2",
+      "./steering.js": "./steering.js?v=2",
+      "./graphics/court-kart.js": "./graphics/court-kart.js?v=2",
+      "./graphics/head-assets.js": "./graphics/head-assets.js?v=2",
+      "./graphics/head-slots.js": "./graphics/head-slots.js?v=2",
+      "./graphics/hoop-fire.js": "./graphics/hoop-fire.js?v=2",
+      "./graphics/kart-style.js": "./graphics/kart-style.js?v=2",
+      "./graphics/lava-tiles.js": "./graphics/lava-tiles.js?v=2",
+      "./graphics/loop-map.js": "./graphics/loop-map.js?v=2",
+      "./graphics/loop-track.js": "./graphics/loop-track.js?v=2",
+      "./graphics/night-court-art.js": "./graphics/night-court-art.js?v=2",
+      "./graphics/race-audio.js": "./graphics/race-audio.js?v=2",
+      "./graphics/rocket-visuals.js": "./graphics/rocket-visuals.js?v=2",
+      "./graphics/shot-clock-half-court.js": "./graphics/shot-clock-half-court.js?v=2",
+      "./graphics/track-life.js": "./graphics/track-life.js?v=2",
+      "./graphics/trackside.js": "./graphics/trackside.js?v=2",
+      "./shared/characters.js": "./shared/characters.js?v=2",
+      "./shared/constants.js": "./shared/constants.js?v=2",
+      "./shared/course.js": "./shared/course.js?v=2",
+      "./shared/purple-bank.js": "./shared/purple-bank.js?v=2",
+      "./shared/race-countdown.js": "./shared/race-countdown.js?v=2",
+      "./shared/race-ghost.js": "./shared/race-ghost.js?v=2",
+      "./shared/rocket-mode.js": "./shared/rocket-mode.js?v=2",
+      "./shared/sim.js": "./shared/sim.js?v=2",
+      "./shared/spring-pad-roles.js": "./shared/spring-pad-roles.js?v=2",
+      "./shared/spring-shortcut.js": "./shared/spring-shortcut.js?v=2"
     }
   }
   </script>
@@ -132,7 +165,7 @@
   <dialog id="spam-warning"><p>Please stop sending repeated messages. Further spam will block game access pending review.</p>
     <form method="dialog"><button>OK</button></form>
   </dialog>
-  <script type="module" src="./main.js"></script>
-  <script src="./full-screen.js" defer></script>
+  <script type="module" src="./main.js?v=2"></script>
+  <script src="./full-screen.js?v=2" defer></script>
 </body>
 </html>
