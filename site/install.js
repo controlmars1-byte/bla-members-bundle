@@ -131,11 +131,7 @@
     const kingDetailEl = document.querySelector('[data-live-record-detail="king"]');
     const queenDetailEl = document.querySelector('[data-live-record-detail="queen"]');
     const metaEl = document.querySelector("[data-live-record-meta]");
-    const cardMetaEl = document.querySelector("[data-live-record-card-meta]");
-    const cardTermsEl = document.querySelector("[data-live-record-terms]");
-    if (!kingEl && !queenEl && !cardMetaEl && !cardTermsEl) return;
-
-    const termsTail = "Billed in USD; exact renewal dates and cancellation terms are disclosed before checkout. Existing paid subscriptions stay unchanged. Play Coins have no cash value; 18+ only; past results do not promise future results.";
+    if (!kingEl && !queenEl) return;
 
     const paint = (rawKing, rawQueen, periodLabel, spanSentence) => {
       const k = parseSignalStat(rawKing);
@@ -145,23 +141,6 @@
       if (kingDetailEl) kingDetailEl.textContent = formatDetail(k, periodLabel);
       if (queenDetailEl) queenDetailEl.textContent = formatDetail(q, periodLabel);
       if (metaEl) metaEl.textContent = spanSentence;
-
-      const hasAny = Boolean((k && !k.empty) || (q && !q.empty));
-      if (cardMetaEl) {
-        cardMetaEl.textContent = hasAny
-          ? `${periodLabel ? `${periodLabel} ET` : "Settled Results"}`
-          : "Same source as Results";
-      }
-      if (cardTermsEl) {
-        const fmtCard = (p) =>
-          p && !p.empty
-            ? `${p.pct}% (${p.hits}H-${p.misses}M, ${p.decided} decided, ${formatExcluded(p)})`
-            : "no settled picks yet";
-        const recordSummary = hasAny
-          ? `King Props: ${fmtCard(k)}. Queen Alt Lines: ${fmtCard(q)}${periodLabel ? ` (${periodLabel} ET)` : ""}. `
-          : "No settled King Props or Queen Alt Lines records are available yet — live hits, misses, decided sample, and voids populate automatically from Results. ";
-        cardTermsEl.textContent = recordSummary + termsTail;
-      }
     };
 
     try {
