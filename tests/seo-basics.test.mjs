@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const read = (p) => readFileSync(new URL("../site/" + p, import.meta.url), "utf8");
 
 test("public pages carry a description, canonical and an on-topic title", () => {
-  for (const [file, url] of [["install.html", "/"], ["leaderboard.html", "/leaderboard"], ["challenge-center.html", "/challenge-center"]]) {
+  for (const [file, url] of [["install.html", "/signup"], ["leaderboard.html", "/leaderboard"], ["challenge-center.html", "/challenge-center"]]) {
     const html = read(file);
     assert.match(html, /<meta name="description" content="[^"]{60,200}"/, file);
     assert.match(html, new RegExp(`<link rel="canonical" href="https://court-kingz.com${url}"`), file);

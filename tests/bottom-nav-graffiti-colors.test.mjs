@@ -108,7 +108,7 @@ test(
     );
     const server = await serveSiteRoot();
     const { port } = server.address();
-    const browser = await chromium.launch();
+    const browser = await chromium.launch({executablePath:process.env.CHROME_BIN||undefined});
     try {
       const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
       await page.goto(`http://127.0.0.1:${port}/__ci_test_bottom_nav_fixture.html`);
