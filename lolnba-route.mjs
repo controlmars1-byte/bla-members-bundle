@@ -223,8 +223,7 @@ export function createLolnbaRoute({ origin, verifyMember, identify, load, save, 
       else if (http.listenerCount('upgrade')===1) raw.destroy();
     };
     http.on('upgrade',on);
-    // 50 looks a second while a race is on or coming up. Members who only sit in the lobby need four, and with nobody here one is enough:
-    // the race clock used a good part of what this server has, day and night, while nobody was playing.
+    // 50 looks a second while a race is on or coming up. Members who only sit in the lobby need four, and with nobody here one is enough.
     let updates=null, pace=0;
     const keepPace=()=>{
       const want = race.heat || race.resting !== true ? 20 : peers.size || grace.size || pending.size ? 250 : 1000;

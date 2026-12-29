@@ -22,6 +22,8 @@ The pages open two to three times faster since 29 Dec 2026. These are the rules 
 - Draw again only when an answer differs from what the page shows.
 - Sign up with `CKLiveRefresh.register` once, not once now and once more when the page is ready.
 
-**The server makes the prop list only when something in it may have changed** (`createLists` in `site/site-speed.mjs`), because nobody else gets an answer while it does. If something new goes into the list, call `lists.changed()` when it is saved. No timer on the server runs faster than it has to: the race clock looks 50 times a second only while a race is on or coming up.
+**The server makes the prop list only when something in it may have changed** (`createLists` in `site/site-speed.mjs`), because nobody else gets an answer while it does. If something new goes into the list, call `lists.changed()` when it is saved.
+
+**One heavy job holds up everybody, and every race.** The server does one thing at a time, and Render's free size gives it a seventh of a processor: a job that takes a computer a quarter of a second takes that server two. So a big job pauses between its parts (`await breathe()`), and nothing that needs the whole prop list runs once per member. The next tip-off was looked up that way for everybody on a ladder: two seconds of standstill every minute with 15 members. No timer on the server runs faster than it has to: the race clock looks 50 times a second only while a race is on or coming up.
 
 **One file, one address.** A script is loaded and run once, however the others write its address. A picture that a stylesheet and a page both show belongs in `SHOWN_PLAIN` in `site/site-speed.mjs`.

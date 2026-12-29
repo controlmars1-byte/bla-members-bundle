@@ -8,7 +8,10 @@ import test from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 import vm from 'node:vm';
 import { alike, readList } from '../site/court-kings/fresh-list.mjs';
-import { createLists, hasList, namedList, onlyNewTime, SHOWN_PLAIN } from '../site/site-speed.mjs';
+import { createLists, hasList, listText, namedList, onlyNewTime, SHOWN_PLAIN } from '../site/site-speed.mjs';
+import { standardSlate, standardSlateInParts } from '../weekly-access.mjs';
+import { evaluatePreTipSignalSets } from '../king-signal.mjs';
+import { queenLeaders } from '../site/court-kings/queen-signal.mjs';
 import { createLolnbaRoute } from '../lolnba-route.mjs';
 import { createRace, COUNTDOWN_MS } from '../lolnba-race.mjs';
 import { site } from './helpers-lolnba-site.mjs';
@@ -45,6 +48,24 @@ test('everything the list is made from counts as news for it', () => {
   const server = readFileSync(join(SITE, '../server.mjs'), 'utf8'), keys = new RegExp(/if \(\/(\S+?)\/\.test\(k\)\) lists\.changed\(\);/.exec(server)[1]);
   for (const key of ['research/latest', 'research/card-batches/v1', 'research/card-edits/v1', 'blt/markets', 'court-kings/nba-traditional/v3/2026-27']) assert.match(key, keys); for (const key of ['court-kings/scorecard/v1/2026-12-30', 'court-kings/list:x', 'blt/account/x', 'ladder/follow/x']) assert.doesNotMatch(key, keys, 'this comes out of the list or has nothing to do with it');
   assert.match(server, /onAltLinesUpdated: \(\) => \{\s*lists\.changed\(\);\s*try \{ ckBumpLive\("props"\)/); assert.match(server, /getExternalSlate\(Date\.now\(\), true\)\)\s*\.then\(\(\) => \{ lists\.changed\(\); ckBumpLive\("props"\)/, 'new prices: first the old list goes, then the pages hear of it'); assert.match(server, /lastKingSignature = signature;\s*lists\.changed\("member"\);\s*ckBumpLive\("props"\)/);
+});
+
+test('a list made in parts is the very same list, and everybody else gets a turn in between', async () => {
+  const props = Array.from({ length: 1001 }, (_, i) => ({ ...card('P' + i, i % 40 + .5, hours(3)), side: i % 2 ? 'over' : 'under', signals: ['King', 'Queen', 'Block'], altLines: [i], queenAltLine: { line: 1 }, isAltLine: i % 90 === 0, note: i % 5 ? undefined : null })), ids = props.filter((_, i) => i % 7 === 0).map((r) => r.id); let turns = 0; const pause = async () => { turns++; };
+  for (const list of [listOf(props, { kingProps: { ids: ['a'], until: 5 }, premiumSignals: true }), listOf(props.slice(0, 200)), listOf([]), { stale: true }]) { const at = JSON.stringify(list); assert.equal(JSON.stringify(await standardSlateInParts(list, ids, pause)), JSON.stringify(standardSlate(list, ids))); assert.equal(await listText(list, pause), at); assert.equal(JSON.stringify(list), at, 'nothing in it was touched'); assert.equal(namedList(list, await listText(list, pause)).name, namedList(list).name); }
+  assert.equal(turns, 6 + 6 + 6 + 1, 'the longest list: six parts to clean, six to write down (twice here)');
+});
+
+test('the next tip-off is looked up once for all members, and again when it has passed', async () => {
+  const code = /let ckNextTip = null;\nasync function ckNextSlateTip[\s\S]*?\n}\n/.exec(readFileSync(join(SITE, '../server.mjs'), 'utf8'))[0]; let looks = 0, tip = '2026-12-30T00:00:00.000Z'; const world = { process: { env: {} }, Date, Math, Number, Infinity, ckFindNextTip: async () => { looks++; await wait(1); return { tipUTC: tip, n: looks }; } }; vm.runInNewContext(code + ';this.next = ckNextSlateTip;', world);
+  const base = Date.parse('2026-12-29T23:00:00Z'), next = (after) => world.next({}, new Date(base + after * 1000)), all = await Promise.all(Array.from({ length: 15 }, () => next(0))); assert.equal(looks, 1); assert.ok(all.every((one) => one.n === 1)); await next(49); assert.equal(looks, 1); await next(51); assert.equal(looks, 2);
+  await next(3590); tip = '2026-12-30T00:30:00.000Z'; await next(3601); assert.equal(looks, 4, 'that game has started: look for the one after it'); tip = null; await next(4000); await next(4005); assert.equal(looks, 5); await next(4011); assert.equal(looks, 6, 'nothing found is not kept for long'); world.process.env.NODE_ENV = 'test'; await next(4011); assert.equal(looks, 7);
+});
+
+test('signals for the very same rows, averages and time are worked out once, and never kept for others', () => {
+  const players = Array.from({ length: 60 }, (_, i) => ({ id: i + 1, name: 'P' + i, GP: 30, MIN: 900, PTS: 900 - i, REB: 300 - i, STL: 60 - i % 9, BLK: 40 - i % 7, AST: 200 - i, FG3M: 90 - i })), statsData = { status: 'fresh', players }, slate = listOf([card('One', 20.5, hours(3)), card('Two', 11.5, hours(5))]), nowMs = Date.now(), look = (more = {}) => evaluatePreTipSignalSets({ slate, statsData, nowMs, ...more });
+  const first = look(); assert.equal(first.evaluated, true); assert.equal(look(), first); assert.equal(look({ slate: { ...slate, kingProps: { ids: [], until: 1 } }, nowMs: new Date(nowMs) }), first, 'the same rows in another wrapping'); for (const other of [{ nowMs: nowMs + 1 }, { statsData: { ...statsData } }, { slate: { ...slate, props: [...slate.props] } }, { slate: { ...slate, stale: true } }, { includePace: false }]) assert.notEqual(look(other), first);
+  assert.equal(look({ slate: null }).idsBySignal.get('King').size, 0); const leaders = queenLeaders(statsData); assert.equal(queenLeaders({ ...statsData }), leaders); assert.deepEqual(queenLeaders({ status: 'fresh', players: [...players] }), leaders); assert.equal(queenLeaders({ status: 'stale', players }).size, 0);
 });
 
 test('a save with nothing new in it but the time is no news', () => {

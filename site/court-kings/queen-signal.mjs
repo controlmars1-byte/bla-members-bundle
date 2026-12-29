@@ -165,13 +165,18 @@ export function genuineQueenAlt(row) {
 
 /** Season leaders for the Rebound, Steal and Block Signals: Map<market, Set<nbaPlayerId>>. Empty unless the season stats are fresh. */
 export function queenLeaders(stats) {
+  if (stats?.status !== 'fresh' || !Array.isArray(stats.players)) return new Map();
+  const known = leadersOf.get(stats.players);
+  if (known) return known;
   const leaders = new Map();
-  if (stats?.status !== 'fresh' || !Array.isArray(stats.players)) return leaders;
   for (const { code } of SEASON_RANK_PRESETS) {
     leaders.set(LEADERBOARD_BY_CODE.get(code).ckMarket, new Set(computePerGameLeaders(stats.players, code).map(p => p.id)));
   }
+  leadersOf.set(stats.players, leaders);
   return leaders;
 }
+// Asked for several times on every look at the board, always for the same players: worked out once.
+const leadersOf = new WeakMap();
 
 /**
  * Queen Alt Lines require an Elite Over and a glowing posted alternate quote.

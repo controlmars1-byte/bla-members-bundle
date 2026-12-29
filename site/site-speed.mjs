@@ -34,13 +34,22 @@ export function squeeze(bytes, enc, quality = 9) {
 
 // Only the times do not count for the name: when the list was made (the first two things in it), and how long the King Props in it hold (`until`, which
 // goes along in a header).
-export function namedList(list) {
-  const until = Number(list?.kingProps?.until) || 0, bytes = Buffer.from(JSON.stringify(list));
-  const inside = until ? Buffer.from(JSON.stringify({ ...list, kingProps: { ...list.kingProps, until: 0 } })) : bytes, times = /^\{(?:"(?:generatedAt|fetchedAt)":"[^"]*",)*/.exec(inside.toString('latin1', 0, 200))?.[0].length ?? 0;
+export function namedList(list, text = JSON.stringify(list)) {
+  const until = Number(list?.kingProps?.until) || 0, bytes = Buffer.from(text), kings = (end) => `"kingProps":${JSON.stringify({ ...list.kingProps, until: end })}`;
+  const inside = until ? Buffer.from(text.replace(kings(list.kingProps.until), () => kings(0))) : bytes, times = /^\{(?:"(?:generatedAt|fetchedAt)":"[^"]*",)*/.exec(inside.toString('latin1', 0, 200))?.[0].length ?? 0;
   return { bytes, name: `W/"list-${createHash('sha256').update(inside.subarray(times)).digest('hex').slice(0, 16)}"`, until };
 }
 const bare = (name) => String(name ?? '').trim().replace(/^W\//, '');
 export const hasList = (asked, name) => String(asked ?? '').split(',').some((one) => bare(one) === bare(name));
+
+// Big jobs stop for a moment between their parts, so that everybody else, and the race, gets an answer in the meantime.
+export const breathe = () => new Promise((go) => setImmediate(go));
+// The same text as JSON.stringify(list), a few hundred rows at a time.
+export async function listText(list, pause = breathe) {
+  if (!Array.isArray(list?.props) || list.props.length <= 200) return JSON.stringify(list); const parts = [], here = '<the rows go here>';
+  for (let i = 0; i < list.props.length; i += 200) { parts.push(JSON.stringify(list.props.slice(i, i + 200)).slice(1, -1)); await pause(); }
+  const [before, after] = JSON.stringify({ ...list, props: here }).split(JSON.stringify(here)); return `${before}[${parts.join()}]${after}`;
+}
 
 // One list for everybody of the same kind. Making it takes the server a second or more, and nobody else gets an answer in the meantime. So it is made
 // again only when something in it may have changed: on news (changed), or after a while, because some of it depends on the time. `build` can say that
@@ -51,9 +60,9 @@ export function createLists({ keep = {}, usual = 45_000, late = 110_000, now = D
     const hit = lists.get(kind), age = hit?.body ? now() - hit.at : Infinity, long = hit?.long ?? usual; if (age < long) return Promise.resolve(hit.body);
     const ready = age < long + late; // It goes out at once. The new one is made a moment later, so that it does not hold up the page that is just opening.
     const run = hit?.run || (async () => {
-      if (ready) await wait(1500); let hold = keep[kind] ?? usual; const from = news, made = namedList(await build(() => { hold = usual; })), was = lists.get(kind)?.body;
+      if (ready) await wait(1500); let hold = keep[kind] ?? usual; const from = news, list = await build(() => { hold = usual; }); const made = namedList(list, await listText(list)), was = lists.get(kind)?.body;
       // Still the same list: what was squeezed before goes out again. (King Props carry their own end, so that list is always the new one.)
-      const body = was?.name === made.name && !made.until ? was : made; if (!body.br) { body.br = pack(body.bytes); body.br.catch(() => { delete body.br; }); }
+      const body = was?.name === made.name && !made.until ? was : made; if (!body.br && !body.until) { body.br = pack(body.bytes); body.br.catch(() => { delete body.br; }); } // (that one is squeezed when somebody needs all of it)
       lists.set(kind, { at: from === news ? now() : now() - hold, long: hold, body }); return body; // news came while it was made: good enough for now, and made again next time
     })().catch((e) => { lists.delete(kind); throw e; });
     lists.set(kind, { ...hit, run }); if (!ready) return run; run.catch(() => {}); return Promise.resolve(hit.body);

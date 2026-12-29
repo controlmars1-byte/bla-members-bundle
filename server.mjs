@@ -1,7 +1,7 @@
 // Enable the membership transition on the hosted web service. Keep an explicit rollback override.
 if (process.env.RENDER === 'true' && process.env.NODE_ENV !== 'test') process.env.CK_WEEKLY_DRAFT ??= '1';
 const weeklyDraft = () => process.env.CK_WEEKLY_DRAFT === "1";
-const { premiumAccess, standardSlate, freeResults, freeWeek, alignWeek, accountView } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
+const { premiumAccess, standardSlateInParts, freeResults, freeWeek, alignWeek, accountView } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
 const { evaluatePreTipSignalSets: weeklySignals } = weeklyDraft() ? await import('./king-signal.mjs') : {};
 import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);
 
@@ -4543,11 +4543,19 @@ function ckPersonalLadderView(row, bankroll, currency, official) {
     neverPlacesBets: true,
   };
 }
+// Finding the next tip-off takes the whole prop list. Every member on a ladder needs it once a minute, so it is found once for all of them. It used to
+// be found again for each: with 15 members nobody got an answer from the site for two seconds, every minute.
+let ckNextTip = null;
 async function ckNextSlateTip(kv2, now) {
   if (process.env.BLA_TEST_NEXT_SLATE_TIP) {
     const tip = Date.parse(process.env.BLA_TEST_NEXT_SLATE_TIP);
     if (Number.isFinite(tip)) return { tipUTC: new Date(tip).toISOString(), source: "test-slate", label: "Test slate", games: [{ label: "Test slate", tipUTC: new Date(tip).toISOString() }] };
   }
+  const age = ckNextTip ? Math.abs(+now - ckNextTip.at) : Infinity, known = age < 50_000 ? await ckNextTip.found : null;
+  if (known && process.env.NODE_ENV !== "test" && (known.tipUTC ? Date.parse(known.tipUTC) > +now : age < 10_000)) return known; // no game found: asked again soon
+  return (ckNextTip = { at: +now, found: ckFindNextTip(kv2, now) }).found;
+}
+async function ckFindNextTip(kv2, now) {
   try {
     const svc = await getCkSlateService();
     const slate = await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false });
@@ -5647,7 +5655,8 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     return ckJsonBody(await ckSharedSlate("public", async (again) => {
       const safe = ckPublicSlate(await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }));
       if (!safe.props.length || (await svc.getExternalSlate(Date.now())).analytics?.weak) again(); // ESPN did not really answer: look again in a minute
-      return weeklyDraft() ? standardSlate(safe) : safe;
+      await breathe();
+      return weeklyDraft() ? standardSlateInParts(safe,[],breathe) : safe;
     }), req);
   }
   if (route === "court-kings/player-stats") {
@@ -6124,9 +6133,11 @@ async function handle(req, deps) {
       const testerCards = await ckResearchCards(kv2, now);
       const make = async () => {
         const base = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
+        await breathe();
         const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
         const stats = await getPlayerStats(kv2).catch(() => null);
         const slate = await ckMemberKingSlate(kv2,base,now,stats).catch(() => base);
+        await breathe();
         if (force || now - (globalThis.__ckLastScorecardSyncAt || 0) >= 90_000) {
           globalThis.__ckLastScorecardSyncAt = now;
           void Promise.all([
@@ -6140,7 +6151,7 @@ async function handle(req, deps) {
         }
         if (weeklyDraft() && !premium) {
           const signals=weeklySignals({slate,statsData:stats,nowMs:Number(now)});
-          return standardSlate(slate,signals.idsBySignal?.get("Queen"));
+          return standardSlateInParts(slate,signals.idsBySignal?.get("Queen"),breathe);
         }
         return weeklyDraft() ? {...slate,premiumSignals:true} : slate;
       };
@@ -9776,7 +9787,7 @@ function ckPacked(file, etag, enc) {
   ckPackedFiles.set(key, { etag, body });
   return body;
 }
-import { createSiteSpeed, hasList, lists, namedList, onlyNewTime, squeeze } from "./site/site-speed.mjs";
+import { breathe, createSiteSpeed, hasList, lists, namedList, onlyNewTime, squeeze } from "./site/site-speed.mjs";
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
 import { assignStarter, cleanPlayerDp, nextAvatar, topListPlayers } from "./site/member-starter-dp.mjs";
 // ---- LOL NBA and its poker: paid members only (owner, 29 Dec 2026) ----
