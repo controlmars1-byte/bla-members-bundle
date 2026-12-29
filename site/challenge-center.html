@@ -704,7 +704,10 @@
   <script src="/gemini/token-board.js?v=4" defer></script>
   <script src="/gemini/ladder-balls.js?v=9" defer></script>
   <script type="module">
-    import * as THREE from 'three';
+    // The street court (street-arena.js) stands where these 3D steps used to be. They are only built when it is missing: three.js is the
+    // biggest file of this page, and the ladder's own numbers waited for it. Until then every part of the old scene does nothing.
+    const asleep = new Proxy(function () {}, { get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : key === 'then' ? undefined : asleep), set: () => true, apply: () => asleep, construct: () => asleep });
+    const THREE = window.CKStreetArena ? asleep : await import('three');
 
     // =========================================================================
     // 1. DATA & TIER CONFIGURATION (10 LEVELS)
@@ -1615,12 +1618,13 @@
     }
 
     // Boot
-    window.addEventListener('load', () => {
+    const boot = () => {
       resizeRenderer();
       updatePedestalStates();
       updateUI();
       animate();
-    });
+    };
+    if (document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
   </script>
   <script src="/gemini/ck-live-refresh.js" defer></script>
   <script src="/gemini/level-cards.js" defer></script>

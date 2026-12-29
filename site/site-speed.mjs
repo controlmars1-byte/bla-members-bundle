@@ -104,7 +104,9 @@ export function createSiteSpeed({ root, transform = {}, pages = {}, recheckMs = 
     text = await swap(text, /<(?:script|link)\b[^>]*>/g, async (tag) => {
       if (/\brel="(?:manifest|canonical|alternate|icon|shortcut icon|apple-touch-icon)"/.test(tag[0])) return tag[0]; const was = /\b(?:src|href)="([^"]+)"/.exec(tag[0])?.[1];
       if (!was || !local(was) || /\bas="image"/.test(tag[0]) && text.includes(`src="${was}"`)) return tag[0]; // a picture the page shows under its plain address
-      return tag[0].replace(`="${was}"`, `="${await stamped(was, address)}"`);
+      const next = tag[0].replace(`="${was}"`, `="${await stamped(was, address)}"`);
+      // Browsers fetch scripts that wait for the page after all pictures. Then the menu came seconds late on a slow connection.
+      return /^<script\b/.test(next) && /\bdefer\b|type="module"/.test(next) && !/fetchpriority/.test(next) ? next.replace(/>$/, ' fetchpriority="high">') : next;
     });
     text = await swap(text, /<style\b[^>]*>[\s\S]*?<\/style>/g, (m) => style(address, m[0]));
 
