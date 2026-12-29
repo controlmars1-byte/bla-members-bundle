@@ -76,3 +76,18 @@ test('weekly draft: access, receipt transitions, account switch, direct routes a
   }
   assert.deepEqual(await door(free),[true,101,101]);
 });
+
+test('hosted rollout serves permanent free signup and keeps checkout closed',async t=>{
+  const {origin}=await site(t,[],{RENDER:'true',NODE_ENV:'development',BLA_LADDER_NO_TIMER:'1'});
+  const offer=await (await fetch(origin+'/api/membership')).json();
+  assert.equal(offer.checkoutOpen,false);
+  assert.deepEqual(offer.plans.map(p=>p.id),['free','weekly']);
+  for(const path of ['/','/signup','/join','/sign-in','/public-shell.js','/foundations/accounts.js']){
+    const response=await fetch(origin+path,{redirect:'manual'});
+    assert.equal(response.status,200,path);
+    const text=await response.text();
+    assert.doesNotMatch(text,/30[- ]day|free month|month two|\$9\.99\/month/i,path);
+    if(path==='/signup')assert.match(text,/data-premium-checkout-pending/);
+    if(path==='/')assert.match(text,/data-owner="guest"/);
+  }
+});

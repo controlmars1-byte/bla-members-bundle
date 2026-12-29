@@ -880,8 +880,9 @@
   clearGuestTokenPill();
   void loadLiveSignalRecords();
   void syncMemberSession();
-  window.addEventListener("pageshow", () => {
+  window.addEventListener("pageshow", (event) => {
     clearGuestTokenPill();
+    if (!event.persisted) return;
     void loadLiveSignalRecords();
     void syncMemberSession();
   });
