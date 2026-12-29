@@ -282,8 +282,10 @@ function frame(now) {
   countdown.update(phase, raceTime);
 
   // HUD
-  if (phase === "running") { if (now - hudAt > 45) { hudAt = now; put(ui.timer, formatTime(raceTime)); showOnMap(me.z); ui.fill.style.transform = `scaleX(${Math.min(1, me.z / FINISH_Z).toFixed(4)})`; } setStatus(deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
-  else if (phase === "finished") { put(ui.timer, formatTime(p.finishTime ?? SIM.raceLimit)); showOnMap(p.z); ui.fill.style.transform = "none"; }
+  // The map and the bar follow the racer in every phase, so a new run starts them at zero and a run out of time stops them where it got to.
+  if (now - hudAt > 45 || phase === "finished") { hudAt = now; showOnMap(me.z); ui.fill.style.transform = `scaleX(${Math.max(0, Math.min(1, me.z / FINISH_Z)).toFixed(4)})`; if (phase === "running") put(ui.timer, formatTime(raceTime)); }
+  if (phase === "running") { setStatus(deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
+  else if (phase === "finished") put(ui.timer, formatTime(p.finishTime ?? SIM.raceLimit));
   const releaseOpen=purpleReleaseIsOpen(p.purpleFlight);
   const perfect=Boolean(purpleTicks&&p.purplePerfect);
   ui.obstacle.classList.toggle("perfect-release",releaseOpen||perfect);
