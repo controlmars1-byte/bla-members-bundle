@@ -43,17 +43,18 @@ const bare = (name) => String(name ?? '').trim().replace(/^W\//, '');
 export const hasList = (asked, name) => String(asked ?? '').split(',').some((one) => bare(one) === bare(name));
 
 // One list for everybody of the same kind. Making it takes the server a second or more, and nobody else gets an answer in the meantime. So it is made
-// again only when something in it may have changed: on news (changed), or after a while, because some of it depends on the time.
+// again only when something in it may have changed: on news (changed), or after a while, because some of it depends on the time. `build` can say that
+// its list is not a good one (nobody answered, for example); then it is made again soon.
 export function createLists({ keep = {}, usual = 60_000, late = 110_000, now = Date.now, wait = (ms) => new Promise((go) => setTimeout(go, ms)), pack = (bytes) => squeeze(bytes, 'br', 5) } = {}) {
   const lists = new Map(); let news = 0;
   function get(kind, build) {
-    const hit = lists.get(kind), age = hit?.body ? now() - hit.at : Infinity, long = keep[kind] ?? usual; if (age < long) return Promise.resolve(hit.body);
+    const hit = lists.get(kind), age = hit?.body ? now() - hit.at : Infinity, long = hit?.long ?? usual; if (age < long) return Promise.resolve(hit.body);
     const ready = age < long + late; // It goes out at once. The new one is made a moment later, so that it does not hold up the page that is just opening.
     const run = hit?.run || (async () => {
-      if (ready) await wait(1500); const from = news, made = namedList(await build()), was = lists.get(kind)?.body;
+      if (ready) await wait(1500); let hold = keep[kind] ?? usual; const from = news, made = namedList(await build(() => { hold = usual; })), was = lists.get(kind)?.body;
       // Still the same list: what was squeezed before goes out again. (King Props carry their own end, so that list is always the new one.)
       const body = was?.name === made.name && !made.until ? was : made; if (!body.br) { body.br = pack(body.bytes); body.br.catch(() => { delete body.br; }); }
-      lists.set(kind, { at: from === news ? now() : now() - long, body }); return body; // news came while it was made: good enough for now, and made again next time
+      lists.set(kind, { at: from === news ? now() : now() - hold, long: hold, body }); return body; // news came while it was made: good enough for now, and made again next time
     })().catch((e) => { lists.delete(kind); throw e; });
     lists.set(kind, { ...hit, run }); if (!ready) return run; run.catch(() => {}); return Promise.resolve(hit.body);
   }

@@ -2664,7 +2664,7 @@ const CK_GAMES_KEY = "court-kings/finished-games";
 const ckGzip = (buf, level = 6) => new Promise((ok, no) => gzip(buf, { level }, (e, out) => e ? no(e) : ok(out)));
 // The built prop list is the same for everyone who may see it, so it is built once and shared (site/site-speed.mjs).
 const ckSharedAnswers = new WeakMap(); // answer -> its bytes, and those bytes squeezed once for everybody
-const ckSharedSlate = async (kind, build) => process.env.NODE_ENV === "test" ? namedList(await build()) : lists.get(kind, build);
+const ckSharedSlate = async (kind, build) => process.env.NODE_ENV === "test" ? namedList(await build(() => {})) : lists.get(kind, build);
 const ckJsonBody = (shared, req) => {
   const headers = { "cache-control": "no-store", etag: shared.name, ...(shared.until ? { "x-ck-until": String(shared.until) } : {}) };
   if (hasList(req?.headers.get("if-none-match"), shared.name)) return new Response(null, { status: 304, headers }); // this page has the list already
@@ -5644,8 +5644,9 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
   if (route === "court-kings/slate") {
     // Visitors get the same player cards as members (owner, 26 Dec 2026), without any private research cards.
     const svc = await getCkSlateService();
-    return ckJsonBody(await ckSharedSlate("public", async () => {
+    return ckJsonBody(await ckSharedSlate("public", async (again) => {
       const safe = ckPublicSlate(await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }));
+      if (!safe.props.length || (await svc.getExternalSlate(Date.now())).analytics?.weak) again(); // ESPN did not really answer: look again in a minute
       return weeklyDraft() ? standardSlate(safe) : safe;
     }), req);
   }
