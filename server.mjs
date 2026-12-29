@@ -1,5 +1,5 @@
 const weeklyDraft = () => process.env.CK_WEEKLY_DRAFT === "1";
-const { premiumAccess, standardSlate, freeResults, freeWeek, alignWeek } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
+const { premiumAccess, standardSlate, freeResults, freeWeek, alignWeek, accountView } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
 const { evaluatePreTipSignalSets: weeklySignals } = weeklyDraft() ? await import('./king-signal.mjs') : {};
 import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);
 
@@ -6023,15 +6023,17 @@ async function handle(req, deps) {
     return json2(200, { ok: true });
   }
   if (route === "account/state" || route === "account/sync") {
+    const premium = await weeklyPremium(user,now);
+    const project = data => weeklyDraft() ? accountView(data,premium) : data;
     if (route === "account/state" && m === "GET") return json2(200, { ok: true,
-      ...(weeklyDraft() ? {owner:user.id} : {}), state: ckReadState(user.id) });
+      ...(weeklyDraft() ? {owner:user.id} : {}), state: project(ckReadState(user.id)) });
     if (m !== "PUT" && m !== "POST") return deny(405, "GET, PUT or POST only");
     if ((req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() !== "application/json") return deny(415, "JSON required");
     const b = await body(req);
     if (weeklyDraft() && b.owner !== user.id) return deny(409, "Account changed");
     const mergeMissing = route === "account/sync" || b.mergeMissing === true;
-    const state = await ckWriteState(user.id, b.state || b.local || {}, { mergeMissing });
-    return json2(200, { ok: true, state });
+    const state = await ckWriteState(user.id, project(b.state || b.local || {}), { mergeMissing });
+    return json2(200, { ok: true, state: project(state) });
   }
   const admin = isAdmin(user);
   if (!admin && !user.roles.includes("member")) {
@@ -9421,9 +9423,9 @@ async function requireDashboardMember(req, res) {
   }
   return true;
 }
-async function accountShell(id) {
+async function accountShell(id,premium=false) {
   const html=await readFile(path.join(ROOT,"index.html"),"utf8");
-  return html.replace("<head>",()=>'<head><script src="/foundations/account-scope.js" data-owner="'+encodeURIComponent(id)+'"></script>');
+  return html.replace("<head>",()=>'<head><script src="/foundations/account-scope.js" data-premium="'+String(premium)+'" data-owner="'+encodeURIComponent(id)+'"></script>');
 }
 async function servePublicPage(req, res, head) {
   const u = new URL(req.url || "/", "http://x");
@@ -9669,7 +9671,7 @@ async function serveStatic(pathname, req, res, head) {
   }
   if (weeklyDraft() && file === path.join(ROOT,"index.html")) {
     const access=await pageMemberAccess(req);
-    const html=await accountShell(access.ok ? access.user.id : "guest");
+    const html=await accountShell(access.ok ? access.user.id : "guest",access.ok && await weeklyPremium(access.user,Date.now()));
     res.writeHead(200,{...SEC,"content-type":"text/html; charset=utf-8","cache-control":"private, no-store","vary":"Cookie","x-robots-tag":"noindex, follow"});
     return res.end(head?undefined:html);
   }

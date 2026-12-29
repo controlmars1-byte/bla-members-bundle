@@ -10,7 +10,7 @@ const restricted = /^(?:kingProps?|kingSignal|kingIds?|isKingSignal|isQueenAltLi
 export function standardSlate(slate, queenIds = []) {
   const clean = obj => {
     if (!obj || typeof obj !== 'object') return obj;
-    if (Array.isArray(obj)) return obj.filter(r=>!r?.isAltLine && !r?.isQueenAltLine && r?.selectionKind !== 'alt').map(clean);
+    if (Array.isArray(obj)) return obj.filter(r=>!String(r?.id || '').includes('::alt-') && !r?.isAltLine && !r?.isQueenAltLine && r?.selectionKind !== 'alt').map(clean);
     return Object.fromEntries(Object.entries(obj).filter(([k])=>!restricted.test(k)).map(([k,v])=>
       [k, k==='signals' && Array.isArray(v) ? v.filter(x=>x==='Queen'||x==='Rebound'||x==='Steal'||x==='Block') : clean(v)]));
   };
@@ -93,5 +93,21 @@ export function alignWeek(week, settled, now) {
   }
   out.pendingToday = [...out.kingHistory,...out.queenHistory]
     .filter(r=>r.grade==='pending' && r.date===formatEtSlateDate(now)).length;
+  return out;
+}
+
+// Account state is an old string-valued storage mirror. Don't replay cached
+// notifications or saved premium selections into a downgraded session.
+export function accountView(state,premium) {
+  const out = {};
+  for (const [k,v] of Object.entries(state||{})) {
+    if (/^ck\.(?:member-notify\.|board\.(?:slate|stats)Cache|accounts\.local-snap)/.test(k)) continue;
+    if (!premium && k==='ck.universal.props.v1') {
+      try {
+        const rows = JSON.parse(v);
+        if (Array.isArray(rows)) out[k]=JSON.stringify(standardSlate({props:rows}).props);
+      } catch { /* Unreadable cached selections stay private. */ }
+    } else out[k]=v;
+  }
   return out;
 }

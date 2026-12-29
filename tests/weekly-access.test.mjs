@@ -57,3 +57,19 @@ test('weekly summary shares settled rows and does not re-count a pending pick af
   assert.deepEqual(week.queenHistory,[pending]);
   assert.equal(week.guest,undefined);
 });
+test('downgrade excludes old notification and alternate data without modifying the source',async()=>{
+  const {accountView}=await import('../weekly-access.mjs');
+  const key='ck.universal.props.v1';
+  const state={[key]:JSON.stringify([{id:'regular',isKingSignal:true},{id:'p::alt-1'}]),'ck.member-notify.old':'private'};
+  assert.deepEqual(accountView(state,false),{[key]:'[{"id":"regular"}]'});
+  assert.equal(accountView(state,true)[key],state[key]);
+});
+test('historical replay remains labelled without inflating the live King result',async()=>{
+  const {renderPropScorecardHtml}=await import('../site/court-kings/scorecard.js');
+  const row={date:'2026-12-28',player:'Sample',game:'A-B',market:'pts',side:'over',line:22.5,grade:'miss',finalStat:22};
+  const week={liveOnly:true,kingHistory:[row,{...row,replay:true,player:'Replay',grade:'hit',finalStat:24}],queenHistory:[]};
+  const html=renderPropScorecardHtml({week,selectedSignal:'King',scorecardData:{guest:true,settledHistory:week,signalsBreakdown:{},allResults:[],hits:[]}});
+  assert.match(html,/ck-sc-count-hits">0</);
+  assert.match(html,/ck-sc-count-misses">1</);
+  assert.match(html,/Replay opening line/);
+});

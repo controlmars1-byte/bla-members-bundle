@@ -166,10 +166,11 @@ export function renderPropScorecardHtml({
     ? (Array.isArray(activeBucket.hits) ? activeBucket.hits : allEntries.filter(e => e.grade === 'hit')).filter(keepInBucket)
     : overallHitEntries;
 
-  const summary = summarizeScorecard(allEntries);
-  const stamps = analyzeStamps(allEntries);
+  const performance = week?.liveOnly ? allEntries.filter(r=>!r.replay) : allEntries;
+  const summary = summarizeScorecard(performance);
+  const stamps = analyzeStamps(performance);
   const groups = new Map();
-  for (const row of allEntries) {
+  for (const row of performance) {
     const label = row.marketLabel || row.market || 'Other';
     if (!groups.has(label)) groups.set(label, []);
     groups.get(label).push(row);
@@ -419,7 +420,7 @@ export function renderPropScorecardHtml({
           <div class="cks-sc-kpi is-red"><small>Losses</small><strong data-testid="ck-sc-count-misses">${summary.misses}</strong></div>
           <div class="cks-sc-kpi is-gold"><small>Hit Rate</small><strong data-testid="ck-scorecard-hitrate" aria-label="${esc(hitRateText)}">${summary.hitRatePct == null ? '—' : summary.hitRatePct.toFixed(1) + '%'}</strong></div>
         </div>
-        <p class="cks-results-info"><span>${chosen ? weekLabel(chosen) : activeSignal === 'King' && kingHistory ? 'All time · Includes historical opening-line replay' : linked ? 'Queen Alts' : 'Frozen Pre-Tip'}</span> · <a href="/info?slate=${encodeURIComponent(selectedDateKey || '')}&amp;signal=${encodeURIComponent(activeSignal)}#signal-results-info" aria-label="How Signal Results work: Actual Hit Rate (Hits / Decided) and grading details">How Signal Results work</a></p>
+        <p class="cks-results-info"><span>${chosen ? weekLabel(chosen) : activeSignal === 'King' && kingHistory ? (week?.liveOnly ? 'All time · Replays excluded from record' : 'All time · Includes historical opening-line replay') : linked ? 'Queen Alts' : 'Frozen Pre-Tip'}</span> · <a href="/info?slate=${encodeURIComponent(selectedDateKey || '')}&amp;signal=${encodeURIComponent(activeSignal)}#signal-results-info" aria-label="How Signal Results work: Actual Hit Rate (Hits / Decided) and grading details">How Signal Results work</a></p>
         ${loading || error ? '' : renderRemovedNote(data.removedAfter)}
       </section>
 
