@@ -369,7 +369,7 @@ function frame(now) {
         else setStatus(String(Math.ceil(-raceTime)));
       } else {
         glide.before(p);
-        const at = Math.round(raceTime / SIM.dt), from = p.z, events = lobby.active ? raceStep(p, inp, at, slowUntil, impactUntil) : stepPlayer(p, inp, raceTime);
+        const at = Math.round(raceTime / SIM.dt), from = p.z, events = [...(lobby.active ? raceStep(p, inp, at, slowUntil, impactUntil) : stepPlayer(p, inp, raceTime))]; // a list of its own: a quiet step gives back a shared, locked one
         if (lobby.active) {
           events.push(...field.step(p, from, at + 1, impactUntil));
           if (events.includes("ball-hurt")) { impactUntil = at + 1 + HIT_TICKS; field.others.slowed(impactUntil); raceAudio.play("kart-hit"); tell("HIT BY A BALL", 1100); }

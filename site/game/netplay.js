@@ -54,6 +54,8 @@ export function makeOwnRacer() {
 // what they were pressing. From there this phone drives them on by the same rules to the step it is showing, so everybody on the screen is at the same
 // moment of the race, and two karts that touch on the screen are two karts that touch. When the next news says otherwise they ease over to it.
 const SAVE = 64, EASE = 9, LEAN_STEPS = 18, PARTS = ["x", "y", "z"];
+const netBodyA = { seat: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, grounded: true, hit: false };
+const netBodyB = { seat: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, grounded: true, hit: false };
 export const lean = (bump, step) => { const k = bump ? (step - bump.n) / LEAN_STEPS : 1; return k > 0 && k < 1 ? bump.way * Math.sin(Math.PI * k) : 0; };
 export function makeOthers() {
   const all = new Map(), shown = new Map(); let last = null, seat = null, until = 0;
@@ -100,11 +102,15 @@ export function makeOthers() {
     // Is my racer, at step n, touching anybody? The server's own rule, so a bump shows at once and the server comes to the same answer.
     meet(p, n) {
       let hit = null; if (!canTouch(p, n)) return hit;
+      const selfHit = isHit(n, until);
+      netBodyA.seat = seat; netBodyA.x = p.x; netBodyA.y = p.y; netBodyA.z = p.z; netBodyA.grounded = p.grounded; netBodyA.hit = selfHit;
       for (const [id, r] of all) {
-        const g = row(r, n); if (!g || r.mode & MODE.clear || Math.abs(g.z - p.z) >= KART.long) continue;
-        const both = touch({ seat, x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, grounded: p.grounded, hit: isHit(n, until) }, { seat: id, x: g.x, y: g.y, z: g.z, vx: g.vx, vz: g.vz, grounded: !g.air, hit: isHit(n, r.until) }, n);
+        const g = row(r, n); if (!g || r.mode & MODE.clear || Math.abs(g.z - p.z) >= KART.long || Math.abs(g.x - p.x) >= KART.wide || Math.abs(g.y - p.y) >= KART.high) continue;
+        netBodyA.vx = p.vx; netBodyA.vz = p.vz;
+        netBodyB.seat = id; netBodyB.x = g.x; netBodyB.y = g.y; netBodyB.z = g.z; netBodyB.vx = g.vx; netBodyB.vz = g.vz; netBodyB.grounded = !g.air; netBodyB.hit = isHit(n, r.until);
+        const both = touch(netBodyA, netBodyB, n);
         if (!both) continue;
-        Object.assign(p, both[0]); const hits = r.hit ??= { from: n, path: [] }; put(hits.path, n, { ...g, ...both[1] }); drive(hits.path, r, n, r.to);
+        p.vx = both[0].vx; p.vz = both[0].vz; const hits = r.hit ??= { from: n, path: [] }; put(hits.path, n, { ...g, ...both[1] }); drive(hits.path, r, n, r.to);
         const way = Math.sign(g.x - p.x) || (seat < id ? 1 : -1); if (!r.bump || n > r.bump.n + 12) r.bump = { n, way }; hit = { n, way: -way, id };
       }
       return hit;

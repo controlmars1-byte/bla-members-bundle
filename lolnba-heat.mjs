@@ -21,17 +21,73 @@ export const LATE = 30;
 // Three rockets a race, one at each of these seconds (owner, 29 December 2026). Whoever is in first when one lands goes back to the start.
 export const ROCKET_SECONDS = Object.freeze([60, 120, 180]);
 // Every racer's last second, step by step. Bumps are worked out at the same step for both racers, and one of them may already be further on.
-const KEEP = 64;
-const copy = s => ({ ...s, springShortcut: s.springShortcut && { ...s.springShortcut }, purpleFlight: s.purpleFlight && { ...s.purpleFlight } });
+const KEEP = 64, KEEP_MASK = KEEP - 1;
+const MARK_BUCKET_COUNT = ((Math.ceil(FINISH_Z) + 64) >> 5) + 1;
+const MARK_BUCKETS = new Array(MARK_BUCKET_COUNT).fill(null);
+for (let i = 0; i < marks.length; i++) {
+  const b = Math.max(0, Math.min(MARK_BUCKET_COUNT - 1, Math.floor(marks[i].z) >> 5));
+  const entry = { x: marks[i].x, z: marks[i].z, i };
+  if (!MARK_BUCKETS[b]) MARK_BUCKETS[b] = [entry];
+  else MARK_BUCKETS[b].push(entry);
+}
+
+function copySim(s, d) {
+  d.characterId = s.characterId; d.padSeed = s.padSeed;
+  d.springShortcut = s.springShortcut ? { ...s.springShortcut } : null;
+  d.purpleFlight = s.purpleFlight ? { ...s.purpleFlight } : null;
+  d.purpleDashTicks = s.purpleDashTicks; d.purpleUsed = s.purpleUsed;
+  d.x = s.x; d.y = s.y; d.z = s.z;
+  d.vx = s.vx; d.vy = s.vy; d.vz = s.vz;
+  d.grounded = s.grounded; d.falling = s.falling; d.courtLiftId = s.courtLiftId;
+  d.dive = s.dive; d.diveCd = s.diveCd; d.stun = s.stun;
+  d.jumpHeld = s.jumpHeld; d.diveHeld = s.diveHeld;
+  d.checkpointReached = s.checkpointReached;
+  d.rocketUsed = s.rocketUsed; d.rocketTicks = s.rocketTicks;
+  d.finished = s.finished; d.finishTime = s.finishTime;
+  d.hits = s.hits; d.falls = s.falls; d.facing = s.facing;
+  if (s.section !== undefined || d.section !== undefined) d.section = s.section;
+  if (s.clearUntil !== undefined || d.clearUntil !== undefined) d.clearUntil = s.clearUntil;
+  if (s.purplePerfect !== undefined || d.purplePerfect !== undefined) d.purplePerfect = s.purplePerfect;
+  return d;
+}
+
+const bodyA = { seat: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, grounded: true, hit: false };
+const bodyB = { seat: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, grounded: true, hit: false };
+const xBandOf = x => { const b = Math.floor((x + 16) * 0.25); return b < 0 ? 0 : b > 7 ? 7 : b; };
 
 export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
   let tick = 0;
-  const crowd = entries.length > 1, bumps = [], shaken = new Set(), rocketsOut = [], ballHits = [], balls = makeBallPlay();
+  const N = entries.length, crowd = N > 1, bumps = [], shaken = new Set(), rocketsOut = [], ballHits = [], balls = makeBallPlay();
+  const WORDS = (N + 31) >> 5;
+  // Who was where at each of the last steps, as plain numbers: 8 lanes across and 8 stretches of 4 metres along (used again every 32 metres), one bit for
+  // each racer. Most pairs are ruled out by two ANDs, so a hundred racers cost little more than a few. (Carbon, 29 December 2026)
+  const slotTick = crowd ? new Int32Array(KEEP * N).fill(-1) : null;
+  const slotZ = crowd ? new Float64Array(KEEP * N) : null;
+  const slotX = crowd ? new Float64Array(KEEP * N) : null;
+  const slotXLane = crowd ? new Int8Array(KEEP * N).fill(-1) : null;
+  const slotZCell = crowd ? new Int8Array(KEEP * N).fill(-1) : null;
+  const xLaneBits = crowd ? new Uint32Array(KEEP * 8 * WORDS) : null;
+  const zCellBits = crowd ? new Uint32Array(KEEP * 8 * WORDS) : null;
+
+  function clearSlot(slot, rIdx) {
+    const idx = slot * N + rIdx, xl = slotXLane[idx];
+    if (xl >= 0) {
+      const w = rIdx >> 5, mask = ~(1 << (rIdx & 31));
+      xLaneBits[(slot * 8 + xl) * WORDS + w] &= mask;
+      zCellBits[(slot * 8 + slotZCell[idx]) * WORDS + w] &= mask;
+      slotXLane[idx] = -1;
+    }
+    slotTick[idx] = -1;
+  }
+
   const racers = entries.map(({ uid, seat, avatar, live }, i) => ({
-    uid, seat, avatar, id: String(seat), sim: Object.assign(makePlayerState(avatar, seed), startPlace(i, entries.length)), input: sanitiseInput(),
+    uid, seat, avatar, idx: i, id: String(seat), sim: Object.assign(makePlayerState(avatar, seed), startPlace(i, N)), input: sanitiseInput(),
     seq: -1, impactUntil: 0, slowUntil: 0, collected: new Set(), hits: 0, dnf: false, last: -1,
     // `tick` counts this racer's own steps. `heard` is how far their phone says it has got; without it they simply keep the server's time.
-    tick: 0, goal: 0, heard: live ? 0 : Infinity, queue: [], log: [], bumpedAt: 0, blastedAt: 0,
+    tick: 0, goal: 0, heard: live ? 0 : Infinity, queue: [], qHead: 0,
+    log: crowd ? new Array(KEEP) : [],
+    pool: crowd ? new Array(KEEP) : null,
+    bumpedAt: 0, blastedAt: 0,
   }));
   const seats = new Map(racers.map(p => [p.uid, p]));
   const ids = new Map(racers.map(p => [p.id, p]));
@@ -47,7 +103,11 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
   function blast(p) {
     Object.assign(p.sim, { courtLiftId: null, springShortcut: null, purpleFlight: null, falling: true, grounded: false, vy: p.sim.falling ? p.sim.vy : 9, dive: 0, stun: 0,
       section: 0, checkpointReached: false, rocketUsed: false, rocketTicks: 0, purpleUsed: false, purpleDashTicks: 0 });
-    p.impactUntil = p.slowUntil = 0; p.blastedAt = p.tick; p.log = [];
+    p.impactUntil = p.slowUntil = 0; p.blastedAt = p.tick;
+    if (crowd) {
+      p.log.fill(undefined);
+      for (let s = 0; s < KEEP; s++) clearSlot(s, p.idx);
+    } else p.log = [];
     shaken.add(p.uid);
   }
   const items = makeRaceItems({ finishZ: FINISH_Z, sites: pads, bench:impact, takes:reaches, aimed:true,
@@ -68,47 +128,104 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
     const at = Math.min(Math.max(m.tick, 0), tick + 2);
     p.heard = p.last = Math.max(p.heard, at);
     p.queue.push({ at, input: sanitiseInput(m) });
-    if (p.queue.length > 120) p.queue.shift();
+    if (p.queue.length - p.qHead > 120) p.qHead++;
+    if (p.qHead > 64) { p.queue.splice(0, p.qHead); p.qHead = 0; }
     return true;
   }
 
   function drive(p) {
-    const s = p.sim, z0 = s.z, n = p.tick + 1, again = p.log[n % KEEP];
+    const s = p.sim, z0 = s.z, n = p.tick + 1, slot = n & KEEP_MASK, again = crowd ? p.log[slot] : undefined;
     if (again?.n === n) p.input = again.input; // the same moment once more, after a bump: the same controls
     else {
-      while (p.queue.length && p.queue[0].at <= p.tick) p.input = p.queue.shift().input;
+      while (p.qHead < p.queue.length && p.queue[p.qHead].at <= p.tick) p.input = p.queue[p.qHead++].input;
+      if (p.qHead === p.queue.length && p.qHead > 0) { p.queue.length = 0; p.qHead = 0; }
       if (p.tick - p.last > 30) p.input = sanitiseInput();
     }
     raceStep(s, p.input, p.tick, p.slowUntil, p.impactUntil);
     p.tick = n;
-    if (crowd) p.log[n % KEEP] = { n, input: p.input, sim: copy(s) };
+    if (crowd) {
+      let entry = p.pool[slot];
+      if (!entry) entry = p.pool[slot] = { n: 0, input: null, sim: makePlayerState(p.avatar, seed) };
+      entry.n = n; entry.input = p.input; copySim(s, entry.sim);
+      p.log[slot] = entry;
+      const rIdx = p.idx, idx = slot * N + rIdx;
+      clearSlot(slot, rIdx);
+      if (canTouch(s, n)) {
+        const xl = xBandOf(s.x), zc = Math.floor(s.z * 0.25) & 7, w = rIdx >> 5, bit = 1 << (rIdx & 31);
+        slotTick[idx] = n;
+        slotZ[idx] = s.z;
+        slotX[idx] = s.x;
+        slotXLane[idx] = xl;
+        slotZCell[idx] = zc;
+        xLaneBits[(slot * 8 + xl) * WORDS + w] |= bit;
+        zCellBits[(slot * 8 + zc) * WORDS + w] |= bit;
+      }
+    }
     if (s.falling) p.slowUntil = 0;
     if (s.falling || s.finished || s.z <= z0) return;
     if (s.grounded && !rockets.has(p.id) && !items.held(p.id) && !items.collect(p, z0, tick)) {
-      const rocket = rocketsOut.find(r => rockets.available(r.id) && reaches(r, z0, s));
-      if (rocket) rockets.collect(p, rocket.id);
+      for (let i = 0; i < rocketsOut.length; i++) {
+        const r = rocketsOut[i];
+        if (rockets.available(r.id) && reaches(r, z0, s)) { rockets.collect(p, r.id); break; }
+      }
     }
-    marks.forEach((mark, i) => { if (reaches(mark, z0, s)) p.collected.add(i); });
+    if (s.y < 1.5) {
+      const b0 = Math.max(0, Math.floor(z0 - 2) >> 5), b1 = Math.min(MARK_BUCKET_COUNT - 1, Math.floor(s.z + 2) >> 5);
+      for (let b = b0; b <= b1; b++) {
+        const list = MARK_BUCKETS[b];
+        if (!list) continue;
+        for (let i = 0; i < list.length; i++) {
+          const mark = list[i];
+          if (reaches(mark, z0, s)) p.collected.add(mark.i);
+        }
+      }
+    }
   }
 
   // Racer p has just reached a step. Compare it with everybody who has been there too. Someone further on is taken back to that step, bumped there,
   // and driven forward again with the controls already received, so both racers are bumped at the same moment of the race whoever's news was late.
-  const body = (p, s, n) => ({ seat: p.seat, x: s.x, y: s.y, z: s.z, vx: s.vx, vz: s.vz, grounded: s.grounded, hit: isHit(n, p.impactUntil) });
   function meet(p) {
-    const n = p.tick;
-    if (!canTouch(p.sim, n)) return;
-    for (const q of racers) {
-      if (q === p || q.dnf || q.tick < n) continue;
-      const then = q.log[n % KEEP];
-      if (then?.n !== n || Math.abs(then.sim.z - p.sim.z) >= KART.long || !canTouch(then.sim, n)) continue;
-      const both = touch(body(p, p.sim, n), body(q, then.sim, n), n);
-      if (!both) continue;
-      Object.assign(p.sim, both[0]); Object.assign(p.log[n % KEEP].sim, both[0]); Object.assign(then.sim, both[1]);
-      q.sim = copy(then.sim); q.tick = n;
-      // Two karts rubbing along together are one bump, not sixty a second.
-      const fresh = [p, q].filter(r => n - r.bumpedAt > 10 || !r.bumpedAt); if (!fresh.length) continue;
-      for (const r of fresh) { r.bumpedAt = n; shaken.add(r.uid); }
-      bumps.push({ n, seats: [p.seat, q.seat], x: [p.sim.x, q.sim.x], z: [p.sim.z, q.sim.z] }); if (bumps.length > 400) bumps.splice(0, 200);
+    const n = p.tick, ps = p.sim;
+    if (!canTouch(ps, n)) return;
+    const px = ps.x, py = ps.y, pz = ps.z, slot = n & KEEP_MASK, base = slot * N, pIdx = p.idx;
+    const xl0 = xBandOf(px - KART.wide), xl1 = xBandOf(px + KART.wide);
+    const zc0 = Math.floor((pz - KART.long) * 0.25), zc1 = Math.floor((pz + KART.long) * 0.25);
+    const slotBase8 = slot * 8;
+    bodyA.seat = p.seat; bodyA.x = px; bodyA.y = py; bodyA.z = pz; bodyA.grounded = ps.grounded; bodyA.hit = isHit(n, p.impactUntil);
+    for (let w = 0; w < WORDS; w++) {
+      let xm = 0, zm = 0;
+      for (let xl = xl0; xl <= xl1; xl++) xm |= xLaneBits[(slotBase8 + xl) * WORDS + w];
+      if (!xm) continue;
+      for (let zc = zc0; zc <= zc1; zc++) zm |= zCellBits[(slotBase8 + (zc & 7)) * WORDS + w];
+      let mask = xm & zm;
+      if (w === (pIdx >> 5)) mask &= ~(1 << (pIdx & 31));
+      while (mask !== 0) {
+        const lsb = mask & -mask;
+        const i = (w << 5) + (31 - Math.clz32(lsb));
+        mask ^= lsb;
+        if (slotTick[base + i] !== n || Math.abs(slotZ[base + i] - pz) >= KART.long || Math.abs(slotX[base + i] - px) >= KART.wide) continue;
+        const q = racers[i];
+        if (q.dnf || q.tick < n) continue;
+        const then = q.log[slot];
+        if (!then || then.n !== n) continue;
+        const qs = then.sim;
+        if (Math.abs(qs.y - py) >= KART.high) continue;
+        bodyA.vx = ps.vx; bodyA.vz = ps.vz;
+        bodyB.seat = q.seat; bodyB.x = qs.x; bodyB.y = qs.y; bodyB.z = qs.z; bodyB.vx = qs.vx; bodyB.vz = qs.vz; bodyB.grounded = qs.grounded; bodyB.hit = isHit(n, q.impactUntil);
+        const both = touch(bodyA, bodyB, n);
+        if (!both) continue;
+        ps.vx = both[0].vx; ps.vz = both[0].vz;
+        const pLogSim = p.log[slot].sim; pLogSim.vx = both[0].vx; pLogSim.vz = both[0].vz;
+        qs.vx = both[1].vx; qs.vz = both[1].vz;
+        if (q.tick === n) { q.sim.vx = both[1].vx; q.sim.vz = both[1].vz; }
+        else { copySim(qs, q.sim); q.tick = n; }
+        // Two karts rubbing along together are one bump, not sixty a second.
+        const fp = !p.bumpedAt || n - p.bumpedAt > 10, fq = !q.bumpedAt || n - q.bumpedAt > 10;
+        if (!fp && !fq) continue;
+        if (fp) { p.bumpedAt = n; shaken.add(p.uid); }
+        if (fq) { q.bumpedAt = n; shaken.add(q.uid); }
+        bumps.push({ n, seats: [p.seat, q.seat], x: [ps.x, q.sim.x], z: [ps.z, q.sim.z] }); if (bumps.length > 400) bumps.splice(0, 200);
+      }
     }
   }
 
@@ -130,26 +247,40 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
       for (let k = n + ARM_TICKS; k <= q.tick && !(first?.k <= k); k++) { const then = q.log[k % KEEP]; if (then?.n === k && balls.hits(got.flight, rolling(q, then.sim, k), k)) first = { q, k }; }
     }
     if (!first) return;
-    const { q, k } = first; q.sim = copy(q.log[k % KEEP].sim); q.tick = k; roll(q);
+    const { q, k } = first; copySim(q.log[k % KEEP].sim, q.sim); q.tick = k; roll(q);
   }
 
   // Always the racer who is furthest back in time first, so two racers are only ever compared at the same step.
+  // A bump or a ball never takes anybody further back than the step after this one, so one pass from the lowest step to the highest is enough.
   function run() {
-    for (;;) {
-      let p = null;
-      for (const q of racers) if (!q.dnf && !q.sim.finished && q.tick < q.goal && (!p || q.tick < p.tick)) p = q;
-      if (!p) return;
-      drive(p);
-      if (crowd) meet(p);
-      roll(p);
+    let min = Infinity, max = 0;
+    for (let i = 0; i < N; i++) {
+      const q = racers[i];
+      if (q.dnf) continue;
+      // Everybody counts for the last step, also those who are there already: a bump can take them back, and they have to come all the way again.
+      if (q.goal > max) max = q.goal;
+      if (!q.sim.finished && q.tick < q.goal && q.tick < min) min = q.tick;
+    }
+    for (let m = min; m < max; m++) {
+      for (let i = 0; i < N; i++) {
+        const p = racers[i];
+        if (!p.dnf && !p.sim.finished && p.tick === m && m < p.goal) {
+          drive(p);
+          if (crowd) meet(p);
+          roll(p);
+        }
+      }
     }
   }
 
   // It appears on the next rocket spot in front of the racer in the middle, so whoever is behind has the better chance of it. When they are too
   // near the finish for that, it appears in front of the last one.
   function bringRocket() {
-    const next = ROCKET_SECONDS[rocketsOut.length], going = racers.filter(r => !r.dnf && !r.sim.finished).sort((a, b) => a.sim.z - b.sim.z);
-    if (!crowd || next === undefined || tick < next / SIM.dt || going.length < 2) return;
+    if (!crowd) return;
+    const next = ROCKET_SECONDS[rocketsOut.length];
+    if (next === undefined || tick < next / SIM.dt) return;
+    const going = racers.filter(r => !r.dnf && !r.sim.finished).sort((a, b) => a.sim.z - b.sim.z);
+    if (going.length < 2) return;
     const ahead = p => rocketPlaces.find(c => c.z >= p.sim.z + 65 && !rocketsOut.some(r => r.z === c.z)), place = ahead(going[Math.floor((going.length - 1) / 2)]) ?? ahead(going[0]);
     if (place) rocketsOut.push({ id: rocketsOut.length + 1, x: place.x, z: place.z });
   }
