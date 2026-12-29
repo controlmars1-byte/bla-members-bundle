@@ -16,7 +16,7 @@ test("challenge-center.html mounts the green-black 3D Challenge Lobby shell, rai
   assert.match(html, /data-lobby-milestones/);
   assert.match(html, /data-lobby-games/);
   assert.match(html, /data-lobby-chat-dock/);
-  assert.match(html, /\/art\/ladder-props\/title\.webp/);
+  assert.match(html, /class="lp-title-plaque"/);
   assert.doesNotMatch(html, /title-red\.webp/);
   // Zero fabricated friend lists or fake online counts in static markup
   assert.doesNotMatch(html, /Wingwon|Jacob Clark|Cyber pilot|Future Saruman|Woodworm|Moowin/i);

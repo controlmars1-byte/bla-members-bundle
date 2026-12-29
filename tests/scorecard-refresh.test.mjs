@@ -15,7 +15,7 @@ test("scorecard loading placeholder is reserved for the first paint", () => {
   const appJs = readFileSync(join(ROOT, "site/foundations/app.js"), "utf8");
   const scorecardJs = readFileSync(join(ROOT, "site/court-kings/scorecard.js"), "utf8");
 
-  assert.match(scorecardJs, /Loading frozen pregame snapshots &amp; official finals/);
+  assert.match(scorecardJs, /Loading King and Queen results/);
   assert.match(boardJs, /const initialLoad = !state\.scorecardData;/);
   assert.match(boardJs, /if \(initialLoad\) \{\s*state\.scorecardLoading = true;/);
   assert.doesNotMatch(
@@ -64,7 +64,7 @@ test("rendered scorecard keeps results visible unless loading is explicitly requ
   assert.match(loaded, /Frozen Pre-Tip/);
   assert.match(loaded, /All \(1\)/);
   assert.match(loaded, /Jayson Tatum/);
-  assert.doesNotMatch(loaded, /Loading frozen pregame snapshots/);
+  assert.doesNotMatch(loaded, /Loading King and Queen results/);
 
   const refreshing = renderPropScorecardHtml({
     scorecardData,
@@ -80,7 +80,7 @@ test("rendered scorecard keeps results visible unless loading is explicitly requ
     loading: true,
     tab: "hits",
   });
-  assert.match(firstPaint, /Loading frozen pregame snapshots &amp; official finals/);
+  assert.match(firstPaint, /Loading King and Queen results/);
 });
 
 

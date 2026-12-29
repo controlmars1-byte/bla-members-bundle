@@ -85,6 +85,7 @@ export function renderPropScorecardHtml({
   tab = 'all', // 'hits' | 'all'
   gradeFilter = 'all', // 'all' | 'hit' | 'miss' | 'push' | 'void' | 'pending'
   selectedDate = '',
+  selectedWeek = '',
   selectedSignal = '', // '' | 'King' | 'Queen' | 'Rebound' | 'Steal' | 'Block'
   isBeginner = false,
   week = null,
@@ -106,8 +107,25 @@ export function renderPropScorecardHtml({
   const linked = Array.isArray((isGuest ? data.settledHistory : week)?.queenHistory);
   const allDates = !linked && (selectedDate || data.slateDate) === ALL_DATES;
   if (isGuest) week = data.settledHistory;
+  const shiftDay = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+  const monday = day => shiftDay(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));
+  const weeks = linked && isGuest ? [...new Set([...(week.kingHistory || []), ...week.queenHistory]
+    .filter(r => ['hit','miss'].includes(r.grade) && r.side === 'over' && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && Number.isFinite(Date.parse(r.date)))
+    .map(r => monday(r.date)))].sort().reverse() : [];
+  const chosen = weeks.includes(selectedWeek) ? selectedWeek : '';
+  const inWeek = r => !chosen || (r.date >= chosen && r.date < shiftDay(chosen,7));
+  const weekLabel = d => dayText(d,{day:'numeric',month:'short'}) + ' – ' + dayText(shiftDay(d,6),{day:'numeric',month:'short',year:'numeric'});
+  const weekIndex = weeks.indexOf(chosen);
+  const weekPicker = weeks.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:100%">
+    <button type="button" class="cks-btn cks-btn-sm" data-act="results-week" data-week-start="${weeks[weekIndex+1] || ''}" aria-label="Previous week" ${weekIndex+1 >= weeks.length ? 'disabled' : ''}>‹</button>
+    <select class="cks-btn cks-btn-sm" aria-label="Results week" data-act="results-week-picker">
+      <option value="">All time</option>
+      ${weeks.map(d => `<option value="${d}" ${chosen === d ? 'selected' : ''}>${weekLabel(d)}</option>`).join('')}
+    </select>
+    <button type="button" class="cks-btn cks-btn-sm" data-act="results-week" data-week-start="${weeks[weekIndex-1] || ''}" aria-label="Next week" ${weekIndex <= 0 ? 'disabled' : ''}>›</button>
+  </div>` : '';
   const everyKing = Array.isArray(week?.kingHistory) ? week.kingHistory.filter(r =>
-    r.side === 'over' && (!isGuest || r.grade === 'hit' || r.grade === 'miss')) : null;
+    inWeek(r) && r.side === 'over' && (!isGuest || r.grade === 'hit' || r.grade === 'miss')) : null;
   const kingHistory = everyKing && allDates ? everyKing.filter(r => r.grade === 'hit' || r.grade === 'miss').slice(0, ALL_DATES_MAX) : everyKing;
   const buckets = { ...data.signalsBreakdown };
   if (kingHistory) {
@@ -115,7 +133,7 @@ export function renderPropScorecardHtml({
       allResults: kingHistory, hits: kingHistory.filter(r => r.grade === 'hit') };
   }
   if (linked) {
-    const list = week.queenHistory.filter(r => r.side === 'over' &&
+    const list = week.queenHistory.filter(r => inWeek(r) && r.side === 'over' &&
       (r.grade === 'hit' || r.grade === 'miss' || (!isGuest && r.grade === 'pending')));
     const history = allDates ? list.filter(r=>r.grade !== 'pending').slice(0, ALL_DATES_MAX) : list;
     buckets.Queen = {available:true, summary:summarizeScorecard(history),
@@ -261,7 +279,7 @@ export function renderPropScorecardHtml({
           }
           const rateTxt = s.hitRatePct != null ? `${s.hitRatePct.toFixed(1)}%` : s.pending > 0 ? `${s.pending} pending` : '—';
           const subLine = signal === 'King'
-            ? `King Props${kingHistory ? (allDates ? ` · Latest ${ALL_DATES_MAX}` : ' · All time') : ''}${isGuest ? '' : ' · ' + s.pending + ' pending'} · ${isOn ? 'Active filter' : 'Tap to view'}`
+            ? `King Props${kingHistory ? (allDates ? ` · Latest ${ALL_DATES_MAX}` : chosen ? ' · Selected week' : ' · All time') : ''}${isGuest ? '' : ' · ' + s.pending + ' pending'} · ${isOn ? 'Active filter' : 'Tap to view'}`
             : signal === 'Queen'
               ? `Queen Props (${s.total})${isOn ? ' · Active filter' : ' · Tap to view'}`
               : `${dispName} (${s.total} frozen)${isOn ? ' · Active filter' : ' · Tap to view'}`;
@@ -310,11 +328,11 @@ export function renderPropScorecardHtml({
       ` : ''}
 
       ${loading ? `
-        <div class="cks-card-box"><p role="status" style="margin:0;">Loading frozen pregame snapshots &amp; official finals…</p></div>
+        <div class="cks-card-box"><p role="status" style="margin:0;">Loading King and Queen results…</p></div>
       ` : error ? `
         <div class="cks-card-box"><p role="alert" style="margin:0;color:var(--cks-red);">${esc(error)}</p></div>
       ` : activeSignal && summary.total === 0 ? `
-        <div class="cks-card-box cks-sc-loading" data-testid="ck-scorecard-empty"><p role="status">Loading.....</p></div>
+        <div class="cks-card-box cks-sc-loading" data-testid="ck-scorecard-empty"><p role="status">${chosen ? 'No results for this week.' : 'Loading.....'}</p></div>
       ` : !visibleRows.length ? `
         <div class="cks-card-box" data-testid="ck-scorecard-empty">
           <p style="margin:0 0 6px;font-weight:700;">
@@ -330,14 +348,13 @@ export function renderPropScorecardHtml({
             ${
               tab === 'hits' && summary.total > 0
                   ? `Switch to All Results (${summary.total}) to inspect pending games, misses, pushes, and voids with their preserved pregame scores.`
-                  : 'Qualifying Top-Group props are frozen automatically before tip-off as upcoming NBA slates post. Past games without a pre-tip snapshot are never backfilled.'
+                  : 'Only King Props and Queen Alts are saved before tip-off.'
             }
           </p>
         </div>
       ` : `
         <section class="cks-card-box cks-sc-markets" data-testid="ck-scorecard-rows">
           <p class="cks-sc-markets-head">${activeSignal ? `<strong><span data-gfx-label="overs-by-market">Overs by market</span></strong>` : `<strong class="cks-sc-slate-head">${allDates ? `Latest ${overallSummary.total} results` : 'King and Queen results'}</strong>`}</p>
-          <p>Tap a market to see its players.</p>
           <div class="cks-sc-market-list">
             ${markets.map(m => ({ ...m, rows: visibleRows.map((row, idx) => ({ row, idx })).filter(x => (x.row.marketLabel || x.row.market || 'Other') === m.label) })).filter(m => m.rows.length).map(m => `<details class="cks-sc-market" data-market="${esc(m.label)}" data-testid="ck-scorecard-market" ${filtered ? `data-auto="${esc(view + m.label)}" ${shutMarkets.has(view + m.label) ? '' : 'open'}` : openMarkets.has(m.label) ? 'open' : ''}>
               <summary>
@@ -366,7 +383,8 @@ export function renderPropScorecardHtml({
           </button>
         </div>
         <div class="cks-sc-top-right">
-          ${dates.length ? `
+          ${weekPicker}
+          ${!isGuest && dates.length ? `
             <button type="button" class="cks-btn cks-btn-sm" data-act="scorecard-step-date" data-date="${esc(previous)}" aria-label="Previous slate" ${previous ? "" : "disabled"}>‹</button>
             ${renderDatePicker(dates, selectedDate || data.slateDate)}
             <button type="button" class="cks-btn cks-btn-sm" data-act="scorecard-step-date" data-date="${esc(next)}" aria-label="Next slate" ${next ? "" : "disabled"}>›</button>
@@ -401,7 +419,7 @@ export function renderPropScorecardHtml({
           <div class="cks-sc-kpi is-red"><small>Losses</small><strong data-testid="ck-sc-count-misses">${summary.misses}</strong></div>
           <div class="cks-sc-kpi is-gold"><small>Hit Rate</small><strong data-testid="ck-scorecard-hitrate" aria-label="${esc(hitRateText)}">${summary.hitRatePct == null ? '—' : summary.hitRatePct.toFixed(1) + '%'}</strong></div>
         </div>
-        <p class="cks-results-info"><span>${activeSignal === 'King' && kingHistory ? 'All time · Includes historical opening-line replay' : 'Frozen Pre-Tip'}</span> · <a href="/info?slate=${encodeURIComponent(selectedDateKey || '')}&amp;signal=${encodeURIComponent(activeSignal)}#signal-results-info" aria-label="How Signal Results work: Actual Hit Rate (Hits / Decided) and grading details">How Signal Results work</a></p>
+        <p class="cks-results-info"><span>${chosen ? weekLabel(chosen) : activeSignal === 'King' && kingHistory ? 'All time · Includes historical opening-line replay' : linked ? 'Queen Alts' : 'Frozen Pre-Tip'}</span> · <a href="/info?slate=${encodeURIComponent(selectedDateKey || '')}&amp;signal=${encodeURIComponent(activeSignal)}#signal-results-info" aria-label="How Signal Results work: Actual Hit Rate (Hits / Decided) and grading details">How Signal Results work</a></p>
         ${loading || error ? '' : renderRemovedNote(data.removedAfter)}
       </section>
 
