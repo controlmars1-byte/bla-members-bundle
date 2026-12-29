@@ -1662,6 +1662,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   // Presentation only: keep full qualification wording accessible; never alter the passed checks.
+  // Presentation only: keep full qualification wording accessible; never alter the passed checks.
+  function renderCompactCardChecks(checks) {
+    return checks.map(c => {
+      const short = c === 'Green Matchup' ? 'Matchup' : c === 'Green Shot Zones' ? 'Zones' : c === 'Green Pace' ? 'Pace' : c.replace(/^(L5 \d+%) \(\d+\/\d+\)$/, '$1');
+      return `<span class="cks-check-pill" data-check-kind="${c === 'Score over 60' ? 'threshold' : 'reason'}" title="${esc(c)}" aria-label="${esc(c)}">${esc(short)}</span>`;
+    }).join('');
+  }
+
   // Two or three plain points about the player, on the Beginner card and in Player Details.
   function renderThingsToKnow(r) {
     const points = buildBeginnerConsiderations(r).slice(0, 3);
@@ -3508,6 +3516,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <strong>${esc(teamCityName(r.team))}</strong>
           <span class="cks-rank-pill">${rankArt(r.displayRank, heatTone === 'green' ? 'good' : heatTone === 'red' ? 'bad' : 'mid')}</span>
         </div>
+        ${r.isPinnedTopGroup ? `
+          <div class="cks-pinned-strip">
+            <span class="cks-pinned-checks">${renderCompactCardChecks(r.topGroup?.passedChecks || [])}</span>
+          </div>
+        ` : ''}
         <div class="cks-mcard-top">
           <div class="cks-player-cell">
             ${withQualifiedKingPortrait(renderPlayerAvatar(r, '', 'pro-mobile-card'), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
