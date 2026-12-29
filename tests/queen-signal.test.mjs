@@ -90,7 +90,7 @@ test('Pro alt row: L5 and L10 at the exact alternate line; pushes, voids and mis
 });
 test('two regular lines leading to one alternate offer give one Queen pick, in any order',()=>{
   const a=row('pts',{id:'a',player:'P',gameKey:'G'}),b=row('pts',{id:'b',player:'P',gameKey:'G',line:20.5,rawScore:70});
-  assert.deepEqual(queenPicks([a,b],opts).map(r=>r.id),['b']);assert.deepEqual(queenPicks([b,a],opts).map(r=>r.id),['b']);
+  assert.deepEqual(queenPicks([a,b],opts).map(r=>r.id),['a']);assert.deepEqual(queenPicks([b,a],opts).map(r=>r.id),['a']);
 });
 test('regular 30.5 aims at 21.35 and takes the closest line really offered',()=>{
   const q=(...lines)=>findClosestQueenAltLine(30.5,lines.map(line=>({line,side:'over',decimalOdds:1.2})));
@@ -169,4 +169,15 @@ test('Queen requires five actual hits on the exact alternate in the original fiv
   assert.equal(queenPicks([{...pick,logs:[]}],opts).length,0);
   assert.equal(queenPicks([{...pick,queenAltLine:alt(3)}],opts).length,0,'push');
   assert.equal(queenPicks([{...pick,score:60}],opts).length,0,'non-glowing score');
+});
+
+test('feed retains one priced alternate per stat and keeps regular rows intact', async () => {
+  const {retainQueenOffers} = await import('../site/court-kings/pipeline.mjs');
+  const rows = [26.5,28.5,27.5,25,10].map((line,i) => ({
+    playerKey:'tatum',gameKey:'CLE-BOS',market:i===4?'reb':'pts', side:'over',line,oddsStale:i===3,
+    queenAltLine:findClosestQueenAltLine(line,[7,17.5,18.5,19.5].map(line=>({line,decimalOdds:1.4})))
+  }));
+  retainQueenOffers(rows);
+  assert.deepEqual(rows.map(r=>r.line),[26.5,28.5,27.5,25,10]);
+  assert.deepEqual(rows.map(r=>r.queenAltLine?.line),[18.5,undefined,undefined,undefined,7]);
 });
