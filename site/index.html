@@ -7,6 +7,10 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
+  if (location.pathname === '/dashboard' && document.cookie.split(';').some(c => c.trim() === 'ck_new_join=1')) {
+    document.cookie = 'ck_new_join=; Path=/dashboard; Max-Age=0; SameSite=Lax; Secure';
+    gtag('event', 'sign_up', { method: 'email' });
+  }
 </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
