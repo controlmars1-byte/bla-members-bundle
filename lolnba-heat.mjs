@@ -45,7 +45,7 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
   // Thrown up by the rocket, then back at the start line, as if their race had only just begun.
   function blast(p) {
     Object.assign(p.sim, { courtLiftId: null, springShortcut: null, purpleFlight: null, falling: true, grounded: false, vy: p.sim.falling ? p.sim.vy : 9, dive: 0, stun: 0,
-      checkpointReached: false, rocketUsed: false, rocketTicks: 0, purpleUsed: false, purpleDashTicks: 0 });
+      section: 0, checkpointReached: false, rocketUsed: false, rocketTicks: 0, purpleUsed: false, purpleDashTicks: 0 });
     p.impactUntil = p.slowUntil = 0; p.blastedAt = p.tick; p.log = [];
     shaken.add(p.uid);
   }

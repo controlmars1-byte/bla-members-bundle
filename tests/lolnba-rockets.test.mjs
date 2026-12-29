@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROCKET_SECONDS, makeHeat, track } from '../lolnba-heat.mjs';
 import { playCoinSound } from '../site/game/graphics/coin-sound.js';
+import { DISTRICT_LENGTH, isSafeRespawnPoint } from '../site/game/shared/course.js';
 import { reaches } from '../site/game/shared/race-step.js';
 import { FLIGHT_TICKS, rocketAt } from '../site/game/shared/rocket-flight.js';
 
@@ -20,7 +21,7 @@ test('three rockets a race, one at each minute, in front of whoever is behind', 
 
 test('a rocket flies to whoever is in first and sends them back to the very start', () => {
   const h = make(3), [a, b, c] = h.racers; wait(h, 60.1, [100, SOLID, 1000]); const [[, x, z]] = h.frame().rockets;
-  put(a, { x, z: z - 2, vz: 30.95 }); put(b, { z: SOLID, checkpointReached: true, rocketUsed: true }); h.advance((h.tick + 1) * 1000 / 60 + 1); assert.equal(h.self(a).held, 'rocket'); assert.equal(h.self(a).aim, true); assert.deepEqual(h.frame().rockets, []);
+  put(a, { x, z: z - 2, vz: 30.95 }); put(b, { z: SOLID, checkpointReached: true, rocketUsed: true, section: 6 }); h.advance((h.tick + 1) * 1000 / 60 + 1); assert.equal(h.self(a).held, 'rocket'); assert.equal(h.self(a).aim, true); assert.deepEqual(h.frame().rockets, []);
   put(a, { z: 100 }); put(b, { z: SOLID }); assert.ok(h.control('m0', { t: 'fire', seq: 1 })); assert.equal(h.self(a).held, null); const [shot] = h.frame().shots; assert.equal(shot[0], 1); assert.equal(shot[5], b.seat, 'everybody is told whom it is flying at'); const fired = h.tick;
   while (h.tick < fired + FLIGHT_TICKS - 1) { put(a, { z: 100 }); put(b, { z: SOLID }); put(c, { z: 1000 }); h.advance((h.tick + 1) * 1000 / 60 + 1); } assert.equal(b.blastedAt, 0); h.shaken(); h.advance((h.tick + 1) * 1000 / 60 + 1);
   assert.ok(b.blastedAt && b.sim.falling && b.sim.vy > 0, 'thrown up first'); assert.deepEqual(h.shaken(), ['m1'], 'their phone hears it at once'); assert.equal(a.hits, 1); assert.deepEqual(h.frame().shots, []); assert.ok(h.frame().pos[1][5] > h.tick, 'the others see the flip');
@@ -55,4 +56,12 @@ test('the coin sound is two short clinks, and silent when it should be', () => {
   const stops = [], all = [], param = { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, node = () => { const n = { connect() {}, disconnect() { this.done = true; } }; all.push(n); return n; };
   const ctx = { state: 'running', currentTime: 3, createOscillator: () => Object.assign(node(), { frequency: param, start() {}, stop(t) { stops.push(t); this.onended(); } }), createGain: () => Object.assign(node(), { gain: param }) };
   playCoinSound(ctx, {}, 0); playCoinSound({ ...ctx, state: 'suspended' }, {}, 0.1); assert.equal(all.length, 0); playCoinSound(ctx, {}, 0.1); assert.equal(stops.length, 6); assert.ok(Math.max(...stops) - 3 < 0.3); assert.ok(all.every((n) => n.done));
+});
+
+test('a fall brings a racer back at the start of the section they had reached, and a rocket at the very start', () => {
+  const h = make(), [a, b] = h.racers, fall = (p) => { Object.assign(p.sim, { falling: true, grounded: false, vy: -5, y: -1 }); while (p.sim.falling) h.advance((h.tick + 1) * 1000 / 60 + 1); };
+  put(b, { z: 3500 }); put(a, { z: 30, vz: 30 }); fall(a); assert.equal(a.sim.z, 0, 'the first section starts at the start line');
+  put(a, { x: 0, z: DISTRICT_LENGTH * 2 - 0.2, vz: 30 }); h.advance((h.tick + 1) * 1000 / 60 + 1); assert.equal(a.sim.section, 2); put(a, { x: 0, z: 960 }); fall(a); assert.equal(a.sim.z, 768); assert.equal(a.sim.checkpointReached, false);
+  put(a, { x: 0, z: DISTRICT_LENGTH * 9 + 5, vz: 30 }); h.advance((h.tick + 1) * 1000 / 60 + 1); put(a, { x: 0, z: DISTRICT_LENGTH * 9 + 8 }); fall(a); assert.equal(a.sim.z, 3456);
+  for (let k = 0; k < 10; k++) assert.ok(isSafeRespawnPoint({ x: 0, z: k * DISTRICT_LENGTH }), 'solid ground, away from every hazard: section ' + (k + 1));
 });

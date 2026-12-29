@@ -1,6 +1,6 @@
 // The rules of a race with other people. The server and every phone work them out from this same file, so they agree without waiting for each other.
 import { PLAYER, SIM } from "./constants.js";
-import { COURSE, START_SPAWN, clamp, groundAt } from "./course.js";
+import { COURSE, DISTRICT_LENGTH, DISTRICT_NAMES, START_SPAWN, clamp, groundAt } from "./course.js";
 import { HIT_TICKS, SLOW_TICKS } from "./item-impact.js";
 import { stepPlayer } from "./sim.js";
 
@@ -8,12 +8,15 @@ export const isHit = (tick, until) => tick < until && tick >= until - HIT_TICKS;
 const isSlow = (tick, until) => tick < until && tick >= until - SLOW_TICKS;
 
 // One step for one racer: the normal rules, the slow-downs from being hit, and a moment after coming back when nobody can bump them.
+// In a race with others a fall costs a few seconds: a racer comes back at the start of the last of the ten sections they reached.
 export const BACK_TICKS = 90;
 export function raceStep(p, input, tick, slowUntil = 0, impactUntil = 0) {
   if (isSlow(tick, slowUntil) && p.grounded && !p.rocketTicks && !p.purpleDashTicks) p.vz = Math.min(p.vz, PLAYER.baseSpeed * 0.56);
   const events = stepPlayer(p, input, tick * SIM.dt, isHit(tick, impactUntil));
   if (p.purpleFlight) p.purpleUsed = true;
-  if (events.includes("respawn")) p.clearUntil = tick + 1 + BACK_TICKS;
+  const section = Math.min(DISTRICT_NAMES.length - 1, Math.floor(p.z / DISTRICT_LENGTH));
+  if (events.includes("respawn")) { p.clearUntil = tick + 1 + BACK_TICKS; p.z = Math.max(p.z, (p.section ?? 0) * DISTRICT_LENGTH); }
+  else if (!p.falling && section > (p.section ?? 0)) { p.section = section; events.push("section"); }
   return events;
 }
 

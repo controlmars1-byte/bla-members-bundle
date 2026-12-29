@@ -376,6 +376,7 @@ function frame(now) {
           // Hit by a rocket: seen flying for a moment, then the usual cover while the racer is taken back.
           if (blast && !blast.covered && (at >= blast.at + 34 || events.includes("respawn"))) { blast.covered = true; events.unshift("fall"); }
           if (events.includes("token")) raceAudio.play("coin");
+          if (events.includes("section")) tell("CHECKPOINT", 1300);
         }
         frameAudioEvents.push(...events);
         raceTime = lobby.active ? (at + 1) * SIM.dt : raceTime + SIM.dt;
