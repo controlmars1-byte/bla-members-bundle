@@ -1,6 +1,6 @@
 /* First-time compact profile setup modal over the Props dashboard. */
 (function () {
-  const PATH = (location.pathname.replace(/\/+$/, "") || "/");
+  const PATH = (location.pathname.replace(/\/+$/, "") || "/props");
   if (PATH !== "/dashboard" && PATH !== "/props" && PATH !== "/app" && PATH !== "/index.html") return;
 
   let avatar = { kind: "preset", id: "crown" };

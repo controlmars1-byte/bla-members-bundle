@@ -1,6 +1,6 @@
 /* Black Label Ai app shell cache. API responses and user data are never cached. */
 const CACHE_PREFIX = "bla-app-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v8";
+const CACHE_NAME = CACHE_PREFIX + "v9";
 const SHELL = ["/landing.css", "/landing.js"];
 
 self.addEventListener("install", (event) => {
@@ -26,23 +26,17 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/") || url.pathname === "/api" || url.pathname.startsWith("/.netlify/functions/api")) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          const path = url.pathname.replace(/\/+$/, "") || "/";
-          const landing = path === "/" || path === "/home" || path === "/landing" || path === "/landing.html" || path === "/sign-in" || path === "/signup" || path === "/login";
-          if (landing && !response.redirected && !/private|no-store/i.test(response.headers.get("cache-control")||"") && new URL(response.url).pathname===url.pathname) caches.open(CACHE_NAME).then((cache) => cache.put("/landing.html", copy));
+    // Never substitute the cached marketing page for a different route or account.
+    if (url.pathname === "/signup" && !url.search) {
+      event.respondWith(fetch(request).then(async response => {
+        if (response.ok && !response.redirected && !/private|no-store/i.test(response.headers.get("cache-control") || "") &&
+            new URL(response.url).pathname === "/signup") {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, response.clone()).catch(()=>{});
         }
         return response;
-      }).catch(async () => {
-        const path = url.pathname.replace(/\/+$/, "") || "/";
-        if (path === "/" || path === "/home" || path === "/landing" || path === "/landing.html" || path === "/sign-in" || path === "/signup" || path === "/login") {
-          return (await caches.match("/landing.html")) || Response.error();
-        }
-        return Response.error();
-      })
-    );
+      }).catch(async () => (await caches.match(request)) || Response.error()));
+    } else event.respondWith(fetch(request));
     return;
   }
 

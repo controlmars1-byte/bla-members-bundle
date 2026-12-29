@@ -101,7 +101,7 @@ test("guest / uses the King & Queen black-and-green landing page and removes the
   assert.match(html, /Every Court<\/span>[\s\S]*Has A King<\/span>/);
   assert.match(html, /We are NOT selling AI picks\./);
   assert.match(html, /data-testid="approved-app-preview"/);
-  assert.match(html, /href="\/signup"[^>]*data-testid="landing-main-cta"/);
+  assert.match(html, /href="#join-and-faq"[^>]*data-testid="landing-main-cta"/);
   assert.match(html, /href="\/join"[^>]*data-testid="landing-free-cta"/);
   assert.match(html, /href="\/sign-in"/);
   assert.doesNotMatch(html, /guaranteed|sure win|proven|\bfilters?\b/i);
