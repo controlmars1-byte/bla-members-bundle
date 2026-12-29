@@ -1,10 +1,11 @@
+import { closestQueenRows } from './top-group.mjs?v=two-greens-1';
 // Automated daily NBA slate discovery, full 10-market live prop ingestion,
 // 30-team L5/L10 Pace, DvP (#1-#30), 6-zone half-court shot defense, player L10 logs,
 // BALLDONTLIE compatibility, and site prop unifier for Court Kings.
 // Never invents stats, odds, or results: missing inputs stay null ("Unavailable" / neutral 50 baseline).
 
 import { CK_MARKETS, CK_ZONES, normalizeCkMarket, scorePropRow } from './scoring.mjs';
-import { computeExactLineLastTen, findClosestQueenAltLine } from './queen-signal.mjs';
+import { computeExactLineLastTen, findClosestQueenAltLine, eligibleAltPrice, genuineQueenAlt } from './queen-signal.mjs';
 
 const TEAM_ALIASES = Object.freeze({
   GS: 'GSW', NO: 'NOP', NY: 'NYK', SA: 'SAS', UTAH: 'UTA',
@@ -1633,6 +1634,7 @@ export function createCourtKingsSlateService({
       }
     }
     const pushAltPool = prop => {
+      if (prop?.oddsStale || prop?.stale || prop?.unauthorized) return;
       if (!prop || prop.side !== 'over' || !Number.isFinite(prop.line) || !prop.decimalOdds) return;
       const gKey = prop.gameKey || parseMatchupCode(prop.game || '')?.gameKey || prop.game || '';
       if (!prop.playerKey || !gKey || !prop.market) return;
@@ -1817,14 +1819,14 @@ export function createCourtKingsSlateService({
 
       const altPoolKey = `${row.playerKey}|${gameKey}|${row.market}`;
       const altCandidates = [
+        row.queenAltLine,
         ...(overAltPool.get(altPoolKey) || []),
         ...(Array.isArray(row.altLines) ? row.altLines : []),
       ];
       const regularL10 = computeExactLineLastTen(logs, row.line, row.side);
       const queenAltLine =
         row.side === 'over'
-          ? (row.queenAltLine ||
-             findClosestQueenAltLine(row.line, altCandidates, {
+          ? (findClosestQueenAltLine(row.line, altCandidates, {
                preferredVendor: row.bookmaker || null,
                market: row.market,
                logs,
@@ -1863,6 +1865,8 @@ export function createCourtKingsSlateService({
       if (regularL10 && !preScored.regularL10) preScored.regularL10 = regularL10;
       enrichedProps.push(preScored);
     }
+
+    retainQueenOffers(enrichedProps);
 
     const propCountByGame = new Map();
     for (const p of enrichedProps) {
@@ -1917,4 +1921,14 @@ export function createCourtKingsSlateService({
   const cachedRosterRows = () => (cachedRosters?.byId instanceof Map ? [...cachedRosters.byId.values()] : []);
 
   return { buildSlate, getExternalSlate, cachedRosterRows };
+}
+
+export function retainQueenOffers(enrichedProps) {
+  // Preserve every regular quote, but attach only one alternate per game/player/stat.
+  for (const p of enrichedProps) {
+    if (Array.isArray(p.altLines)) p.altLines = p.altLines.filter(a => eligibleAltPrice(Number(a?.decimalOdds)));
+  }
+  const offers = enrichedProps.filter(p => p.queenAltLine);
+  const selected = closestQueenRows(offers.filter(p => !p.oddsStale && genuineQueenAlt(p)));
+  for (const p of offers) if (!selected.has(p)) p.queenAltLine = null;
 }

@@ -24,6 +24,7 @@ function realResult(r) {
 }
 function publicSettledRows(value, cached=false, signalName='') {
   return rows(value)
+    .filter(r => r?.side === 'over' || (signalName !== 'King' && (signalName || !strings(r?.signals).includes('King'))))
     .filter(r => (cached ? /^public-result-(?:(?:king|queen)-)?\d+$/.test(r?.snapshotKey||'') : r?.publicSettledEligible === true) && realResult(r))
     .map((r, i) => {
       const prefix = signalName ? `public-result-${signalName.toLowerCase()}-` : 'public-result-';
@@ -73,12 +74,16 @@ function summarizeRows(allResults) {
 }
 // Old public snapshots store the graded alternate in line, without queenAltLine.
 function guestQueenRows(list) {
+  const distance = r => r.openingLine > 0
+    ? Math.round(Math.abs(10 * r.line - 7 * r.openingLine) * 1000) : Infinity;
   const best = new Map();
   for (const row of list) {
     const game = row.gameKey || row.espnGameId || row.game;
     const player = row.player?.trim().toLowerCase() || row.espnPlayerId;
     const key = game && player && row.market ? JSON.stringify([game, player, row.market]) : row;
-    if (!best.has(key) || row.line < best.get(key).line) best.set(key, row);
+    const old = best.get(key);
+    if (!old || distance(row) < distance(old) ||
+        (distance(row) === distance(old) && row.line < old.line)) best.set(key, row);
   }
   return [...best.values()];
 }
@@ -202,13 +207,13 @@ export async function guestSignalRecords(kv, dates, readGraded, replay) {
     const graded = (!published || replay) && readGraded ? await readGraded(date) : null;
     const fresh = graded && (isSettledSlate(graded) || replay) ? guestSettledScorecard(graded) : null;
     const kings = rows(graded?.signalsBreakdown?.King?.allResults);
-    for (const r of kings) saved.push({ ...r, date });
+    for (const r of kings) if (r.side === 'over') saved.push({ ...r, date });
     if (!published && !fresh) continue;
     for (const sig of GUEST_SIGNALS) {
       const unique = new Map();
       for (const day of [published, fresh]) {
         for (const row of rows(day?.signalsBreakdown?.[sig]?.allResults)) {
-          const key = [row.espnGameId || row.game, row.espnPlayerId || row.player, row.market, row.side, row.line].join('|');
+          const key = [row.espnGameId || row.game, row.espnPlayerId || row.player, row.market, row.side, row.line, sig === 'Queen' ? row.openingLine : null].join('|');
           unique.set(key, { ...row, date, snapshotKey: date + '-' + row.snapshotKey });
         }
       }
@@ -224,6 +229,7 @@ export async function guestSignalRecords(kv, dates, readGraded, replay) {
     days.add(row.date);
     kingHistory.push({ ...safe, date: row.date, replay: true, snapshotKey: 'public-replay-' + kingHistory.length });
   }
+  queenHistory.sort((a,b) => b.date.localeCompare(a.date));
   kingHistory.sort((a,b) => b.date.localeCompare(a.date));
   const pack = entries => {
     const decided = entries.length;
@@ -234,7 +240,7 @@ export async function guestSignalRecords(kv, dates, readGraded, replay) {
   const king = pack(kingHistory), queen = pack(queenHistory);
   const result = { ok: true, guest: true, slatesCounted: sorted.length, from: sorted[0] || null,
     to: sorted.at(-1) || null, king, queen };
-  if (replay) result.settledHistory = { guest: true, from: result.from, kingHistory,
+  if (replay) result.settledHistory = { guest: true, from: result.from, kingHistory, queenHistory,
     kingReplay: kingHistory.some(r => r.replay), signals: { King: king, Queen: queen } };
   return result;
 }

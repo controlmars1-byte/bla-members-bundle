@@ -15,7 +15,7 @@ test("Props cards render full team city headers and player names under the photo
   assert.match(js, /CLE: 'Cleveland'/);
   assert.match(js, /function teamCityName\(code\)/);
   assert.match(js, /data-testid="ck-card-teamhead"/);
-  assert.match(js, /esc\(teamCityName\(r\.team\)\)\}\$\{r\.isPinnedTopGroup \? ` <span class="cks-card-crown"/);
+  assert.match(js, /<strong>\$\{esc\(teamCityName\(r\.team\)\)\}<\/strong>/);
   assert.doesNotMatch(js, /· Top Prop/);
   assert.match(js, /vs \$\{esc\(teamCityName\(r\.opp\)\)\}/);
   assert.match(js, /<span>\$\{esc\(r\.player\)\}<\/span>/);

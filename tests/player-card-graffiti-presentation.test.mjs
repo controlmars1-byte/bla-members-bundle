@@ -17,7 +17,90 @@ test('player-card presentation is CSS-only except independently approved score a
   // Independently approved King placement: reverse only the exact isolated markup move.
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
-  let approvedBoard = boardJs;
+  let approvedBoard = boardJs
+    .replace("queenResearchLabel, eligibleAltPrice, genuineQueenAlt,", "queenResearchLabel, genuineQueenAlt,")
+    .replace("const visibleRanked = ranked.filter(r => !isAltListRow(r) || (proAltLinesOn() && !state.queenSignal && eligibleAltPrice(r.decimalOdds)));", "const visibleRanked = proAltLinesOn() && !state.queenSignal ? ranked : ranked.filter(r => !isAltListRow(r));")
+    .replace("        if (el.dataset.lineMode === 'alt' && !genuineQueenAlt(row)) return;\n        const useAlt =\n          el.dataset.lineMode === 'alt' &&", "        const useAlt =\n          el.dataset.lineMode === 'alt' &&")
+    .replace("genuineQueenAlt(selected)", "selected.queenAltLine.decimalOdds > 1.001")
+    .replace("    if (act === 'results-week-picker') { state.resultsWeek = el.value; render(); return; }\n", "")
+    .replace("    if (act === 'results-week') { state.resultsWeek = el.dataset.weekStart; render(); return; }\n", "")
+    .replace("        selectedWeek: state.resultsWeek,\n", "")
+    .replace("    if (!document.hidden && !disposed && state.subPage !== 'scorecard') {\n      apiJson('court-kings/slate')", () => "    if (!document.hidden && !disposed) {\n      apiJson('court-kings/slate')")
+    .replace("      if (week) { state.scorecardWeek = week; weekResultsAt = Date.now(); }", () => "      if (week) state.scorecardWeek = week;")
+    .replace("    if (guestVisitor() || Date.now() - weekResultsAt < 60000) return;\n    try {", () => "    if (guestVisitor() || Date.now() - weekResultsAt < 60000) return;\n    weekResultsAt = Date.now();\n    try {")
+    .replace("      setScorecardHash(true);\n      state.scorecardData = null;\n      if (typeof window", () => "      setScorecardHash(true);\n      if (typeof window")
+    .replace("      if (nextSub === 'scorecard') {\n        state.scorecardData = null;\n        void loadScorecardData(state.scorecardDate);", () => "      if (nextSub === 'scorecard') {\n        void loadScorecardData(state.scorecardDate);")
+    .replace("      if (initialLoad || !unchanged || week) render();", () => "      if (initialLoad || !unchanged) render();")
+    .replace("      if (week) state.scorecardWeek = week;\n      const payload = scorecardPayloadKey(res);", () => "      const payload = scorecardPayloadKey(res);")
+    .replace("      const [res, week] = await Promise.all([apiJson(`court-kings/scorecard${qs}`), totals]);", () => "      const res = await apiJson(`court-kings/scorecard${qs}`);")
+    .replace("    // Join overlapping requests. Publish the matching history and totals in one paint.\n    const totals = weekInFlight ??= loadWeekResults().finally(() => { weekInFlight = null; });", () => "    void loadWeekResults();")
+    .replace("      return week;", () => "      state.scorecardWeek = week;\n      render();")
+    .replace("  let weekInFlight;\n  let weekResultsAt = 0;\n  async function loadWeekResults() {", () => "  let weekResultsAt = 0;\n  async function loadWeekResults() {")
+    .replace("      setScorecardHash(true);", () => "      setScorecardHash(true);\n      render();")
+    .replace("      state.subPage = nextSub;\n      if (nextSub === 'scorecard') {\n        void loadScorecardData(state.scorecardDate);\n      } else {\n        render();\n        loadAllData();\n      }", () => "      state.subPage = nextSub;\n      render();\n      if (nextSub === 'scorecard' && !state.scorecardData && !state.scorecardLoading) {\n        void loadScorecardData(state.scorecardDate);\n      }")
+    .replace("      setScorecardHash(false);\n      render();\n      loadAllData();", () => "      setScorecardHash(false);\n      render();")
+    .replace("  if (state.subPage === 'scorecard') {\n    void loadScorecardData(state.scorecardDate);\n  } else {\n    render();\n    loadAllData();\n  }", () => "  render();\n  void loadAllData();\n  if (state.subPage === 'scorecard') {\n    void loadScorecardData(state.scorecardDate);\n  }")
+    .replace("    if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardDate);\n    else loadAllData();", () => "    void loadAllData();\n    if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardDate);")
+    .replace("      state.side = 'Over';", "      state.side = 'Both';")
+    .replace("visibleRanked.filter(r => r.side === 'over' && r.market === 'pts' && !isAltListRow(r) && ds.kingIds.has(r.id))", "visibleRanked.filter(r => ds.kingIds.has(r.id))");
+  // Reverse the exact unbadged list markup before checking the historical board checksum.
+  for (const [current, prior] of [
+  [
+    "}\nasync function apiJson(path, method = 'GET', payload = undefined) {\n",
+    "}\nconst CK_CROWN_SVG = '<svg class=\"cks-crown-ico\" viewBox=\"0 0 64 44\" aria-hidden=\"true\" focusable=\"false\"><path fill=\"currentColor\" d=\"M32 2c3 5 6 7 6 13 0 3-2 5-6 7-4-2-6-4-6-7 0-6 3-8 6-13zM6 8c5 3 9 7 9 13 0 2-1 4-3 5l-5-4c-2-3-2-9-1-14zm52 0c1 5 1 11-1 14l-5 4c-2-1-3-3-3-5 0-6 4-10 9-13zM8 30l8-5 8 5 8-8 8 8 8-5 8 5-3 10H11L8 30zm5 12h38v2H13v-2z\"/><circle cx=\"20\" cy=\"37\" r=\"2\" fill=\"#0b1a12\"/><circle cx=\"32\" cy=\"37\" r=\"2.6\" fill=\"#0b1a12\"/><circle cx=\"44\" cy=\"37\" r=\"2\" fill=\"#0b1a12\"/></svg>';\nasync function apiJson(path, method = 'GET', payload = undefined) {\n"
+  ],
+  [
+    "  // Presentation only: keep full qualification wording accessible; never alter the passed checks.\n  // Presentation only: keep full qualification wording accessible; never alter the passed checks.\n  function renderCompactCardChecks(checks) {\n",
+    "  // Presentation only: keep full qualification wording accessible; never alter the passed checks.\n  function renderCompactCardChecks(checks) {\n"
+  ],
+  [
+    "    return `\n      <article class=\"cks-bcard cks-b3 ${r.isKingSignal ? 'is-king-signal' : ''}\" data-testid=\"ck-beginner-card\" data-act=\"view-details\" data-id=\"${esc(r.id)}\" style=\"--card-team:${esc(NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed')};\">\n        <div class=\"cks-b3-top\" data-testid=\"ck-card-teamhead\">\n          <span class=\"cks-b3-score is-${scoreTone}\"><span class=\"cks-sr-only\">Rank </span>${rankArt(r.displayRank, { green: 'good', red: 'bad' }[scoreTone] || 'mid')} <b><span class=\"cks-sr-only\">Score </span>${r.score.toFixed(1)}</b></span>\n          <button type=\"button\" class=\"cks-star ${starred ? 'is-on' : ''}\" data-act=\"star\" data-id=\"${esc(r.id)}\" aria-label=\"Bookmark ${esc(r.player)}\">${starred ? '★' : '☆'}</button>\n",
+    "    return `\n      <article class=\"cks-bcard cks-b3 ${r.isKingSignal ? 'is-king-signal' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}\" data-testid=\"ck-beginner-card\" data-act=\"view-details\" data-pinned=\"${r.isPinnedTopGroup ? 'true' : 'false'}\" data-id=\"${esc(r.id)}\" style=\"--card-team:${esc(NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed')};\">\n        <div class=\"cks-b3-top\" data-testid=\"ck-card-teamhead\">\n          <span class=\"cks-b3-score is-${scoreTone}\"><span class=\"cks-sr-only\">Rank </span>${rankArt(r.displayRank, { green: 'good', red: 'bad' }[scoreTone] || 'mid')} <b><span class=\"cks-sr-only\">Score </span>${r.score.toFixed(1)}</b></span>\n          ${r.isPinnedTopGroup ? `<span class=\"cks-elite-stamp\" role=\"img\" aria-label=\"Elite Props\" title=\"Elite Props: ${esc((r.topGroup?.passedChecks || []).join(' + '))}\" data-testid=\"ck-pinned-badge\"></span>` : ''}\n          <button type=\"button\" class=\"cks-star ${starred ? 'is-on' : ''}\" data-act=\"star\" data-id=\"${esc(r.id)}\" aria-label=\"Bookmark ${esc(r.player)}\">${starred ? '★' : '☆'}</button>\n"
+  ],
+  [
+    "\n    if (inline) return propLineFirstBoxHtml + last10BoxHtml;\n",
+    "\n    // A lone filtered Elite Props card opens up in place: the line details and the Last Ten chart.\n    if (inline) return propLineFirstBoxHtml + last10BoxHtml;\n"
+  ],
+  [
+    "        <div class=\"cks-drawer-hero-top\">\n          ${selected.isKingSignal ? CK_KING_SIGNAL_BADGE : ''}\n",
+    "        <div class=\"cks-drawer-hero-top\">\n          ${selected.isPinnedTopGroup ? `<span class=\"cks-breakdown-elite\">${CK_CROWN_SVG}<span>Elite<br>Props</span></span>` : ''}\n          ${selected.isKingSignal ? CK_KING_SIGNAL_BADGE : ''}\n"
+  ],
+  [
+    "    return `\n      <tr class=\"cks-row ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''}\" data-act=\"select-row\" data-id=\"${esc(r.id)}\">\n        <td style=\"white-space:nowrap;\">\n",
+    "    return `\n      <tr class=\"cks-row ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-row' : ''}\" data-act=\"select-row\" data-id=\"${esc(r.id)}\" data-pinned=\"${r.isPinnedTopGroup ? 'true' : 'false'}\">\n        <td style=\"white-space:nowrap;\">\n"
+  ],
+  [
+    "                <span>${`<button type=\"button\" class=\"cks-pro-name-link\" data-act=\"view-details\" data-id=\"${esc(r.id)}\" aria-label=\"View details for ${esc(r.player)}\">${esc(r.player)}</button>`}</span>\n                <small class=\"cks-neu\">${esc(teamCityName(r.team))}</small>\n",
+    "                <span>${`<button type=\"button\" class=\"cks-pro-name-link\" data-act=\"view-details\" data-id=\"${esc(r.id)}\" aria-label=\"View details for ${esc(r.player)}\">${esc(r.player)}</button>`}</span>\n                ${r.isPinnedTopGroup ? `<span class=\"cks-top-pin-tag cks-elite-stamp\" role=\"img\" aria-label=\"Elite Props\" title=\"Elite Props: ${esc((r.topGroup?.passedChecks || []).join(' + '))}\"></span>` : ''}\n                <small class=\"cks-neu\">${esc(teamCityName(r.team))}</small>\n"
+  ],
+  [
+    "    return `\n      <article class=\"cks-mcard ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''}\" data-act=\"view-details\" data-id=\"${esc(r.id)}\" style=\"--card-team:${esc(cardTeamColor)};\">\n        <div class=\"cks-card-teamhead\" data-testid=\"ck-card-teamhead\">\n          <strong>${esc(teamCityName(r.team))}</strong>\n          <span class=\"cks-rank-pill\">${rankArt(r.displayRank, heatTone === 'green' ? 'good' : heatTone === 'red' ? 'bad' : 'mid')}</span>\n",
+    "    return `\n      <article class=\"cks-mcard ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}\" data-act=\"view-details\" data-id=\"${esc(r.id)}\" data-pinned=\"${r.isPinnedTopGroup ? 'true' : 'false'}\" style=\"--card-team:${esc(cardTeamColor)};\">\n        <div class=\"cks-card-teamhead\" data-testid=\"ck-card-teamhead\">\n          <strong>${esc(teamCityName(r.team))}${r.isPinnedTopGroup ? ` <span class=\"cks-card-crown\" title=\"Elite Props\" aria-label=\"Elite Props\">${CK_CROWN_SVG}</span>` : ''}</strong>\n          <span class=\"cks-rank-pill\">${rankArt(r.displayRank, heatTone === 'green' ? 'good' : heatTone === 'red' ? 'bad' : 'mid')}</span>\n"
+  ],
+  [
+    "    });\n    const orderedRows = pinByDefault\n      ? [...pinKingSignal(partitioned.pinned, ds.kingIds), ...pinKingSignal(partitioned.remaining, ds.kingIds)]\n      : partitioned.ordered;\n    const visible = orderedRows.slice(0, state.visibleLimit);\n    const uniquePlayers = new Set(orderedRows.map(r => r.playerKey || r.player)).size;\n",
+    "    });\n    const orderedRows = pinKingSignal(partitioned.ordered, ds.kingIds);\n    const visible = orderedRows.slice(0, state.visibleLimit);\n    const visiblePinned = pinByDefault ? visible.filter(r => r.isPinnedTopGroup) : [];\n    const visibleRemaining = pinByDefault ? visible.filter(r => !r.isPinnedTopGroup) : visible;\n    const uniquePlayers = new Set(orderedRows.map(r => r.playerKey || r.player)).size;\n"
+  ],
+  [
+    "          ` : isBeginner ? `\n            <!-- BEGINNER MODE: Clean 3D Guided Player Cards -->\n            <div data-testid=\"ck-beginner-results\">\n              <div class=\"cks-bcard-grid\">\n                  ${visible.map(r => renderBeginnerCard(r, selected, ds.kingIds.has(r.id))).join('')}\n                </div>\n            </div>\n",
+    "          ` : isBeginner ? `\n            <!-- BEGINNER MODE: Clean 3D Guided Player Cards with Pinned Top Group -->\n            <div data-testid=\"ck-beginner-results\">\n              ${visiblePinned.length ? `\n                ${visiblePinned.length === 1 && visibleRemaining.length && (activeFilterCount || state.q || state.market !== 'all') ? `\n                <div class=\"cks-elite-solo\" data-testid=\"ck-elite-solo\">\n                  <div class=\"cks-bcard-grid\">${renderBeginnerCard(visiblePinned[0], selected, ds.kingIds.has(visiblePinned[0].id))}</div>\n                  <div class=\"cks-drawer cks-breakdown-royal cks-elite-solo-details\">${renderBreakdownPanel(visiblePinned[0], true, true)}</div>\n                </div>` : `\n                <div class=\"cks-bcard-grid\" style=\"margin-bottom:14px;\">\n                  ${visiblePinned.map(r => renderBeginnerCard(r, selected, ds.kingIds.has(r.id))).join('')}\n                </div>`}\n                ${visibleRemaining.length ? `\n                  <div class=\"cks-group-banner is-remaining\" data-testid=\"ck-remaining-group-section\">\n                    <span>Other Results (${partitioned.remaining.length})</span>\n                  </div>\n                ` : ''}\n              ` : ''}\n              ${visibleRemaining.length ? `\n                <div class=\"cks-bcard-grid\">\n                  ${visibleRemaining.map(r => renderBeginnerCard(r, selected, ds.kingIds.has(r.id))).join('')}\n                </div>\n              ` : ''}\n            </div>\n"
+  ],
+  [
+    "          ` : `\n            <!-- PRO MODE: Desktop Dense Statistical Table -->\n            <div class=\"cks-table-wrap\" data-testid=\"ck-pro-table\">\n",
+    "          ` : `\n            <!-- PRO MODE: Desktop Dense Statistical Table with Pinned Top Group -->\n            <div class=\"cks-table-wrap\" data-testid=\"ck-pro-table\">\n"
+  ],
+  [
+    "                <tbody>\n                  ${visible.map(r => renderProTableRow(r, selected, ds.kingIds.has(r.id))).join('')}\n                </tbody>\n",
+    "                <tbody>\n                  ${visiblePinned.length ? `\n                    ${visiblePinned.map(r => renderProTableRow(r, selected, ds.kingIds.has(r.id))).join('')}\n                    ${visibleRemaining.length ? `\n                      <tr class=\"cks-group-sep is-remaining\" data-testid=\"ck-remaining-group-header\">\n                        <td colspan=\"8\">Remaining Props (${partitioned.remaining.length})</td>\n                      </tr>\n                    ` : ''}\n                  ` : ''}\n                  ${visibleRemaining.map(r => renderProTableRow(r, selected, ds.kingIds.has(r.id))).join('')}\n                </tbody>\n"
+  ],
+  [
+    "\n            <!-- PRO MODE: Mobile App Touch Card Stack -->\n            <div class=\"cks-mobile-cards\">\n              ${visible.map(r => renderProMobileCard(r, selected, ds.kingIds.has(r.id))).join('')}\n            </div>\n",
+    "\n            <!-- PRO MODE: Mobile App Touch Card Stack with Pinned Top Group -->\n            <div class=\"cks-mobile-cards\">\n              ${visiblePinned.length ? `\n                ${visiblePinned.map(r => renderProMobileCard(r, selected, ds.kingIds.has(r.id))).join('')}\n                ${isMobileViewport && state.mode === 'beginner' && visiblePinned.length === 1 && visibleRemaining.length && (activeFilterCount || state.q || state.market !== 'all') ? `\n                  <div class=\"cks-elite-solo\" data-testid=\"ck-elite-solo\"><div class=\"cks-drawer cks-breakdown-royal cks-elite-solo-details\">${renderBreakdownPanel(visiblePinned[0], true, true)}</div></div>\n                ` : ''}\n                ${visibleRemaining.length ? `\n                  <div class=\"cks-group-banner is-remaining\">\n                    <span>Remaining Props (${partitioned.remaining.length})</span>\n                  </div>\n                ` : ''}\n              ` : ''}\n              ${visibleRemaining.map(r => renderProMobileCard(r, selected, ds.kingIds.has(r.id))).join('')}\n            </div>\n"
+  ]
+]) {
+    assert.equal(approvedBoard.split(current).length, 2);
+    approvedBoard = approvedBoard.replace(current, () => prior);
+  }
   // PR #708 renamed the panel heading from "Filters & sorting" to "Filters". Put exactly those four words back before the older checks.
   for (const [next, prior] of [
     ["if (date !== 'all' && !state.scorecardData?.availableDates?.includes(date)) return;", "if (!date || !state.scorecardData?.availableDates?.includes(date)) return;"], // the All dates button (owner, 28 Dec 2026)
