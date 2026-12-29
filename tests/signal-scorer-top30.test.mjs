@@ -76,13 +76,12 @@ test('one exact replacement control, chip, three responsive badge paths; pin bef
 
   assert.match(b,/const CK_KING_CROWN_SVG = '<svg class="cks-king-crown"[^>]+aria-hidden="true" focusable="false">/);
   assert.match(b,/CK_KING_CROWN_SVG} King Props/);
-  assert.match(b,/CK_CROWN_SVG = '<svg class="cks-crown-ico"/);
-  assert.match(b,/class="cks-card-crown" title="Elite Props"/);
-  assert.match(b,/class="cks-check-pill"/);
+  assert.doesNotMatch(b,/cks-card-crown|cks-elite-stamp|cks-breakdown-elite|Remaining Props|Elite Props/i);
+  assert.match(b,/pinKingSignal\(partitioned.pinned[\s\S]*pinKingSignal\(partitioned.remaining/);
   assert.match(b,/const CK_QUALIFIED_KING_MURAL = `<img class="cks-qualified-king-mural"[^>]+alt="King Props"/);
   assert.equal((b.match(/locallyQualifiedKing && r\.isKingSignal === true \? CK_QUALIFIED_KING_MURAL/g)||[]).length,3);
   for (const renderer of ['renderBeginnerCard','renderProTableRow','renderProMobileCard']) {
-    assert.equal(b.split(renderer + '(r, selected, ds.kingIds.has(r.id))').length-1,2);
+    assert.equal(b.split(renderer + '(r, selected, ds.kingIds.has(r.id))').length-1,1);
   }
-  assert.ok(b.indexOf('pinKingSignal(partitioned.ordered') < b.indexOf('orderedRows.slice'));
+  assert.ok(b.includes('pinKingSignal(partitioned.pinned') && b.indexOf('pinKingSignal(partitioned.pinned') < b.indexOf('orderedRows.slice'));
 });
