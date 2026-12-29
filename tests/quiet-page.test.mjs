@@ -117,6 +117,7 @@ test('a picture that a page and a stylesheet both show has one address', () => {
 test('an open Props page: unchanged data is not drawn again, a change is, and a card goes when its game starts', { skip: !chromium, timeout: 120000 }, async (t) => {
   const { origin } = await site(t, [], { CK_WEEKLY_DRAFT: '1', BLA_LADDER_NO_TIMER: '1' }), browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined }); t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }); page.setDefaultTimeout(15000);
+  await page.addInitScript(() => { window.EventSource = class { addEventListener() {} close() {} }; }); // the server's own news would add looks of its own: here only the test asks for them
   const soon = hours(1), later = hours(5); let list = listOf([card('Example Early', 20.5, soon), card('Example Late', 11.5, later)]); const asked = [], sessions = [];
   await page.route('**/*', async (route) => { const req = route.request(), url = new URL(req.url()); if (url.origin !== origin) return route.abort(); if (url.pathname === '/api/session') sessions.push(url.search); if (url.pathname !== '/api/court-kings/slate') return route.continue();
     const { name, bytes } = namedList(list), have = hasList((await req.allHeaders())['if-none-match'], name); asked.push(have ? 'same' : 'whole'); return route.fulfill(have ? { status: 304, headers: { etag: name } } : { status: 200, contentType: 'application/json', headers: { etag: name }, body: bytes }); });
