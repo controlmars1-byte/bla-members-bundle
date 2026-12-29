@@ -27,7 +27,7 @@ html:is([data-ck-page-look="black-white"],[data-ck-ui-theme="black-white"]:not([
 html:is([data-ck-page-look="black-white"],[data-ck-ui-theme="black-white"]:not([data-ck-page-look])) [data-gfx="nav-top-prop-results"] { --gi: url("/art/graffiti/nav-top-prop-results-silver.webp"); }
 html:is([data-ck-page-look="black-white"],[data-ck-ui-theme="black-white"]:not([data-ck-page-look])) [data-gfx="nav-bot"] { --gi: url("/art/graffiti/nav-bot-silver.webp"); }
 html:is([data-ck-page-look="black-white"],[data-ck-ui-theme="black-white"]:not([data-ck-page-look])) [data-gfx="nav-settings"] { --gi: url("/art/graffiti/nav-settings-silver.webp"); }
-[data-gfx="enter"] { --ga: 328/150; --gi: url("/art/graffiti/enter.webp"); }
+[data-gfx="members"] { --ga: 800/300; --gi: url("/art/graffiti/members.webp"); }
 [data-gfx="filters-sorting"] { --ga: 640/147; --gi: url("/art/graffiti/filters-sorting.webp"); }
 [data-gfx="player-details"] { --ga: 568/120; --gi: url("/art/graffiti/player-details.webp"); }
 [data-gfx="players-cards"] { --ga: 628/120; --gi: url("/art/graffiti/players-cards.webp"); }
@@ -49,8 +49,8 @@ html:is([data-ck-page-look="black-white"],[data-ck-ui-theme="black-white"]:not([
 [data-gfx^="nav-"]:is(.is-on, [aria-current="page"]) { opacity: 1; filter: drop-shadow(0 0 7px rgba(255, 212, 90, .6)); }
 [data-gfx^="nav-"]::before, [data-gfx^="nav-"]::after { content: none !important; }
 .ck-nav-drawer-link[data-gfx] { --gh: 40px; margin: 8px 12px; max-width: calc(100% - 24px); }
-[data-gfx="enter"] { --gh: 44px; transition: filter .15s ease; }
-[data-gfx="enter"]:hover { filter: drop-shadow(0 0 9px rgba(27, 255, 150, .6)); }
+[data-gfx="members"] { --gh: 44px; transition: filter .15s ease; }
+[data-gfx="members"]:hover { filter: drop-shadow(0 0 9px rgba(27, 255, 150, .6)); }
 [data-gfx]:is(a, button):focus-visible { outline: 2px solid #1bff96 !important; outline-offset: 3px; }
 
 /* Labels */
