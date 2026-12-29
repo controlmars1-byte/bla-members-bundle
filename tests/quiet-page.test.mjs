@@ -101,13 +101,7 @@ test('the live server answers "still the same" in a few bytes', { timeout: 60000
   }
 });
 
-test('news that comes in twos is one look, and a page script signs up once', async () => {
-  const code = readFileSync(join(SITE, 'gemini/ck-live-refresh.js'), 'utf8'), heard = {}, on = () => {}; let looks = 0;
-  class EventSource { addEventListener(type, fn) { heard[type] = fn; } close() {} }
-  const document = { visibilityState: 'visible', readyState: 'complete', activeElement: null, addEventListener: on, querySelectorAll: () => [] }, window = { addEventListener: on, scrollX: 0, scrollY: 0, scrollTo: on };
-  vm.runInNewContext(code, { window, document, location: { hash: '' }, history: {}, EventSource, setTimeout, clearTimeout, setInterval: () => 0, clearInterval: on, fetch: async () => ({ ok: true, status: 200, headers: { get: () => 'x' }, json: async () => ({ version: 1 }) }) });
-  window.CKLiveRefresh.register(async () => { looks++; }); const news = (version) => heard.change({ data: JSON.stringify({ version, etag: 'x' }) });
-  await wait(30); news(2); news(3); assert.equal(looks, 0); await wait(400); assert.equal(looks, 1); news(4); await wait(400); assert.equal(looks, 2);
+test('a page script signs up once for live updates', () => {
   for (const file of ['bot', 'leaderboard', 'profile', 'profile-hub']) { const text = readFileSync(join(SITE, `gemini/${file}.js`), 'utf8'), from = text.lastIndexOf('let hooked = false'); assert.ok(from > 0, file);
     let signed = 0; const seen = {}, hook = text.slice(from, text.lastIndexOf('})();')); vm.runInNewContext(hook, { window: { CKLiveRefresh: { register: () => { signed++; } } }, document: { addEventListener: (type, fn) => { seen[type] = fn; } } }); seen.DOMContentLoaded(); assert.equal(signed, 1, file); }
 });

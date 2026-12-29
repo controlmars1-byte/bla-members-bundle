@@ -115,12 +115,6 @@
     }
   }
 
-  // News often comes in twos (a ladder and its leaderboard). One look a moment later covers both.
-  let soon = 0;
-  function refreshSoon(reason) {
-    if (!soon) soon = setTimeout(() => { soon = 0; runRefresh(reason); }, 300);
-  }
-
   async function checkVersion(forceRefresh) {
     try {
       const headers = {};
@@ -201,7 +195,7 @@
         if (data.version != null) version = Number(data.version);
         if (data.etag) etag = data.etag;
       } catch (e) {}
-      refreshSoon("sse");
+      runRefresh("sse");
     });
     source.onerror = () => {
       closeSource();
