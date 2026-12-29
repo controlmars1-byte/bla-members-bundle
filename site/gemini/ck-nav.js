@@ -11,7 +11,7 @@
     { href: "/hub", label: "The Hub", match: (path) => path === "/hub" },
   ];
 
-  const pathOf = () => (location.pathname.replace(/\/+$/, "") || "/");
+  const pathOf = () => (location.pathname.replace(/\/+$/, "") || "/props");
   let memberSignedIn = Boolean(window.CK_SESSION);
   let sessionReady = Boolean(window.CK_SESSION);
 

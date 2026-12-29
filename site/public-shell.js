@@ -1,6 +1,6 @@
 /* Public Court Kingz pages: Prop Stats, Ladder Challenge, and Hub without a full sign-in wall. */
 (function () {
-  const PATH = (location.pathname.replace(/\/+$/, "") || "/");
+  const PATH = (location.pathname.replace(/\/+$/, "") || "/props");
   // Flip to true to restore The Hub tab after the Hub view is fixed.
   const CK_HUB_TAB_VISIBLE = false;
   const PUBLIC = {

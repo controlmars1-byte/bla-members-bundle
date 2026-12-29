@@ -100,7 +100,7 @@
   }
 
   function landingAuthPage() {
-    const path = location.pathname.replace(/\/+$/, "") || "/";
+    const path = location.pathname.replace(/\/+$/, "") || "/props";
     return path === "/" || path === "/home" || path === "/landing" || path === "/sign-in" || path === "/signup" || path === "/login" || path === "/reset-password";
   }
 
@@ -285,6 +285,38 @@
     scheduleSave();
   }
 
+  function watchScope(initial) {
+    const key = data => JSON.stringify([data?.id, data?.premiumSignals]);
+    const identity = key(initial);
+    let generation = 0;
+    function suspend() {
+      generation++;
+      clearTimeout(saveTimer);
+      session = null;
+      document.documentElement.style.visibility = "hidden";
+    }
+    async function check() {
+      suspend();
+      if (document.hidden) return;
+      const ticket = generation;
+      const response = await cookieJson("/api/session?scope=1").catch(() => null);
+      if (ticket !== generation) return;
+      if (!response || (!response.ok && response.status !== 401) ||
+          identity !== key(response.ok ? response.json : null)) {
+        try { sessionStorage.removeItem(LOCAL_SNAP); sessionStorage.removeItem("ck.board.slateCache.v1"); } catch {}
+        location.reload();
+        return;
+      }
+      session = initial;
+      document.documentElement.style.visibility = "";
+    }
+    window.addEventListener("focus", check);
+    window.addEventListener("pagehide", suspend);
+    window.addEventListener("pageshow", e => { if (e.persisted) check(); });
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("storage", e => { if (e.key === "account-context-change") check(); });
+  }
+
   function watchLogout() {
     if (window.__ckAccountsLogoutHook) return;
     const orig = window.fetch.bind(window);
@@ -292,6 +324,7 @@
       const res = await orig(...args);
       const url = String(args[0] && args[0].url ? args[0].url : args[0] || "");
       if (url.includes("/api/auth/logout") && res.ok) {
+        try { localStorage.setItem("account-context-change", String(Date.now())); } catch {}
         session = null;
         gateHeaderBell(false);
         location.assign("/");
@@ -312,9 +345,10 @@
     snapshotLocal();
     watchLogout();
     const sess = await cookieJson("/api/session");
-    const path = location.pathname.replace(/\/+$/, "") || "/";
+    const path = location.pathname.replace(/\/+$/, "") || "/props";
     const publicApp = path === "/challenge-center" || path === "/hub" || path === "/props"; // Props is read-only for guests
     const memberApp = path === "/dashboard" || path === "/index.html" || path === "/app";
+    if (memberApp || publicApp) watchScope(sess.ok ? sess.json : null);
     if (sess.ok) {
       session = sess.json;
       gateHeaderBell(true);

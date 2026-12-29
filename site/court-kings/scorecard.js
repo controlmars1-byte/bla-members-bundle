@@ -60,7 +60,7 @@ export function renderRemovedNote(r) {
 const MIN_SIGNAL_RESULTS = 5;
 // All-time boxes in place of My Progress: one for each signal with King Signal on top, then best signal and pending. Score, hits/misses and alt-line boxes were taken out (owner, 28 Dec 2026). A box with no finished results shows a dash.
 export function renderWeekBoxes(week) {
-  const rate = t => (t && t.hits + t.misses ? `${Math.round((100 * t.hits) / (t.hits + t.misses))}%` : '—');
+  const rate = t => (t && t.hits + t.misses ? `${week?.liveOnly ? (100*t.hits/(t.hits+t.misses)).toFixed(1) : Math.round((100*t.hits)/(t.hits+t.misses))}%` : '—');
   const of = t => (t && t.hits + t.misses ? `${t.hits} of ${t.hits + t.misses} hit` : 'No results yet');
   const best = Object.entries(week?.signals || {})
     .filter(([k, t]) => SIGNAL_CODES.includes(k) && t.hits + t.misses >= MIN_SIGNAL_RESULTS)
@@ -129,7 +129,7 @@ export function renderPropScorecardHtml({
   const kingHistory = everyKing && allDates ? everyKing.filter(r => r.grade === 'hit' || r.grade === 'miss').slice(0, ALL_DATES_MAX) : everyKing;
   const buckets = { ...data.signalsBreakdown };
   if (kingHistory) {
-    buckets.King = { available: true, summary: summarizeScorecard(kingHistory),
+    buckets.King = { available: true, summary: summarizeScorecard(week?.liveOnly ? kingHistory.filter(r=>!r.replay) : kingHistory),
       allResults: kingHistory, hits: kingHistory.filter(r => r.grade === 'hit') };
   }
   if (linked) {
