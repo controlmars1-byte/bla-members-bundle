@@ -1,5 +1,14 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 27 Dec 2026 (Settings opens on stake and betting-mode first). Keep this file current: update it in the same PR as your change.
+
+## Settings opens on stake and betting mode — 27 Dec 2026
+
+- After login, the post-sign-in welcome setup and the compact **Set up your profile** step still run first. That username choice is unchanged.
+- Opening **Settings** (dashboard Settings; `/settings` opens that same page) now shows **Choose your stakes** first: stake **1% / 2% / 3% / 4% / 5%**, plus betting modes **One-leg**, **Multis**, and **Auto mode with AI**.
+- Stake saves through the existing `PUT /api/account/stake-cap` path. Betting mode saves through the existing `/api/bot-hub` `unitMode` (`single`, `parlay`, `tiffany`). Profile still keeps its bankroll % control on the same stake-cap API.
+- The rest of Settings stays under that first stake section: appearance, My Coins, AI Autopilot, password, TV pairing, Tools & Account, and Help & Info. AI Tiffany Days 1–4 HIT, Whop sign-in, and the other member pages are unchanged.
+
 Last updated: 26 Dec 2026 (Settings: Add to bankroll, Saved Setup, and AI Mode). Keep this file current: update it in the same PR as your change.
 
 ## Settings: Add to bankroll, Saved Setup, and AI Mode — 26 Dec 2026

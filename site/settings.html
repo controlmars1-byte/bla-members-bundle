@@ -21,6 +21,7 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
   <link rel="stylesheet" href="/gemini/profile-setup.css" />
+  <link rel="stylesheet" href="/gemini/settings-stakes.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
@@ -66,6 +67,31 @@
     </a>
   </header>
   <main class="max-w-3xl mx-auto px-4 py-10 flex flex-col gap-5">
+    <section class="ck-stake-mode-card ck-glass rounded-3xl p-6" data-testid="settings-stake-mode" data-stake-mode-card>
+      <p class="ck-stake-mode-kicker">Stake &amp; betting mode</p>
+      <h2>Choose your stakes</h2>
+      <p class="ck-stake-mode-lead">Pick a stake and a betting mode. These choices save to your account and keep the existing bankroll, ladder, and AI slip rules.</p>
+      <div class="ck-stake-mode-group">
+        <span class="ck-stake-mode-label">Stake</span>
+        <div class="ck-stake-mode-row" role="radiogroup" aria-label="Stake percent" data-stake-choices>
+          <button type="button" class="ck-stake-mode-btn" role="radio" data-stake-pct="1" data-testid="settings-stake-1">1%</button>
+          <button type="button" class="ck-stake-mode-btn" role="radio" data-stake-pct="2" data-testid="settings-stake-2">2%</button>
+          <button type="button" class="ck-stake-mode-btn" role="radio" data-stake-pct="3" data-testid="settings-stake-3">3%</button>
+          <button type="button" class="ck-stake-mode-btn" role="radio" data-stake-pct="4" data-testid="settings-stake-4">4%</button>
+          <button type="button" class="ck-stake-mode-btn" role="radio" data-stake-pct="5" data-testid="settings-stake-5">5%</button>
+        </div>
+      </div>
+      <div class="ck-stake-mode-group">
+        <span class="ck-stake-mode-label">Betting mode</span>
+        <div class="ck-stake-mode-row" role="radiogroup" aria-label="Betting mode" data-mode-choices>
+          <button type="button" class="ck-stake-mode-btn" role="radio" data-unit-mode="single" data-testid="settings-mode-single">One-leg</button>
+          <button type="button" class="ck-stake-mode-btn" role="radio" data-unit-mode="parlay" data-testid="settings-mode-parlay">Multis</button>
+          <button type="button" class="ck-stake-mode-btn" role="radio" data-unit-mode="tiffany" data-testid="settings-mode-tiffany">Auto mode with AI</button>
+        </div>
+      </div>
+      <p class="ck-stake-mode-status" data-stake-mode-status hidden></p>
+    </section>
+
     <header class="ck-settings-head">
       <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Account</p>
       <h1>Settings</h1>
@@ -156,6 +182,7 @@
   <script src="/gemini/ck-nav.js?v=s4-2" defer></script>
   <script src="/gemini/ck-ai-mode.js" defer></script>
   <script src="/gemini/settings.js" defer></script>
+  <script src="/gemini/settings-stakes.js" defer></script>
   <script src="/gemini/my-coins.js?v=no-recent-1" defer></script>
 <script src="/gemini/graffiti-art.js?v=members-1" defer></script>
 </body>
