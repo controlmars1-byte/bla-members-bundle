@@ -30,6 +30,7 @@ try{
           const assets={
             'https://cdn.tailwindcss.com/':process.env.CK_QA_TAILWIND_JS,
             'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js':process.env.CK_QA_THREE_JS,
+            'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js':process.env.CK_QA_THREE_JS,
           };
           if(Object.hasOwn(assets,u.href)) return assets[u.href]
             ? route.fulfill({path:assets[u.href],contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}})

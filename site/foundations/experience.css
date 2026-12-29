@@ -430,10 +430,7 @@
 }
 
 /* Website-Wide Subtle 3D Elevation for Member Cards (never touches .tv-shell) */
-body:not(:has(.tv-shell)) .mb-box,
-body:not(:has(.tv-shell)) .ck-panel,
-body:not(:has(.tv-shell)) .ck-feature-card,
-body:not(:has(.tv-shell)) .ckch-card {
+body :is(.mb-box, .ck-panel, .ck-feature-card, .ckch-card):not(.ck-none):not(:where(.tv-shell *)) {
   box-shadow:
     0 12px 28px -12px rgba(0, 0, 0, 0.52),
     0 2px 0 rgba(0, 0, 0, 0.28),

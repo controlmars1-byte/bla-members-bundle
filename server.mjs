@@ -2657,17 +2657,22 @@ const CK_GAMES_KEY = "court-kings/finished-games";
 const ckGzip = (buf, level = 6) => new Promise((ok, no) => gzip(buf, { level }, (e, out) => e ? no(e) : ok(out)));
 // The built prop list is the same for everyone who may see it, so it is built once and shared for a few seconds.
 const ckSlateMemo = new Map();
+const ckSharedAnswers = new WeakMap(); // answer -> its bytes, and those bytes squeezed once for everybody
 async function ckSharedSlate(kind, build) {
-  if (process.env.NODE_ENV === "test") return JSON.stringify(await build());
+  if (process.env.NODE_ENV === "test") return { bytes: Buffer.from(JSON.stringify(await build())) };
   const hit = ckSlateMemo.get(kind), now = Date.now();
   if (hit && hit.body && now - hit.at < 10_000) return hit.body;
-  const run = hit?.run || build().then((slate) => { const body = JSON.stringify(slate); ckSlateMemo.set(kind, { at: Date.now(), body }); return body; })
-    .catch((e) => { ckSlateMemo.delete(kind); throw e; });
+  // A list of the last two minutes goes out at once. The new one is made a moment later, so that it does not hold up the page that is just opening.
+  const ready = Boolean(hit && hit.body && now - hit.at < 120_000);
+  const run = hit?.run || (ready ? new Promise((go) => setTimeout(go, 1500)).then(build) : build()).then((slate) => {
+    const bytes = Buffer.from(JSON.stringify(slate)), body = { bytes, br: squeeze(bytes, "br", 5) }; body.br.catch(() => { delete body.br; });
+    ckSlateMemo.set(kind, { at: Date.now(), body }); return body;
+  }).catch((e) => { ckSlateMemo.delete(kind); throw e; });
   ckSlateMemo.set(kind, { ...hit, run });
-  if (hit && hit.body && now - hit.at < 120_000) { run.catch(() => {}); return hit.body; }
+  if (ready) { run.catch(() => {}); return hit.body; }
   return run;
 }
-const ckJsonBody = (body) => new Response(body, { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+const ckJsonBody = (shared) => { const answer = new Response(shared.bytes, { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } }); ckSharedAnswers.set(answer, shared); return answer; };
 async function getCkSlateService() {
   if (!ckSlateServicePromise) {
     ckSlateServicePromise = import("./site/court-kings/pipeline.mjs").then(m =>
@@ -9244,16 +9249,18 @@ async function api(req, res) {
   });
   const sc = out.headers.getSetCookie();
   if (sc.length) h["set-cookie"] = sc;
-  const rawBuf = Buffer.from(await out.arrayBuffer());
+  const shared = ckSharedAnswers.get(out);
+  const rawBuf = shared ? shared.bytes : Buffer.from(await out.arrayBuffer());
   const ct = String(h["content-type"] || "");
-  const acceptsGzip = /\bgzip\b/i.test(String(req.headers["accept-encoding"] || ""));
-  if (acceptsGzip && !h["content-encoding"] && rawBuf.length > 1024 && /^(application\/json|text\/)/i.test(ct)) {
-    const gz = await ckGzip(rawBuf, 5);
-    h["content-encoding"] = "gzip";
+  const accepts = String(req.headers["accept-encoding"] || "");
+  const enc = /\bbr\b/i.test(accepts) ? "br" : /\bgzip\b/i.test(accepts) ? "gzip" : "";
+  if (enc && !h["content-encoding"] && rawBuf.length > 1024 && /^(application\/json|text\/)/i.test(ct)) {
+    const small = await (shared ? shared[enc] ??= squeeze(rawBuf, enc, 5) : squeeze(rawBuf, enc, enc === "br" ? 4 : 5));
+    h["content-encoding"] = enc;
     h["vary"] = h["vary"] ? `${h["vary"]}, Accept-Encoding` : "Accept-Encoding";
     delete h["content-length"];
     res.writeHead(out.status, h);
-    res.end(gz);
+    res.end(small);
     return;
   }
   res.writeHead(out.status, h);
@@ -9508,15 +9515,16 @@ function ckPublicHoldCopy(html,kind){
   if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: Eligible new Whop customers pay US$2.99 for the first paid month, then US$9.99 / month until cancelled. Lifetime: US$99.99 once. Free month: sign up with email only, no password. To keep your account, pay on Whop with the same email.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
   return out.replace(/data-whop-checkout="[^"]*"/g,"").replace(/Open monthly trial checkout/g,"Pay on Whop (monthly)").replace(/Open yearly season pass checkout/g,"Pay on Whop (lifetime)").replace(/Pay US\$9\.99\/mo/g,"Pay on Whop");
 }
+const ckHeldPages = { "/home.html": "home", "/landing.html": "landing", "/public-shell.js": "public-shell", "/foundations/accounts.js": "accounts" };
+const siteSpeed = createSiteSpeed({ root: ROOT, transform: Object.fromEntries(Object.entries(ckHeldPages).map(([address, kind]) => [address, (text) => ckPublicHoldCopy(text, kind)])), pages: {
+  "/index.html": { soon: ["/court-kings/board.js"], inline: "/gemini/props-early.js", fonts: [["/fonts/CKMatchup.woff2", '1em "CK Matchup"'], ["/fonts/CKMatchupPlain.woff2", '1em "CK Matchup Plain"'], ["/fonts/barlow-condensed-latin-800-normal.woff2", '800 1em "CK Street"'], ["/assets/orbitron-latin-700-normal-4jsRXGGJ.woff2", '700 1em Orbitron']] },
+  "/challenge-center.html": { fonts: [["/fonts/CKMatchup.woff2"], ["/fonts/CKMatchupPlain.woff2"], ["/fonts/montserrat-latin-800-900.woff2"]] },
+  "/leaderboard.html": { fonts: [["/fonts/CKMatchupPlain.woff2"]] },
+  "/sign-in.html": { fonts: [["/fonts/montserrat-latin-800-900.woff2"]] },
+  } });
 async function serveStatic(pathname, req, res, head) {
-  const publicHeldKinds={"/home.html":"home","/landing.html":"landing","/public-shell.js":"public-shell","/foundations/accounts.js":"accounts"};
-  if(publicHeldKinds[pathname]){
-    const file=path.join(ROOT,pathname),html=ckPublicHoldCopy(await readFile(file,"utf8"),publicHeldKinds[pathname]);
-    res.writeHead(200,{...SEC,"content-type":pathname.endsWith(".js")?"text/javascript; charset=utf-8":"text/html; charset=utf-8","cache-control":"no-store"});
-    return res.end(head?undefined:html);
-  }
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
-  if (blockLolnbaInternals(p) || /^court-kings\/(nba-stats-server|pipeline|scorecard-server)\.mjs$/i.test(p.replace(/^\/+/, ""))) {
+  if (blockLolnbaInternals(p) || /^(?:site-speed|court-kings\/(nba-stats-server|pipeline|scorecard-server))\.mjs$/i.test(p.replace(/^\/+/, ""))) {
     res.writeHead(404, { "content-type": "text/plain", ...SEC });
     res.end("not found");
     return;
@@ -9570,13 +9578,18 @@ async function serveStatic(pathname, req, res, head) {
   const hasVersion = String(req?.url || "").includes("?v=");
   // Files whose name carries a fingerprint never change. Images/videos and versioned CSS/JS cache at the CDN edge;
   // unversioned CSS/JS cache briefly with stale-while-revalidate; HTML pages re-check each visit.
-  const cache = memberRace || privateSource || noIndexShell ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
-    : image || ext === ".mp4" ? "public, max-age=3600, stale-while-revalidate=86400"
+  let cache = memberRace || privateSource || noIndexShell ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
+    : image || ext === ".mp4" ? "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
     : codeAsset ? (hasVersion ? "public, max-age=0, s-maxage=300, stale-while-revalidate=86400" : "public, max-age=0, s-maxage=60, stale-while-revalidate=86400")
     : "no-cache";
   const ctype = TYPES[ext] || "application/octet-stream";
-  const info = await stat(file);
-  const etag = await ckFileTag(file, info);
+  const address = "/" + path.relative(ROOT, file).split(path.sep).join("/"), sent = ext === ".mp4" ? null : await siteSpeed.out(address).catch((e) => { console.error("[speed]", address, e?.message); return null; });
+  const info = sent || await stat(file);
+  const etag = sent ? `W/"${sent.hash}"` : await ckFileTag(file, info);
+  // An address with the file's own fingerprint never changes, so it is kept for good: by everybody, or in the game by that member's own browser.
+  // During an update the other server can still be asked for the new address. What it has then is never kept.
+  const named = sent && /[?&]h=([0-9a-f]{12})(?:&|$)/.exec(String(req?.url || ""))?.[1];
+  if (named) cache = named !== sent.hash ? "private, no-store" : memberRace ? "private, max-age=31536000, immutable" : "public, max-age=31536000, immutable";
   const base = { "content-type": ctype, "cache-control": cache, etag, ...SEC, ...(memberRace ? {"x-robots-tag":"noindex, nofollow"} : guestNoIndex ? {"x-robots-tag":"noindex, follow"} : {}) };
   if (String(req?.headers?.["if-none-match"] || "").split(",").some((t) => t.trim() === etag)) {
     res.writeHead(304, base);
@@ -9587,7 +9600,7 @@ async function serveStatic(pathname, req, res, head) {
   const accepts = String(req?.headers?.["accept-encoding"] || "");
   const enc = /\bbr\b/i.test(accepts) ? "br" : /\bgzip\b/i.test(accepts) ? "gzip" : "";
   if (!head && enc && compressible && info.size > 1024) {
-    const out = await ckPacked(file, etag, enc);
+    const out = await (sent ? siteSpeed.packed(sent, enc) : ckPacked(file, etag, enc));
     res.writeHead(200, { ...base, "content-encoding": enc, "vary": "Accept-Encoding" });
     res.end(out);
     return;
@@ -9612,7 +9625,7 @@ async function serveStatic(pathname, req, res, head) {
     base["content-length"] = info.size;
   }
   res.writeHead(200, base);
-  res.end(head ? void 0 : await readFile(file));
+  res.end(head ? void 0 : sent ? sent.bytes ?? await readFile(sent.file) : await readFile(file));
 }
 // The tag is a fingerprint of the file's own bytes, so an update only re-downloads what really changed.
 const ckFileTags = new Map();
@@ -9636,6 +9649,7 @@ function ckPacked(file, etag, enc) {
   ckPackedFiles.set(key, { etag, body });
   return body;
 }
+import { createSiteSpeed, squeeze } from "./site/site-speed.mjs";
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
 import { assignStarter, cleanPlayerDp, nextAvatar, topListPlayers } from "./site/member-starter-dp.mjs";
 // ---- LOL NBA and its poker: paid members only (owner, 29 Dec 2026) ----
@@ -9903,8 +9917,11 @@ blaBoot().then(async () => {
   if (seedLoaded() && process.env.NODE_ENV !== "test" && !process.env.BLA_BLT_NO_TIMER) {
     const warmCkSlate = () => getCkSlateService()
       .then(svc => svc.getExternalSlate(Date.now(), true))
-      .then(() => { ckBumpLive("props"); })
+      .then(() => { ckBumpLive("props"); void keepVisitorSlate(); })
       .catch(() => {});
+    // The visitors' list is always ready. Making it takes this server seconds, and the first visitor after a quiet spell had to wait for that.
+    const keepVisitorSlate = () => handleGuestApi(null, "court-kings/slate", "GET", kv(), {}, new Date(), new URL("http://localhost/api/court-kings/slate")).catch(() => {});
+    setInterval(keepVisitorSlate, 75_000).unref?.();
     const warmCkPlayerStats = () => import("./site/court-kings/nba-stats-server.mjs")
       .then(({ getPlayerStats }) => getPlayerStats(kv()))
       .catch(() => {});
@@ -9934,5 +9951,7 @@ blaBoot().then(async () => {
     setInterval(() => { void ckLadderAutoSlipTick().then(() => ckBumpLive("ladder")).catch(() => {}); }, 60 * 1000).unref?.();
   }
   blaServer.listen(Number(process.env.PORT) || 1e4, tvPairing && process.env.NODE_ENV === "test" ? "127.0.0.1" : "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : "")));
+  // Live only: the main pages and all they load are squeezed right after an update, before the first visitor needs them.
+  if (process.env.RENDER) setTimeout(() => void siteSpeed.ready(["/index.html", "/landing.html", "/challenge-center.html", "/leaderboard.html", "/sign-in.html", "/home.html", "/settings.html", "/profile.html", "/bot.html", "/info.html"]), 1500);
   blaServer.on("close", ckCloseLiveClients);
 });
