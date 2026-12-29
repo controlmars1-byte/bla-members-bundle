@@ -283,6 +283,15 @@ export function renderPropScorecardHtml({
       </section>
 
 `;
+  const shownGrade = tab === 'hits' ? 'hit' : gradeFilter;
+  const gradeButtons = [
+    ['all', 'All', summary.total],
+    ['hit', 'Hits', summary.hits],
+    ['miss', 'Misses', summary.misses],
+    ['pending', 'Pending', summary.pending],
+    ['push', 'Pushes', summary.pushes],
+    ['void', 'Voids', summary.voids],
+  ].filter(([g]) => (!isGuest || ['all', 'hit', 'miss'].includes(g)) && (activeSignal !== 'King' || !['push', 'void'].includes(g)));
   const resultRows = `
       ${Array.isArray(data.missingSnapshotGames) && data.missingSnapshotGames.length ? `
         <div class="cks-nba-alert" data-testid="ck-missing-snapshot-note" role="status">
@@ -359,63 +368,18 @@ export function renderPropScorecardHtml({
         </div>
       </header>
 
-      <!-- Hits vs All Results View Switcher -->
+      <!-- One set of result filters (owner, 29 Dec 2026): every count once, the same size, with the chosen one lit. -->
       <div class="cks-sc-bar">
-        <div class="cks-seg" role="tablist" aria-label="top-prop results views" data-testid="ck-scorecard-tabs">
-          <button
-            type="button"
-            role="tab"
-            aria-selected="${tab === 'hits'}"
-            class="${tab === 'hits' ? 'is-active' : ''}"
-            data-act="scorecard-tab"
-            data-tab="hits"
-            data-testid="ck-scorecard-tab-hits"
-          >
-            Hits (${summary.hits})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected="${tab === 'all'}"
-            class="${tab === 'all' ? 'is-active' : ''}"
-            data-act="scorecard-tab"
-            data-tab="all"
-            data-testid="ck-scorecard-tab-all"
-          >
-            All Results (${overallSummary.total})
-          </button>
+        <div class="cks-sc-filters" role="group" aria-label="top-prop results views" data-testid="ck-scorecard-tabs" data-count="${gradeButtons.length}">
+          ${gradeButtons.map(([g, lbl, n]) => `
+            <button
+              type="button"
+              class="cks-btn cks-btn-sm cks-sc-filter ${shownGrade === g ? 'is-active' : ''}"
+              data-act="scorecard-grade"
+              data-grade="${g}"
+              aria-pressed="${shownGrade === g}"
+            >${lbl} (${n})</button>`).join('')}
         </div>
-
-        ${tab === 'all' ? `
-          <div class="cks-sc-filters" role="group" aria-label="Filter scorecard grades">
-            ${(isGuest
-              ? [
-                  ['all', `All (${summary.total})`],
-                  ['hit', `Hits (${summary.hits})`],
-                  ['miss', `Misses (${summary.misses})`],
-                ]
-              : [
-                  ['all', `All (${summary.total})`],
-                  ['hit', `Hits (${summary.hits})`],
-                  ['miss', `Misses (${summary.misses})`],
-                  ['push', `Pushes (${summary.pushes})`],
-                  ['void', `Voids (${summary.voids})`],
-                  ['pending', `Pending (${summary.pending})`],
-                ])
-              .filter(([g]) => activeSignal !== 'King' || !['push', 'void'].includes(g))
-              .map(
-                ([g, lbl]) => `
-                <button
-                  type="button"
-                  class="cks-btn cks-btn-sm ${gradeFilter === g ? 'is-active' : ''}"
-                  data-act="scorecard-grade"
-                  data-grade="${g}"
-                >${esc(lbl)}</button>
-              `
-              )
-              .join('')}
-          </div>
-        ` : ''}
       </div>
 
       ${signalCards(SIGNAL_CODES)}
