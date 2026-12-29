@@ -5,22 +5,28 @@ The one shared place for every agent working on the LOL NBA game. Read this and 
 ## Who does what
 | Who | Job |
 |---|---|
-| Tiffany (Admin) | Decides, approves spending and new access, says when the overnight agents start |
-| Claude | Track, poker look, final code check, merging and putting work live |
-| Gemini, on Carbon | Heavy lifting: long designs and code drafts |
-| Dot | Meshy 3D art himself, passes messages, runs two Astra 6.2 agents |
-| Two Astra 6.2 agents, under Dot | The hard race code: backflip hit, sound, player tests |
-| Grok | Ideas and checks |
+| Tiffany (Admin) | Decides, approves spending and new access, says when the game opens to members |
+| Claude | Game lead. The only one who puts code into the release branch. Checks everything and puts it live after her yes |
+| Dot | Coordinates, passes messages, Meshy 3D art |
+| Worker One | Phone tests and models |
+| Worker Two | Race engineering reviews |
+| Antigravity | The Challenge Center lobby |
+| Gemini, on Carbon | Long designs and drafts |
 
 The persistent agents reached by Messenger are Tiffany's. Only she controls them, for when she sleeps. Leave them alone.
 
 Files and reports go in Google Drive: **Game Development / LOL NBA** (Inbox, Assets, and a Reports folder each for Gemini, Dot and agents, and Claude). Code goes in GitHub.
 
-## Rules decided on 29 Dec 2026, 3:16 to 3:27 AM
-- 10 rockets a race. A rocket shoots up, travels over everyone and hits whoever is first. (Already in the race draft.)
-- 50 turtles on the track to pick up and fire at each other. (Already in the race draft.)
-- A turtle or rocket hit gives one backflip and slows the racer right down for 2 seconds, then back to normal. It no longer benches them or sends them back.
-- An original, funny kart-style sound when a turtle hits. Not copied from Nintendo.
+## Rules, as they stand on 29 Dec 2026 at 4 PM Sydney time
+How each one works is in [the race notes](LOLNBA-RACE-CLOCK.md).
+
+- Paid members only. One race at a time, up to 100 racers. One member can start alone and others join.
+- Three rockets a race, one at each minute. It flies in flames to whoever is first and sends them back to the start line. This replaces the ten rockets from the morning.
+- About 50 turtles to pick up and fire. A hit is one backflip and about 2 seconds of slowing down. Nothing else.
+- Racers bump each other sideways.
+- Tokens go at once, with a coin noise.
+- In a race with others, a fall takes you back to the last checkpoint. When the 4 minutes run out, whoever got furthest goes through.
+- An original, funny kart-style sound when a turtle hits. Not copied from anybody.
 - Loose tennis balls, golf balls, baseballs, basketballs and soccer balls on the track bump off you and do nothing else.
 - Turn the plain shapes beside the track into characters and objects. Each finished Meshy piece goes to Claude straight away.
 - Meshy: stop and tell Tiffany at 599 credits used, keep 200 spare, no top-ups.
