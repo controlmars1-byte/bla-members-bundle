@@ -1,7 +1,8 @@
 // A private copy of the LOL NBA race, for testing on real phones over the internet.
 // It is a separate program with made-up racers and throw-away storage. It holds none of the real site's settings, so it cannot reach
 // the members, the database, payments or anybody's email, and it refuses to start if it is ever given any of them.
-// A tester opens the link and presses one button: there are no passwords to share.   Start: node qa/lolnba-test-host.mjs
+// A tester opens the link and is in the lobby, with a racer of their own: there is no page before it and no password to share.
+// Start: node qa/lolnba-test-host.mjs
 import http from 'node:http';
 import { randomBytes, scryptSync } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -24,11 +25,6 @@ writeFileSync(file, JSON.stringify({ v: 1, savedAt: new Date().toISOString(), kv
 Object.assign(env, { NODE_ENV: 'qa', SITE_ORIGIN: origin, SESSION_SECRET: random(48), BLA_DATA_DIR: dir, DATA_SEED: gzipSync(JSON.stringify({ kv: {}, career: { bets: [] } })).toString('base64'),
   WHOP_TEST_PAID_EMAILS: racers.map((r) => r.email).join(','), CK_SIGNUP_CHALLENGE: 'off', BLA_BLT_NO_TIMER: '1', BLA_LADDER_NO_TIMER: '1', CK_TV_PAIRING: '0' });
 
-const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>LOL NBA private test</title><style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;color:#fff;background:linear-gradient(180deg,#2a1158,#0b0524)}main{max-width:380px;padding:28px;text-align:center}h1{font-size:30px;margin:0 0 6px}p{color:#d9d0ff;margin:0 0 20px}
-button{width:100%;min-height:56px;border:0;border-radius:16px;font:800 18px system-ui;margin-top:12px;color:#2a0d00;background:linear-gradient(180deg,#ffc23d,#ff8a1f)}button.alt{background:#ffffff1f;color:#fff;font-size:15px}small{display:block;margin-top:18px;color:#b7a9ea}</style></head><body><main>
-<h1>LOL NBA private test</h1><p>Open this link on each phone and press Start. Every phone gets its own racer.</p><form method="post" action="/test/start"><button>Start</button></form><form method="post" action="/test/trial"><button class="alt">Check: a free trial is refused</button></form>
-<small>Made-up racers and tokens only. Nothing here touches the real site.</small></main></body></html>`;
 // A small readout on the game page, so connection and frame rate are recorded without any tools on the phone.
 // It also says at which step, and to which side, this phone showed its racer being bumped, and the step of its last flip from a turtle or a ball,
 // to compare with the server's own list below.
@@ -49,12 +45,14 @@ const inside = random(), create = http.createServer.bind(http);
 http.createServer = (listener) => create((req, res) => {
   const url = new URL(req.url || '/', 'http://x'), path = url.pathname; res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   if (path.startsWith('/test/in/') && req.headers['x-test-inside'] === inside) { req.url = path.slice(8); return listener(req, res); }
-  if (req.method === 'POST' && path === '/test/start') { const r = racers[next++ % racers.length]; return void enter(req, res, '/api/auth/login', { login: r.email, password: r.password }).catch(() => send(res, 502, {}, 'Please try again.')); }
-  if (req.method === 'POST' && path === '/test/trial') { const n = ++trials; return void enter(req, res, '/api/auth/signup', { email: `trial-${n}-${randomBytes(4).toString('hex')}@race.example.com`, displayName: `Free Trial ${n}`, password: random() }).catch(() => send(res, 502, {}, 'Please try again.')); }
+  const asRacer = () => { const r = racers[next++ % racers.length]; return void enter(req, res, '/api/auth/login', { login: r.email, password: r.password }).catch(() => send(res, 502, {}, 'Please try again.')); };
+  if (req.method === 'POST' && path === '/test/start') return asRacer();
+  if (path === '/test/trial') { const n = ++trials; return void enter(req, res, '/api/auth/signup', { email: `trial-${n}-${randomBytes(4).toString('hex')}@race.example.com`, displayName: `Free Trial ${n}`, password: random() }).catch(() => send(res, 502, {}, 'Please try again.')); }
   if (req.method === 'POST' && path === '/test/report') { let raw = ''; req.on('data', (d) => { if (raw.length < 2000) raw += d; }); return void req.on('end', () => { try { const r = JSON.parse(raw); say('phone', ['name', 'phase', 'metres', 'place', 'fps', 'ping', 'picture', 'screen', 'net', 'type', 'bumps', 'shown', 'flip'].map((k) => `${k}=${String(r[k] ?? '').replace(/[^\w .-]/g, '').slice(0, 64)}`).join(' ')); } catch { /* not a report */ } send(res, 204, {}); }); }
   if (path === '/test/readout.js') return send(res, 200, { 'content-type': 'text/javascript' }, readout);
-  if (path === '/' || path === '/test') return send(res, 200, { 'content-type': 'text/html; charset=utf-8' }, page);
-  if (['/dashboard', '/sign-in', '/signup'].includes(path)) return send(res, 302, { location: '/' });
+  // Straight into the lobby. A phone that already has its racer keeps it, and one whose sign-in is from an earlier run of this program gets a new one.
+  if (path === '/' || path === '/test') return /(?:^|;\s*)bl_session=/.test(req.headers.cookie ?? '') ? send(res, 302, { location: '/game/index.html' }) : asRacer();
+  if (['/dashboard', '/sign-in', '/signup'].includes(path)) return asRacer();
   if (!OPEN.test(path)) return send(res, 404, { 'content-type': 'text/plain' }, 'Not part of this test');
   if (path === '/game/index.html') { // the same page members get, plus the readout
     delete req.headers['accept-encoding']; delete req.headers['if-none-match']; delete req.headers['if-modified-since'];
