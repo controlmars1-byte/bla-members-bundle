@@ -194,7 +194,10 @@
     paint();
   }
 
-  // Volumetric 3D perspective dotted wave ribbon spanning behind both the hero and frosted-glass stage.
+  // Interactive Ghost Basketball Shot Arcs background:
+  // - Untouched translucent ghost basketballs arc cleanly into the glowing hoop with a swish ripple.
+  // - Moving the cursor (or touching) a flying ghost ball instantly deflects it off track so it misses the hoop.
+  // - Canvas height is capped so retina mobile GPUs stay well below texture limits and never stall.
   function setupWaveCanvas() {
     const canvas = document.getElementById("ck-wave-canvas");
     const host = canvas?.closest(".ck-top-atmosphere");
@@ -206,9 +209,52 @@
     let inView = true;
     let width = 0;
     let height = 0;
-    let phase = 0.65;
     let rafId = 0;
     let lastTs = 0;
+    let elapsed = 0;
+
+    // Smooth parallax + live pointer velocity in canvas-local coordinates
+    let mx = 0;
+    let my = 0;
+    let tx = 0;
+    let ty = 0;
+    let ptrActive = false;
+    let ptrX = -9999;
+    let ptrY = -9999;
+    let ptrVx = 0;
+    let ptrVy = 0;
+    let ptrLastT = 0;
+
+    const sparks = [];
+    const swishes = [];
+    let netSway = 0;
+    let netSwayVel = 0;
+
+    const LANES = [
+      { sx: 0.05, sy: 0.88, lift: 0.30, gold: false, scale: 1.06, depth: 1.15, speed: 0.24 },
+      { sx: 0.16, sy: 0.94, lift: 0.35, gold: true,  scale: 0.96, depth: 0.95, speed: 0.22 },
+      { sx: 0.29, sy: 0.90, lift: 0.28, gold: false, scale: 1.12, depth: 1.25, speed: 0.25 },
+      { sx: 0.44, sy: 0.93, lift: 0.26, gold: false, scale: 0.90, depth: 0.88, speed: 0.23 },
+      { sx: 0.58, sy: 0.86, lift: 0.24, gold: true,  scale: 1.00, depth: 1.05, speed: 0.26 },
+    ];
+
+    const balls = LANES.map((lane, i) => ({
+      lane,
+      index: i,
+      p: i / LANES.length,
+      state: "guided", // "guided" | "swish" | "deflected"
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      r: 14,
+      angle: i * 1.3,
+      spin: 2.5 + (i % 3) * 0.45,
+      alpha: 0,
+      swishT: 0,
+      deflectT: 0,
+      trail: [],
+    }));
 
     function shouldRun() {
       return !reduceMotion && inView && !document.hidden;
@@ -226,77 +272,404 @@
       }
     }
 
-    function resize() {
-      const rect = host.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      width = Math.max(1, Math.floor(rect.width));
-      height = Math.max(1, Math.floor(rect.height));
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw(phase);
+    function hoopPos() {
+      const narrow = width < 640;
+      const px = mx * 22 + Math.sin(elapsed * 0.38) * 12;
+      const py = my * 12 + Math.cos(elapsed * 0.31) * 7;
+      return {
+        hx: width * (narrow ? 0.82 : 0.86) + px * 0.55,
+        hy: Math.min(height * 0.24, narrow ? 168 : 210) + py * 0.55,
+        px,
+        py,
+      };
     }
 
-    function draw(t) {
+    function arcPoints(lane, hoop) {
+      const narrow = width < 640;
+      const sx = lane.sx * width + hoop.px * lane.depth;
+      const yFactor = narrow ? lane.sy : lane.sy * 0.76;
+      const sy = Math.min(height * yFactor, height - 28) + hoop.py * lane.depth;
+      const ex = hoop.hx;
+      const ey = hoop.hy;
+      const cx = (sx + ex) * 0.5;
+      const cy = Math.min(sy, ey) - Math.max(92, height * (narrow ? lane.lift : lane.lift * 0.72));
+      return { sx, sy, cx, cy, ex, ey };
+    }
+
+    function evalQuad(p, pts) {
+      const inv = 1 - p;
+      return [
+        inv * inv * pts.sx + 2 * inv * p * pts.cx + p * p * pts.ex,
+        inv * inv * pts.sy + 2 * inv * p * pts.cy + p * p * pts.ey,
+      ];
+    }
+
+    function evalQuadTangent(p, pts) {
+      const dx = 2 * (1 - p) * (pts.cx - pts.sx) + 2 * p * (pts.ex - pts.cx);
+      const dy = 2 * (1 - p) * (pts.cy - pts.sy) + 2 * p * (pts.ey - pts.cy);
+      return [dx, dy];
+    }
+
+    function resetBall(b) {
+      b.state = "guided";
+      b.p = 0;
+      b.swishT = 0;
+      b.deflectT = 0;
+      b.spin = 2.4 + (b.index % 3) * 0.5;
+      b.trail.length = 0;
+    }
+
+    function deflectBall(b, hoop) {
+      if (b.state !== "guided") return;
+      b.state = "deflected";
+      b.deflectT = 0;
+
+      const dx = b.x - ptrX;
+      const dy = b.y - ptrY;
+      const dist = Math.hypot(dx, dy) || 1;
+      const nx = dx / dist;
+      const ny = dy / dist;
+
+      // Combine cursor swipe velocity + radial knock-away so touch visibly shoves the ghost ball off track
+      let vx = nx * 240 + Math.max(-360, Math.min(360, ptrVx * 0.52));
+      let vy = ny * 180 + Math.max(-320, Math.min(260, ptrVy * 0.45)) - 95;
+
+      // Guarantee the deflected trajectory veers away from the hoop and misses cleanly
+      const toHoopX = hoop.hx - b.x;
+      const toHoopY = hoop.hy - b.y;
+      const toHoopLen = Math.hypot(toHoopX, toHoopY) || 1;
+      const align = (vx * toHoopX + vy * toHoopY) / toHoopLen;
+      if (align > 60) {
+        // Steer sharply wide left or high-short so a touched ball never accidentally goes in
+        vx = vx > 0 ? -Math.abs(vx) * 0.85 - 110 : vx - 130;
+        vy -= 115;
+      }
+      if (Math.abs(vx) < 120) vx += (b.x <= hoop.hx ? -155 : 155);
+
+      b.vx = vx;
+      b.vy = vy;
+      b.spin = (vx >= 0 ? 1 : -1) * 8.5;
+
+      sparks.push({
+        x: b.x,
+        y: b.y,
+        t: 0,
+        gold: b.lane.gold,
+      });
+    }
+
+    function drawOrb(x, y, radius, inner, outer) {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      g.addColorStop(0, inner);
+      g.addColorStop(1, outer);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawGhostBasketball(x, y, r, angle, alpha, gold, deflected) {
+      if (alpha <= 0.015 || r < 2) return;
+      const rgb = deflected ? "255,134,74" : gold ? "255,214,107" : "0,255,136";
+      const coreRgb = deflected ? "255,218,185" : gold ? "255,244,205" : "186,255,224";
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      drawOrb(0, 0, r * 2.15, `rgba(${rgb},${(alpha * 0.32).toFixed(3)})`, `rgba(${rgb},0)`);
+
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.save();
+      ctx.clip();
+
+      const bodyGrad = ctx.createRadialGradient(-r * 0.28, -r * 0.3, r * 0.1, 0, 0, r);
+      bodyGrad.addColorStop(0, `rgba(${coreRgb},${(alpha * 0.34).toFixed(3)})`);
+      bodyGrad.addColorStop(0.55, `rgba(${rgb},${(alpha * 0.13).toFixed(3)})`);
+      bodyGrad.addColorStop(1, `rgba(${rgb},${(alpha * 0.42).toFixed(3)})`);
+      ctx.fillStyle = bodyGrad;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+
+      // Classic basketball seams (equator, meridian, curved side ribs)
+      ctx.strokeStyle = `rgba(${coreRgb},${(alpha * 0.8).toFixed(3)})`;
+      ctx.lineWidth = Math.max(1, r * 0.11);
+      ctx.lineCap = "round";
+
+      ctx.beginPath();
+      ctx.moveTo(-r, 0);
+      ctx.lineTo(r, 0);
+      ctx.moveTo(0, -r);
+      ctx.lineTo(0, r);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(-r * 0.92, 0, r * 0.78, -Math.PI * 0.42, Math.PI * 0.42);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(r * 0.92, 0, r * 0.78, Math.PI * 0.58, Math.PI * 1.42);
+      ctx.stroke();
+
+      ctx.restore();
+
+      ctx.strokeStyle = `rgba(${coreRgb},${(alpha * 0.86).toFixed(3)})`;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawHoop(hoop) {
+      const { hx, hy } = hoop;
+      const narrow = width < 640;
+      const rimRx = narrow ? 16 : 21;
+      const rimRy = narrow ? 5.5 : 7;
+
+      drawOrb(hx, hy, narrow ? 110 : 185, "rgba(0,255,136,0.16)", "rgba(0,255,136,0)");
+
+      ctx.save();
+      // Translucent glass backboard
+      const bw = narrow ? 28 : 38;
+      const bh = narrow ? 40 : 54;
+      ctx.strokeStyle = "rgba(0,255,136,0.28)";
+      ctx.fillStyle = "rgba(0,255,136,0.04)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(hx + rimRx * 0.55, hy - bh * 0.68, bw, bh);
+      ctx.strokeRect(hx + rimRx * 0.55, hy - bh * 0.68, bw, bh);
+      // Inner shooter's square
+      ctx.strokeStyle = "rgba(255,214,107,0.34)";
+      ctx.strokeRect(hx + rimRx * 0.78, hy - bh * 0.34, bw * 0.52, bh * 0.42);
+
+      // Ghost net with gentle sway on swish
+      const sway = netSway * 9;
+      ctx.strokeStyle = "rgba(186,255,224,0.28)";
+      ctx.lineWidth = 1.1;
+      for (let k = -2; k <= 2; k++) {
+        ctx.beginPath();
+        ctx.moveTo(hx + k * (rimRx * 0.42), hy + rimRy * 0.5);
+        ctx.quadraticCurveTo(
+          hx + k * (rimRx * 0.28) + sway * 0.55,
+          hy + (narrow ? 16 : 21),
+          hx + k * (rimRx * 0.22) + sway,
+          hy + (narrow ? 28 : 38)
+        );
+        ctx.stroke();
+      }
+      // Glowing crown-gold rim
+      ctx.strokeStyle = "rgba(255,214,107,0.78)";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(hx, hy, rimRx, rimRy, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function step(dt) {
+      elapsed += dt;
+      mx += (tx - mx) * Math.min(1, dt * 5);
+      my += (ty - my) * Math.min(1, dt * 5);
+
+      // Spring-damped net sway
+      netSwayVel += (-netSway * 38 - netSwayVel * 5.2) * dt;
+      netSway += netSwayVel * dt;
+
+      const hoop = hoopPos();
+      const narrow = width < 640;
+      const baseSize = narrow ? 13 : 17.5;
+      const hitPad = narrow ? 24 : 30;
+
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+        const pts = arcPoints(b.lane, hoop);
+
+        if (b.state === "guided") {
+          b.p += dt * b.lane.speed;
+          const [bx, by] = evalQuad(Math.min(1, b.p), pts);
+          b.x = bx;
+          b.y = by;
+          b.r = (baseSize - Math.min(1, b.p) * (narrow ? 3.5 : 5)) * b.lane.scale;
+          b.angle += dt * b.spin;
+          const env = Math.sin(Math.min(1, b.p) * Math.PI);
+          b.alpha = 0.2 + env * 0.64;
+
+          b.trail.push({ x: b.x, y: b.y, r: b.r, a: b.angle });
+          if (b.trail.length > 5) b.trail.shift();
+
+          // Check cursor/touch collision while ball is in mid-flight before entering the hoop
+          if (ptrActive && b.p > 0.04 && b.p < 0.93) {
+            const dist = Math.hypot(b.x - ptrX, b.y - ptrY);
+            if (dist <= b.r + hitPad) {
+              deflectBall(b, hoop);
+              continue;
+            }
+          }
+
+          // Untouched ball enters the hoop cleanly -> Swish!
+          if (b.p >= 1) {
+            b.state = "swish";
+            b.swishT = 0;
+            const [tanX, tanY] = evalQuadTangent(1, pts);
+            b.vx = Math.max(-28, Math.min(28, tanX * 0.08));
+            b.vy = Math.max(85, Math.min(160, Math.abs(tanY) * 0.26));
+            netSwayVel += (b.vx >= 0 ? 1 : -1) * 4.5;
+            swishes.push({ x: hoop.hx, y: hoop.hy, t: 0, gold: b.lane.gold });
+          }
+        } else if (b.state === "swish") {
+          b.swishT += dt;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          b.vy += 260 * dt;
+          b.angle += dt * 3.2;
+          b.alpha = Math.max(0, 0.72 * (1 - b.swishT / 0.55));
+          if (b.swishT >= 0.55) resetBall(b);
+        } else if (b.state === "deflected") {
+          b.deflectT += dt;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          b.vy += 420 * dt; // gravity drop off-course
+          b.angle += dt * b.spin;
+          b.alpha = Math.max(0, 0.85 * (1 - b.deflectT / 1.25));
+          b.trail.push({ x: b.x, y: b.y, r: b.r, a: b.angle });
+          if (b.trail.length > 5) b.trail.shift();
+          if (b.deflectT >= 1.25 || b.y > height + 50 || b.x < -60 || b.x > width + 60) {
+            resetBall(b);
+          }
+        }
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        sparks[i].t += dt;
+        if (sparks[i].t >= 0.45) sparks.splice(i, 1);
+      }
+      for (let i = swishes.length - 1; i >= 0; i--) {
+        swishes[i].t += dt;
+        if (swishes[i].t >= 0.65) swishes.splice(i, 1);
+      }
+    }
+
+    function draw() {
       if (!width || !height) return;
       ctx.clearRect(0, 0, width, height);
 
+      const hoop = hoopPos();
       const narrow = width < 640;
-      const rows = narrow ? 16 : 22;
-      const cols = narrow ? 42 : 72;
-      const bandTop = Math.min(height * 0.24, narrow ? 250 : 395);
-      const bandSpan = Math.min(height * 0.36, narrow ? 340 : 490);
 
-      for (let r = 0; r < rows; r++) {
-        const depth = r / (rows - 1);
-        const perspective = 0.78 + depth * 0.48;
-        for (let c = 0; c < cols; c++) {
-          const u = c / (cols - 1);
-          const centered = u - 0.5;
-          const x = width * 0.5 + centered * (width + 180) * perspective;
-          if (x < -12 || x > width + 12) continue;
+      // Subtle dashed trajectory arcs leading cleanly into the hoop
+      for (let i = 0; i < LANES.length; i++) {
+        const lane = LANES[i];
+        const pts = arcPoints(lane, hoop);
+        ctx.save();
+        ctx.setLineDash([5, 8]);
+        ctx.strokeStyle = lane.gold ? "rgba(255,214,107,0.14)" : "rgba(0,255,136,0.15)";
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(pts.sx, pts.sy);
+        ctx.quadraticCurveTo(pts.cx, pts.cy, pts.ex, pts.ey);
+        ctx.stroke();
+        ctx.restore();
+      }
 
-          const ridge1 = Math.sin(u * 5.2 + depth * 2.5 + t) * (bandSpan * 0.24);
-          const ridge2 = Math.cos(u * 3.1 - depth * 3.6 + t * 0.72) * (bandSpan * 0.13);
-          const tilt = -centered * (bandSpan * 0.18);
-          const ribbonDepth = (depth - 0.42) * (bandSpan * 0.62);
-          const y = bandTop + ridge1 + ridge2 + tilt + ribbonDepth;
+      // Draw hoop behind swishing/guided balls
+      drawHoop(hoop);
 
-          const edgeFade = Math.sin(Math.min(1, Math.max(0, u)) * Math.PI);
-          const depthFade = 1 - Math.abs(depth - 0.5) * 1.45;
-          const crest = Math.max(0, Math.sin(u * 4.8 + depth * 2.3 + t + 0.35));
-          const alpha = (0.12 + 0.74 * Math.pow(crest, 1.15)) * (0.25 + 0.75 * edgeFade) * Math.max(0.18, depthFade);
-          if (alpha < 0.04) continue;
-
-          const radius = (1.05 + crest * 1.9 + depth * 0.55) * (narrow ? 0.88 : 1);
-          if (crest > 0.76) {
-            ctx.fillStyle = `rgba(182, 255, 46, ${(alpha * 0.26).toFixed(3)})`;
-            ctx.beginPath();
-            ctx.arc(x, y, radius * 2.4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = `rgba(216, 255, 118, ${Math.min(0.95, alpha).toFixed(3)})`;
-          } else if (crest > 0.4) {
-            ctx.fillStyle = `rgba(0, 255, 136, ${alpha.toFixed(3)})`;
-          } else {
-            ctx.fillStyle = `rgba(14, 128, 76, ${(alpha * 0.9).toFixed(3)})`;
-          }
-          ctx.beginPath();
-          ctx.arc(x, y, radius, 0, Math.PI * 2);
-          ctx.fill();
+      // Draw ghost basketballs + phantom afterimage trails
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+        const isDeflected = b.state === "deflected";
+        for (let k = 0; k < b.trail.length - 1; k++) {
+          const tr = b.trail[k];
+          const frac = (k + 1) / b.trail.length;
+          drawGhostBasketball(tr.x, tr.y, tr.r * (0.78 + frac * 0.16), tr.a, b.alpha * frac * 0.24, b.lane.gold, isDeflected);
         }
+        drawGhostBasketball(b.x, b.y, b.r, b.angle, b.alpha, b.lane.gold, isDeflected);
+      }
+
+      // Swish ripples on untouched makes
+      for (let i = 0; i < swishes.length; i++) {
+        const sw = swishes[i];
+        const prog = sw.t / 0.65;
+        const rgb = sw.gold ? "255,214,107" : "0,255,136";
+        ctx.strokeStyle = `rgba(${rgb},${((1 - prog) * 0.62).toFixed(3)})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(sw.x, sw.y, (narrow ? 16 : 21) + prog * 34, (narrow ? 5.5 : 7) + prog * 13, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Deflection rings where cursor knocked a ghost ball off course
+      for (let i = 0; i < sparks.length; i++) {
+        const sp = sparks[i];
+        const prog = sp.t / 0.45;
+        ctx.strokeStyle = `rgba(255,144,82,${((1 - prog) * 0.72).toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 10 + prog * 30, 0, Math.PI * 2);
+        ctx.stroke();
       }
     }
+
+    function resize() {
+      const rect = host.getBoundingClientRect();
+      const narrow = rect.width < 640;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      width = Math.max(1, Math.floor(rect.width));
+      // Cap backing store height cleanly so retina phones never exceed GPU texture limits
+      height = Math.max(420, Math.min(Math.floor(rect.height), narrow ? 920 : 1080));
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      step(0.001);
+      draw();
+    }
+
+    function onPointer(e) {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (x < -40 || x > rect.width + 40 || y < -40 || y > rect.height + 40) {
+        ptrActive = false;
+        tx = 0;
+        ty = 0;
+        return;
+      }
+      const now = performance.now();
+      const dt = Math.max(0.008, (now - ptrLastT) / 1000);
+      if (ptrActive && dt < 0.25) {
+        ptrVx = (x - ptrX) / dt;
+        ptrVy = (y - ptrY) / dt;
+      } else {
+        ptrVx = 0;
+        ptrVy = 0;
+      }
+      ptrX = x;
+      ptrY = y;
+      ptrLastT = now;
+      ptrActive = true;
+      tx = (x / rect.width - 0.5) * 2;
+      ty = (y / rect.height - 0.5) * 2;
+    }
+
+    function clearPointer() {
+      ptrActive = false;
+      tx = 0;
+      ty = 0;
+    }
+
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("pointerdown", onPointer, { passive: true });
+    window.addEventListener("pointerleave", clearPointer, { passive: true });
 
     function tick(now) {
       if (!shouldRun()) {
         rafId = 0;
         return;
       }
-      if (now - lastTs >= 33) {
-        phase += 0.017;
-        draw(phase);
-        lastTs = now;
-      }
+      const dt = lastTs ? Math.min(0.05, (now - lastTs) / 1000) : 0.016;
+      lastTs = now;
+      step(dt);
+      draw();
       rafId = window.requestAnimationFrame(tick);
     }
 
@@ -310,7 +683,7 @@
       new IntersectionObserver(([entry]) => {
         inView = entry.isIntersecting;
         syncLoop();
-      }, { threshold: 0.02 }).observe(host);
+      }, { threshold: 0.01 }).observe(host);
     }
     document.addEventListener("visibilitychange", syncLoop);
     syncLoop();
