@@ -289,23 +289,36 @@
 
     function hoopPos() {
       const narrow = width < 640;
-      const px = mx * 20 + Math.sin(elapsed * 0.36) * 10;
-      const py = my * 12 + Math.cos(elapsed * 0.29) * 6;
+      const px = mx * 18 + Math.sin(elapsed * 0.36) * 10;
+      const py = my * 10 + Math.cos(elapsed * 0.29) * 6;
+      const slot = qs(".tb-slot");
+      let hx = width * (narrow ? 0.80 : 0.68);
+      let hy = narrow ? 185 : 210;
+      if (slot) {
+        const sr = slot.getBoundingClientRect();
+        const cr = canvas.getBoundingClientRect();
+        if (sr.width > 0) {
+          // Sit the glowing hoop right along the upper-right of the translucent Token Leaders frame
+          hx = Math.min(width - (narrow ? 68 : 95), (sr.left - cr.left) + sr.width * (narrow ? 0.72 : 1.08));
+          hy = Math.max(125, (sr.top - cr.top) + sr.height * (narrow ? 0.45 : 0.34));
+        }
+      }
       return {
-        hx: width * (narrow ? 0.83 : 0.90) + px * 0.5,
-        hy: Math.min(height * 0.22, narrow ? 155 : 195) + py * 0.5,
+        hx: hx + px * 0.5,
+        hy: hy + py * 0.5,
         px,
         py,
       };
     }
 
     function arcPoints(lane, hoop) {
-      const sx = lane.sx * width + hoop.px * lane.depth;
-      const sy = height * lane.sy + hoop.py * lane.depth;
+      const narrow = width < 640;
+      const sx = lane.sx * width * (narrow ? 0.82 : 0.68) + hoop.px * lane.depth;
+      const sy = Math.min(height * 0.84, height - 30) + hoop.py * lane.depth;
       const ex = hoop.hx;
       const ey = hoop.hy;
       const cx = (sx + ex) * 0.5;
-      const cy = Math.min(sy, ey) - Math.max(90, height * lane.lift);
+      const cy = Math.min(sy, ey) - Math.max(85, height * (narrow ? lane.lift * 0.9 : lane.lift * 0.78));
       return { sx, sy, cx, cy, ex, ey };
     }
 
@@ -589,8 +602,15 @@
 
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      width = Math.max(1, Math.floor(window.innerWidth));
-      height = Math.max(1, Math.floor(window.innerHeight));
+      const slot = qs(".tb-slot");
+      let bandH = 620;
+      if (slot) {
+        const sr = slot.getBoundingClientRect();
+        bandH = Math.max(520, Math.min(760, Math.round(sr.bottom + window.scrollY + 80)));
+      }
+      canvas.style.height = bandH + "px";
+      width = Math.max(1, Math.floor(document.documentElement.clientWidth || window.innerWidth));
+      height = bandH;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -599,8 +619,16 @@
     }
 
     function onPointer(e) {
-      const x = e.clientX;
-      const y = e.clientY;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (x < -40 || x > rect.width + 40 || y < -40 || y > rect.height + 40) {
+        ptrActive = false;
+        tx = 0;
+        ty = 0;
+        return;
+      }
       const now = performance.now();
       const dt = Math.max(0.008, (now - ptrLastT) / 1000);
       if (ptrActive && dt < 0.25) {
