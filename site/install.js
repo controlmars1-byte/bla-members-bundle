@@ -100,29 +100,18 @@
     return { empty: false, hits, misses: safeMisses, decided, voids, pushes, pct };
   }
 
-  function formatExcluded(parsed) {
-    if (!parsed) return "";
-    const parts = [];
-    if (parsed.voids !== null) parts.push(`${parsed.voids} ${parsed.voids === 1 ? "void" : "voids"}`);
-    if (parsed.pushes !== null && parsed.pushes > 0) parts.push(`${parsed.pushes} ${parsed.pushes === 1 ? "push" : "pushes"}`);
-    if (parts.length) return parts.join(", ");
-    if (parsed.voids === null && parsed.pushes === null) return "voids unavailable";
-    return `${parsed.voids ?? 0} voids`;
-  }
-
   function formatHeadline(label, parsed) {
     if (!parsed || parsed.empty) return `${label}: No settled picks yet`;
-    return `${label}: ${parsed.pct}% (${parsed.hits} of ${parsed.decided})`;
+    return `${label}: ${parsed.pct}%`;
   }
 
-  function formatDetail(parsed, periodLabel) {
-    if (!parsed || parsed.empty) {
-      return periodLabel
-        ? `0 decided (${periodLabel} ET) · live Results sync`
-        : "Settled hits, misses, sample & voids load live";
-    }
-    const base = `${parsed.hits}H-${parsed.misses}M · ${parsed.decided} decided · ${formatExcluded(parsed)}`;
-    return periodLabel ? `${base} · ${periodLabel} ET` : base;
+  function hitsMisses(parsed) {
+    return `${parsed.hits} ${parsed.hits === 1 ? "hit" : "hits"} · ${parsed.misses} ${parsed.misses === 1 ? "miss" : "misses"}`;
+  }
+
+  function formatDetail(parsed) {
+    if (!parsed || parsed.empty) return "Hits and misses load live from Results";
+    return hitsMisses(parsed);
   }
 
   async function loadLiveSignalRecords() {
@@ -137,30 +126,28 @@
 
     const termsTail = "Billed in USD; exact renewal dates and cancellation terms are disclosed before checkout. Existing paid subscriptions stay unchanged. Play Coins have no cash value; 18+ only; past results do not promise future results.";
 
-    const paint = (rawKing, rawQueen, periodLabel, spanSentence, includesReplay = false) => {
+    const paint = (rawKing, rawQueen, metaText) => {
       const k = parseSignalStat(rawKing);
       const q = parseSignalStat(rawQueen);
       if (kingEl) kingEl.textContent = formatHeadline("King Props", k);
       if (queenEl) queenEl.textContent = formatHeadline("Queen Alt Lines", q);
-      if (kingDetailEl) kingDetailEl.textContent = formatDetail(k, periodLabel);
-      if (queenDetailEl) queenDetailEl.textContent = formatDetail(q, periodLabel);
-      if (metaEl) metaEl.textContent = spanSentence;
+      if (kingDetailEl) kingDetailEl.textContent = formatDetail(k);
+      if (queenDetailEl) queenDetailEl.textContent = formatDetail(q);
+      if (metaEl) metaEl.textContent = metaText;
 
       const hasAny = Boolean((k && !k.empty) || (q && !q.empty));
       if (cardMetaEl) {
-        cardMetaEl.textContent = hasAny
-          ? `${periodLabel ? `${periodLabel} ET` : "Settled Results"}`
-          : "Same source as Results";
+        cardMetaEl.textContent = hasAny ? "Settled Results" : "Same source as Results";
       }
       if (cardTermsEl) {
         const fmtCard = (p) =>
           p && !p.empty
-            ? `${p.pct}% (${p.hits}H-${p.misses}M, ${p.decided} decided, ${formatExcluded(p)})`
+            ? `${p.pct}% (${hitsMisses(p)})`
             : "no settled picks yet";
         const recordSummary = hasAny
-          ? `King Props: ${fmtCard(k)}. Queen Alt Lines: ${fmtCard(q)}${periodLabel ? ` (${periodLabel} ET)` : ""}. `
-          : "No settled King Props or Queen Alt Lines records are available yet — live hits, misses, decided sample, and voids populate automatically from Results. ";
-        cardTermsEl.textContent = recordSummary + (includesReplay ? "King Props includes historical replays. " : "") + termsTail;
+          ? `King Props: ${fmtCard(k)}. Queen Alt Lines: ${fmtCard(q)}. `
+          : "No settled King Props or Queen Alt Lines records are available yet — live hits and misses populate automatically from Results. ";
+        cardTermsEl.textContent = recordSummary + termsTail;
       }
     };
 
@@ -168,22 +155,16 @@
       const res = await fetch("/api/public/signal-records", { credentials: "same-origin", cache: "no-store" });
       if (res.ok) {
         const d = await res.json();
-        const from = typeof d?.from === "string" ? d.from.trim() : "";
-        const to = typeof d?.to === "string" ? d.to.trim() : "";
-        const periodLabel = from && to && from !== to ? `${from} to ${to}` : to || from || "";
         const hasAny = (readCount(d?.king?.decided) || 0) > 0 || (readCount(d?.queen?.decided) || 0) > 0;
         if (hasAny) {
-          const spanSentence = periodLabel
-            ? `Settled ${periodLabel} ET · Past results do not promise future results.`
-            : "Settled Results · Past results do not promise future results.";
-          paint(d.king, d.queen, periodLabel, spanSentence + (d.kingIncludesReplay ? " King Props includes historical replays." : ""), d.kingIncludesReplay === true);
+          paint(d.king, d.queen, "Settled Results · Past results do not promise future results.");
           return;
         }
-        paint(d?.king, d?.queen, periodLabel, "No settled picks recorded yet · Past results do not promise future results.");
+        paint(d?.king, d?.queen, "No settled picks recorded yet · Past results do not promise future results.");
         return;
       }
     } catch {}
-    paint(null, null, "", "Live settled results load automatically once slates finish · Past results do not promise future results.");
+    paint(null, null, "Live settled results load automatically once slates finish · Past results do not promise future results.");
   }
 
   // Guest privacy rule: never display saved token balances or prior member data to guests.

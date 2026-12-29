@@ -163,7 +163,8 @@ test('public King replay and saved grade count once, including misses, without p
  for(const week of [result.settledHistory,paid,await freeWeek(paid,now)]){
    const html=renderPropScorecardHtml({scorecardData:{guest:!!week.guest,settledHistory:week},week,selectedSignal:'King'});
    assert.ok(html.includes('83.3%') && html.includes('10 hits · 2 misses'));
-   assert.ok(html.includes('Includes historical replays'));
+   assert.ok(!html.includes('Includes historical replays'));
+   assert.ok(html.includes('13 hits · 0 misses'));
    for(const name of ['Daniss Jenkins','Anthony Davis'])assert.ok(html.includes(name),name);
    assert.deepEqual(week.signals.Queen,result.queen);
  }
