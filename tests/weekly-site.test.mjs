@@ -47,6 +47,14 @@ test('weekly draft: access, receipt transitions, account switch, direct routes a
     // Malformed synthetic requests stop at the existing request-key check for entitled users.
     assert.equal(await alt(free),['trialing','active'].includes(status)?400:403,status);
     assert.equal(await alt(other),403);
+    const scope=await req('/api/session?scope=1',free);
+    assert.equal(scope.headers.get('set-cookie'),null);
+    assert.match(scope.headers.get('cache-control'),/no-store/);
+    const current=await scope.json();
+    assert.equal(current.premiumSignals,['trialing','active'].includes(status));
+    const different=await (await req('/api/session?scope=1',other)).json();
+    assert.notEqual(current.id,different.id);
+    assert.equal(different.premiumSignals,false);
     assert.equal((await req('/api/session',free)).status,200);
   }
   assert.deepEqual(await door(free),[true,101,101]);

@@ -333,22 +333,6 @@
       showMemberUi();
       document.documentElement.classList.add("ck-member-nav");
       document.documentElement.classList.remove("ck-public-page");
-      try {
-        const rawGuest = localStorage.getItem("ck_guest_free_tokens_v1");
-        if (rawGuest) {
-          const parsed = JSON.parse(rawGuest);
-          const events = Array.isArray(parsed && parsed.events) ? parsed.events.slice(-80) : [];
-          if (events.length) {
-            localStorage.removeItem("ck_guest_free_tokens_v1");
-            fetch("/api/ladder/tokens", {
-              method: "POST",
-              credentials: "same-origin",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ events }),
-            }).catch(() => {});
-          }
-        }
-      } catch (e) {}
     } else {
       document.documentElement.classList.add("ck-public-page");
       hideGuestUi();
