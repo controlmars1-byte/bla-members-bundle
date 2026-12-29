@@ -937,7 +937,7 @@ a {
 
 .ck-phone {
   position: relative;
-  width: min(296px, 84vw);
+  width: min(296px, 100%);
   padding: 12px 10px 14px;
   border-radius: 36px;
   border: 1.5px solid rgba(132, 255, 152, 0.4);
@@ -1781,9 +1781,17 @@ a {
   .ck-way-card.is-span {
     grid-column: auto;
   }
-  .ck-stage-showcase {
-    grid-template-columns: minmax(0, 1fr) minmax(290px, 0.95fr);
-    gap: 28px;
+  #research-tools .ck-preview-col {
+    align-self: stretch;
+    justify-content: center;
+    container-type: size;
+    min-height: 510px;
+  }
+  #research-tools .ck-phone {
+    width: clamp(186px, calc((100cqh - 156px) * 390 / 844 + 22px), 296px);
+  }
+  #research-tools .ck-screen-btn {
+    padding-inline: 8px;
   }
   .ck-split-sec {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

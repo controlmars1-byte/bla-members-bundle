@@ -104,7 +104,7 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="preload" as="image" href="/art/install/ck-logo-clean.webp?v=alpha1" fetchpriority="high" />
   <link rel="preload" as="image" href="/art/install/approved-shot-charts-baseline.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="/install.css?v=tracking-menu-center" />
+  <link rel="stylesheet" href="/install.css?v=research-phone" />
   <script type="module" src="/court-kings/provider-picker.js"></script>
 </head>
 <body>
@@ -274,62 +274,6 @@
               </div>
             </div>
           </div>
-
-          <!-- RIGHT: REAL PHONE PREVIEW -->
-          <aside class="ck-preview-col" aria-label="COURT KINGZ mobile app preview" data-testid="approved-app-preview">
-            <div class="ck-preview-switcher" role="group" aria-label="Preview screen selector">
-              <button type="button" class="ck-screen-btn is-active" data-preview-screen="shot-charts" aria-pressed="true">Shot Charts</button>
-              <button type="button" class="ck-screen-btn" data-preview-screen="points" aria-pressed="false">Player Props</button>
-              <button type="button" class="ck-screen-btn" data-preview-screen="queen" aria-pressed="false">Queen Alts</button>
-              <button type="button" class="ck-screen-btn" data-preview-screen="progress" aria-pressed="false">My Progress</button>
-            </div>
-
-            <div class="ck-phone" data-testid="approved-phone-frame">
-              <div class="ck-phone-notch" aria-hidden="true"><span></span></div>
-              <div class="ck-phone-screen">
-                <img
-                  src="/art/install/approved-shot-charts-baseline.webp"
-                  alt="Shai Gilgeous-Alexander’s shot locations compared with Houston’s defence by zone"
-                  width="390"
-                  height="844"
-                  class="ck-screen-img is-active"
-                  data-screen-img="shot-charts"
-                />
-                <img
-                  src="/art/install/approved-props-baseline.webp"
-                  alt="Example Shai Gilgeous-Alexander points card showing recent minutes and matchup details"
-                  width="390"
-                  height="844"
-                  class="ck-screen-img"
-                  data-screen-img="points"
-                  loading="lazy"
-                />
-                <img
-                  src="/art/install/approved-queen-results-baseline.webp"
-                  alt="Settled Queen Alts results with hits and misses grouped by market"
-                  width="390"
-                  height="844"
-                  class="ck-screen-img"
-                  data-screen-img="queen"
-                  loading="lazy"
-                />
-                <img
-                  src="/art/install/approved-my-progress-baseline.webp"
-                  alt="My Progress dashboard with Play Coins and weekly results"
-                  width="390"
-                  height="844"
-                  class="ck-screen-img"
-                  data-screen-img="progress"
-                  loading="lazy"
-                />
-              </div>
-              <div class="ck-phone-homebar" aria-hidden="true"></div>
-            </div>
-
-            <p class="ck-preview-caption" data-preview-caption>
-              Real COURT KINGZ app screens: Shot Charts, Player Props, settled Queen Alts, and Play Coins tracking.
-            </p>
-          </aside>
         </div>
 
         <div class="ck-promo-strip">
@@ -409,24 +353,60 @@
           Open the Props Page →
         </a>
       </div>
-      <div class="ck-split-media">
-        <img
-          src="/art/install/approved-shot-charts-baseline.webp"
-          alt="3D shot chart comparing Shai Gilgeous-Alexander’s shooting zones with Houston’s defence"
-          width="390"
-          height="844"
-          class="ck-tool-shot"
-          loading="lazy"
-        />
-        <img
-          src="/art/install/approved-props-baseline.webp"
-          alt="Shai Gilgeous-Alexander example card with a 31.5-point line and five-game minutes average"
-          width="390"
-          height="844"
-          class="ck-tool-shot is-offset"
-          loading="lazy"
-        />
-      </div>
+      <aside class="ck-preview-col" aria-label="COURT KINGZ mobile app preview" data-testid="approved-app-preview">
+        <div class="ck-preview-switcher" role="group" aria-label="Preview screen selector">
+          <button type="button" class="ck-screen-btn is-active" data-preview-screen="shot-charts" aria-pressed="true">Shot Charts</button>
+          <button type="button" class="ck-screen-btn" data-preview-screen="points" aria-pressed="false">Player Props</button>
+          <button type="button" class="ck-screen-btn" data-preview-screen="queen" aria-pressed="false">Queen Alts</button>
+          <button type="button" class="ck-screen-btn" data-preview-screen="progress" aria-pressed="false">My Progress</button>
+        </div>
+
+        <div class="ck-phone" data-testid="approved-phone-frame">
+          <div class="ck-phone-notch" aria-hidden="true"><span></span></div>
+          <div class="ck-phone-screen">
+            <img
+              src="/art/install/approved-shot-charts-baseline.webp"
+              alt="Shai Gilgeous-Alexander’s shot locations compared with Houston’s defence by zone"
+              width="390"
+              height="844"
+              class="ck-screen-img is-active"
+              data-screen-img="shot-charts"
+            />
+            <img
+              src="/art/install/approved-props-baseline.webp"
+              alt="Example Shai Gilgeous-Alexander points card showing recent minutes and matchup details"
+              width="390"
+              height="844"
+              class="ck-screen-img"
+              data-screen-img="points"
+              loading="lazy"
+            />
+            <img
+              src="/art/install/approved-queen-results-baseline.webp"
+              alt="Settled Queen Alts results with hits and misses grouped by market"
+              width="390"
+              height="844"
+              class="ck-screen-img"
+              data-screen-img="queen"
+              loading="lazy"
+            />
+            <img
+              src="/art/install/approved-my-progress-baseline.webp"
+              alt="My Progress dashboard with Play Coins and weekly results"
+              width="390"
+              height="844"
+              class="ck-screen-img"
+              data-screen-img="progress"
+              loading="lazy"
+            />
+          </div>
+          <div class="ck-phone-homebar" aria-hidden="true"></div>
+        </div>
+
+        <p class="ck-preview-caption" data-preview-caption>
+          Real COURT KINGZ app screens: Shot Charts, Player Props, settled Queen Alts, and Play Coins tracking.
+        </p>
+      </aside>
     </section>
 
     <!-- COPY MEMBERS FROM THE LEADERBOARD -->
