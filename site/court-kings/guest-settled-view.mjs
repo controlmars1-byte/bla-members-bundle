@@ -24,6 +24,7 @@ function realResult(r) {
 }
 function publicSettledRows(value, cached=false, signalName='') {
   return rows(value)
+    .filter(r => r?.side === 'over' || (signalName !== 'King' && (signalName || !strings(r?.signals).includes('King'))))
     .filter(r => (cached ? /^public-result-(?:(?:king|queen)-)?\d+$/.test(r?.snapshotKey||'') : r?.publicSettledEligible === true) && realResult(r))
     .map((r, i) => {
       const prefix = signalName ? `public-result-${signalName.toLowerCase()}-` : 'public-result-';
@@ -206,7 +207,7 @@ export async function guestSignalRecords(kv, dates, readGraded, replay) {
     const graded = (!published || replay) && readGraded ? await readGraded(date) : null;
     const fresh = graded && (isSettledSlate(graded) || replay) ? guestSettledScorecard(graded) : null;
     const kings = rows(graded?.signalsBreakdown?.King?.allResults);
-    for (const r of kings) saved.push({ ...r, date });
+    for (const r of kings) if (r.side === 'over') saved.push({ ...r, date });
     if (!published && !fresh) continue;
     for (const sig of GUEST_SIGNALS) {
       const unique = new Map();

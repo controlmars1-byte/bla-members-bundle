@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { guestSettledScorecard, publishGuestScorecard, readPublishedGuestScorecard, newestCompletedGuestScorecard, guestSignalRecords, guestSettledTiffany, guestLadderOfficial, guestAggregateLeaderboards } from '../site/court-kings/guest-settled-view.mjs';
 import { renderPropScorecardHtml } from '../site/court-kings/scorecard.js';
-const hit={publicSettledEligible:true,grade:'hit',player:'Public example',market:'pts',marketLabel:'Points',line:17.5,finalStat:18,secret:'no'};
+const hit={side:'over',publicSettledEligible:true,grade:'hit',player:'Public example',market:'pts',marketLabel:'Points',line:17.5,finalStat:18,secret:'no'};
 const miss={publicSettledEligible:true,grade:'miss',player:'Public example 2',market:'pts',marketLabel:'Points',line:19.5,finalStat:17,isQueenAltLine:true,openingLine:26.5};
 const other={publicSettledEligible:true,grade:'hit',player:'Rebound Only Player',market:'reb',marketLabel:'Rebounds',line:8.5,finalStat:11};
 const pending={publicSettledEligible:true,grade:'pending',player:'must not disclose',market:'pts',marketLabel:'Points',line:21.5};

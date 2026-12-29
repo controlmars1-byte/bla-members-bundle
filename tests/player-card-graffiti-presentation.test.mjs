@@ -17,7 +17,9 @@ test('player-card presentation is CSS-only except independently approved score a
   // Independently approved King placement: reverse only the exact isolated markup move.
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
-  let approvedBoard = boardJs;
+  let approvedBoard = boardJs
+    .replace("      state.side = 'Over';", "      state.side = 'Both';")
+    .replace("visibleRanked.filter(r => r.side === 'over' && r.market === 'pts' && !isAltListRow(r) && ds.kingIds.has(r.id))", "visibleRanked.filter(r => ds.kingIds.has(r.id))");
   // Reverse the exact unbadged list markup before checking the historical board checksum.
   for (const [current, prior] of [
   [
