@@ -233,10 +233,10 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
     let min = Infinity, max = 0;
     for (let i = 0; i < N; i++) {
       const q = racers[i];
-      if (!q.dnf && !q.sim.finished && q.tick < q.goal) {
-        if (q.tick < min) min = q.tick;
-        if (q.goal > max) max = q.goal;
-      }
+      if (q.dnf) continue;
+      // Everybody counts for the last step, also those who are there already: a bump can take them back, and they have to come all the way again.
+      if (q.goal > max) max = q.goal;
+      if (!q.sim.finished && q.tick < q.goal && q.tick < min) min = q.tick;
     }
     for (let m = min; m < max; m++) {
       for (let i = 0; i < N; i++) {
