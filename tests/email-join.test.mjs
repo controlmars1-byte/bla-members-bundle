@@ -136,6 +136,7 @@ test("email-only join needs no quick check, sends a hashed inbox code, and creat
     assert.equal(bad.status, 400);
     const verified = await s.api("/api/auth/join/verify", "POST", { email: "join.one@example.com", code: mail.code, stay: false });
     assert.equal(verified.status, 201, JSON.stringify(verified.json));
+    assert.match(verified.headers.get("set-cookie") || "", /ck_new_join=1/);
     assert.match(verified.headers.getSetCookie().join(";"), /Max-Age=43200/);
     assert.equal((await fetch(s.origin + "/api/home", { headers: { cookie: verified.cookie } })).status, 200);
 
@@ -162,6 +163,7 @@ test("magic link signs the member in once, and a returning email-only member can
     assert.equal(magic.status, 302);
     assert.equal(magic.headers.get("location"), "/dashboard");
     const cookie = s.cookieOf(magic);
+    assert.match(magic.headers.get("set-cookie") || "", /ck_new_join=1/);
     assert.equal((await fetch(s.origin + "/api/session", { headers: { cookie } })).status, 200);
     const reused = await fetch(mail.magicUrl, { redirect: "manual" });
     assert.equal(reused.status, 302);
@@ -173,6 +175,7 @@ test("magic link signs the member in once, and a returning email-only member can
     const second = (await s.api("/api/auth/join/test-inbox")).json.emails.at(-1);
     const signed = await s.api("/api/auth/join/verify", "POST", { email: "magic.join@example.com", code: second.code, stay: true });
     assert.equal(signed.status, 201, JSON.stringify(signed.json));
+    assert.doesNotMatch(signed.headers.get("set-cookie") || "", /ck_new_join=1/);
   } finally {
     await s.stop();
   }

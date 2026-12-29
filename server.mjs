@@ -8190,6 +8190,7 @@ async function ckIssueJoinSession(user, stay, cfg, nowSec, req) {
 async function ckFinishJoin(rec, cfg, nowSec, req) {
   const email = rec.email;
   let user = ckFindUser(email);
+  let created = false;
   if (rec.purpose === "signin") {
     if (!user || !ckIsEmailJoinAccount(email)) return { error: "That code is invalid or has expired.", status: 400 };
   } else {
@@ -8215,6 +8216,7 @@ async function ckFinishJoin(rec, cfg, nowSec, req) {
         profileSetupComplete: false
       };
       await ckSaveUser(user);
+      created = true;
       ckRememberEmailJoin(email);
       if (ckMembershipGateOn() && !await ckHasPaidMembership({ email, role: user.role }, { skipTrial: true })) {
         const startedAt = Date.now();
@@ -8232,7 +8234,12 @@ async function ckFinishJoin(rec, cfg, nowSec, req) {
   if (!await ckHasPaidMembership(user)) return { error: "This account is paused. Sign in with Whop to continue as a paid member.", status: 403, denied: true };
   await ckMarkJoinUsed(rec, nowSec);
   const session = await ckIssueJoinSession(user, rec.stay, cfg, nowSec, req);
-  return { ok: true, user: session.pub, cookie: session.cookie };
+  return { ok: true, user: session.pub, cookie: session.cookie, created };
+}
+// A short-lived dashboard signal contains no identity or account details.
+function ckJoinResponse(response, done) {
+  if (done.created) response.headers.append("set-cookie", "ck_new_join=1; Path=/dashboard; Max-Age=60; SameSite=Lax; Secure");
+  return response;
 }
 async function handleJoinStart(req, cfg, nowSec) {
   if (req.method !== "POST") return json4(405, { error: "POST only" });
@@ -8316,7 +8323,7 @@ async function handleJoinVerify(req, cfg, nowSec) {
   const done = await ckFinishJoin(rec, cfg, nowSec, req);
   if (!done.ok) return done.denied ? ckMembershipDenied() : json4(done.status || 400, { error: done.error });
   clear(ip);
-  return json4(201, { ok: true, user: done.user, roles: done.user.roles }, done.cookie);
+  return ckJoinResponse(json4(201, { ok: true, user: done.user, roles: done.user.roles }, done.cookie), done);
 }
 async function handleJoinMagic(req, cfg, nowSec) {
   if (req.method !== "GET") return json4(405, { error: "GET only" });
@@ -8327,7 +8334,7 @@ async function handleJoinMagic(req, cfg, nowSec) {
   }
   const done = await ckFinishJoin(rec, cfg, nowSec, req);
   if (!done.ok) return new Response(null, { status: 302, headers: { location: "/join?reason=verify", "cache-control": "no-store" } });
-  return new Response(null, { status: 302, headers: { location: "/dashboard", "cache-control": "no-store", "set-cookie": done.cookie } });
+  return ckJoinResponse(new Response(null, { status: 302, headers: { location: "/dashboard", "cache-control": "no-store", "set-cookie": done.cookie } }), done);
 }
 function handleJoinTestInbox(req) {
   if (!ckJoinEmailCaptureOn()) return json4(404, { error: "not found" });
