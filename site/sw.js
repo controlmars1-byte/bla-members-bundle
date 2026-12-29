@@ -1,7 +1,7 @@
 /* Black Label Ai app shell cache. API responses and user data are never cached. */
 const CACHE_PREFIX = "bla-app-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v8";
-const SHELL = ["/landing.css", "/landing.js"];
+const CACHE_NAME = CACHE_PREFIX + "v10";
+const SHELL = ["/landing.css", "/landing.js", "/challenge-center.html", "/leaderboard.html", "/ck-leaders-board.js", "/ck-leaders-board.css", "/vendor/three.module.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -32,13 +32,23 @@ self.addEventListener("fetch", (event) => {
           const copy = response.clone();
           const path = url.pathname.replace(/\/+$/, "") || "/";
           const landing = path === "/" || path === "/home" || path === "/landing" || path === "/landing.html" || path === "/sign-in" || path === "/signup" || path === "/login";
-          if (landing && !response.redirected && !/private|no-store/i.test(response.headers.get("cache-control")||"") && new URL(response.url).pathname===url.pathname) caches.open(CACHE_NAME).then((cache) => cache.put("/landing.html", copy));
+          const cacheable = !response.redirected && !/private|no-store/i.test(response.headers.get("cache-control")||"") && new URL(response.url).pathname===url.pathname;
+          const challenge = path === "/challenge-center";
+          const leaders = path === "/leaderboard" || path === "/leaders";
+          const key = landing ? "/landing.html" : challenge ? "/challenge-center.html" : leaders ? "/leaderboard.html" : "";
+          if (key && cacheable) caches.open(CACHE_NAME).then((cache) => cache.put(key, copy));
         }
         return response;
       }).catch(async () => {
         const path = url.pathname.replace(/\/+$/, "") || "/";
         if (path === "/" || path === "/home" || path === "/landing" || path === "/landing.html" || path === "/sign-in" || path === "/signup" || path === "/login") {
           return (await caches.match("/landing.html")) || Response.error();
+        }
+        if (path === "/challenge-center") {
+          return (await caches.match("/challenge-center.html")) || Response.error();
+        }
+        if (path === "/leaderboard" || path === "/leaders") {
+          return (await caches.match("/leaderboard.html")) || Response.error();
         }
         return Response.error();
       })

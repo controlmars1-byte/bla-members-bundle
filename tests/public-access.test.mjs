@@ -97,7 +97,20 @@ test("public nav opens existing Prop Stats and Ladder, with Hub members-only", a
     assert.equal(challenge.status, 200);
     assert.match(await challenge.text(), /ladder-canvas/);
     const leaders = await fetch(s.origin + "/leaderboard", { headers: { cookie: await ckTestCookie(s.origin) } });
+    const leadersHtml = await leaders.text();
     assert.equal(leaders.status, 200);
+    assert.match(leadersHtml, /Live NBA Leaderboard/);
+    assert.match(leadersHtml, /10-Level Ladder Rankings/);
+
+    const challengePage = await fetch(s.origin + "/challenge-center", { redirect: "manual" });
+    const challengeHtml = await challengePage.text();
+    assert.equal(challengePage.status, 200);
+    assert.match(challengeHtml, /NBA Ladder Challenge|NBA <span class="text-emerald-gradient">LADDER<\/span> CHALLENGE/);
+    assert.match(challengeHtml, /id="ladder-canvas"/);
+    assert.match(challengeHtml, /data-ck-lobby-3d/);
+    assert.match(challengeHtml, /3D Challenge Lobby/);
+    assert.match(challengeHtml, /href="\/challenge-center"/);
+    assert.doesNotMatch(challengeHtml, /3D CLIMB/);
 
     const settings = await fetch(s.origin + "/settings", { redirect: "manual" });
     assert.equal(settings.status, 302);
@@ -179,6 +192,8 @@ test("signed-in members keep Props, Challenge Center, Hub, Settings, Coins, Bank
       const res = await fetch(s.origin + path, { headers: { cookie }, redirect: "manual" });
       assert.equal(res.status, 200, path);
     }
+    const memberChallenge = await (await fetch(s.origin + "/challenge-center", { headers: { cookie } })).text();
+    assert.match(memberChallenge, /id="ladder-canvas"/);
     const settings = await fetch(s.origin + "/settings", { headers: { cookie }, redirect: "manual" });
     assert.equal(settings.status, 200);
     assert.match(await settings.text(), /My Coins/);
@@ -211,10 +226,13 @@ test("public shell and landing source keep the founder nav and guest gates", () 
   assert.doesNotMatch(nav[0], /Settings/);
   assert.match(shell, /\/dashboard#\/\?member=court-kings/);
   assert.match(shell, /member=court-kings/);
-  assert.match(shell, /member=ladder/);
   assert.match(shell, /member=forums/);
+  assert.match(shell, /\/challenge-center/);
   assert.match(shell, /\/api\/public\/challenge/);
   assert.match(shell, /SIGN IN/);
+  assert.match(shell, /\/brand\/ck-logo\.png/);
+  assert.match(readFileSync(join(ROOT, "site/landing.html"), "utf8"), /\/brand\/ck-logo\.png/);
+  assert.match(readFileSync(join(ROOT, "site/theme/ck-ground.css"), "utf8"), /#070e0b/);
   assert.match(shell, /membership-lock/);
   assert.match(shell, /\/membership\/checkout\/trial-24h/);
   assert.match(shell, /\/membership\/checkout\/monthly/);
@@ -223,6 +241,9 @@ test("public shell and landing source keep the founder nav and guest gates", () 
   assert.match(shell, /AI's picks/);
   assert.match(readFileSync(join(ROOT, "site/theme/ck-ground.css"), "utf8"), /#34d399/);
   assert.match(readFileSync(join(ROOT, "site/index.html"), "utf8"), /theme\/ck-ground\.css/);
+  assert.match(readFileSync(join(ROOT, "site/theme/ck-prism.css"), "utf8"), /#34d399/);
+  assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /data-ck-lobby-3d/);
+  assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /id="ladder-canvas"/);
   assert.match(css, /ck-prog3d/);
   assert.match(css, /cks-coin-tag/);
   assert.match(css, /toggle-list/);

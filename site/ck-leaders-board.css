@@ -1,0 +1,88 @@
+/* Gemini emerald-and-gold glass Live NBA Leaderboard on the Leaders page. */
+.ck-nba-leaders {
+  margin: 16px;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(52, 211, 153, 0.18);
+  background: rgba(15, 27, 23, 0.82);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(16px);
+  color: #f1f5f9;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+.ck-nba-leaders-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.ck-nba-leaders-head > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ck-nba-leaders-head h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ck-nba-leaders-head p {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6ee7b7;
+}
+.ck-nba-gold-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #fbbf24;
+  box-shadow: 0 0 10px #f5b942;
+}
+.ck-nba-rankings { padding: 8px 0 0; }
+.ck-nba-rankings h3 {
+  margin: 0;
+  padding: 8px 16px 0;
+  color: #fcd34d;
+  font-size: 15px;
+}
+.ck-nba-table-wrap { overflow-x: auto; }
+.ck-nba-leaders table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+  text-align: left;
+}
+.ck-nba-leaders thead tr {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(2, 6, 23, 0.4);
+}
+.ck-nba-leaders th,
+.ck-nba-leaders td { padding: 12px 16px; }
+.ck-nba-leaders tbody { font-size: 14px; }
+.ck-nba-leaders tbody tr { border-top: 1px solid rgba(255, 255, 255, 0.05); }
+.ck-nba-rank { font-weight: 800; color: #34d399; }
+.ck-nba-leaders tbody tr:nth-child(-n+3) .ck-nba-rank { color: #fcd34d; }
+.ck-nba-player { display: flex; align-items: center; gap: 10px; }
+.ck-nba-player span { font-weight: 800; color: #fff; }
+.ck-nba-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 900;
+  color: #020617;
+}
+.ck-nba-streak { font-weight: 700; color: #fcd34d; }
+.ck-nba-payout { font-weight: 900; color: #34d399; text-align: right; }

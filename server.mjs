@@ -9394,7 +9394,8 @@ async function servePublicPage(req, res, head) {
     if ((await guestPageView(req)) === "locked") return serveStatic("/members-only.html", req, res, head);
     return serveStatic("/challenge-center.html", req, res, head);
   }
-  if (clean === "/leaderboard") {
+  if (clean === "/leaders") return redirectPublic(res, "/leaderboard");
+  if (clean === "/leaderboard" || clean === "/leaderboard.html") {
     if ((await guestPageView(req)) === "locked") return serveStatic("/members-only.html", req, res, head);
     return serveStatic("/leaderboard.html", req, res, head);
   }

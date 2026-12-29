@@ -50,7 +50,7 @@ html:not(.ck-auth-on) .fa-pop {
   padding: 22px 18px 20px;
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(12, 16, 26, 0.92);
+  background: rgba(15, 27, 23, 0.88);
   box-shadow: 0 26px 60px -32px rgba(0, 0, 0, 0.85), 0 3px 0 rgba(6, 3, 20, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(18px);
 }
