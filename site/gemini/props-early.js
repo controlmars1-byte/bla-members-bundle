@@ -1,18 +1,19 @@
-// The Props page asks for its prices here, while its scripts are still on their way, instead of after them. site-speed.mjs puts this in the page itself.
-// The first script that asks for an answer gets the one already on its way. The session answer is shared by everything that asks in the first seconds.
+// The Props page (the homepage too) asks for its prices here, while its scripts are still on their way, instead of after them. site-speed.mjs puts this in
+// the page itself. The first script that asks for an answer gets the one already on its way. The session answer is shared by everything that asks in the
+// first seconds; the Challenge Center and the leaderboard use only that part. Every answer comes from the server to this page load, with the same sign-in
+// as the page itself, and nothing is kept: accounts.js still checks whose page it is.
 (function () {
-  var hash = location.hash || "", path = location.pathname.replace(/\/+$/, "");
-  if (!/^\/(props|dashboard|app|m)$/.test(path) || /[?&]tv=1(&|$)/.test(location.search + "&" + hash.replace(/^[^?]*\?/, "&"))) return;
-  var scoped = typeof document !== "undefined" && document.documentElement?.hasAttribute?.("data-ck-owner");
-  var ask = window.fetch, waiting = {}, early = scoped ? [] : ["session"];
-  if (!scoped && !/member=(?!court-kings)/.test(hash) && !/view=/.test(hash)) early.push("court-kings/slate", "court-kings/player-stats");
+  var hash = location.hash || "", path = location.pathname.replace(/\/+$/, ""), props = /^(|\/(props|dashboard|app|m))$/.test(path);
+  if (!props && !/^\/(challenge-center|leaderboard)$/.test(path) || /[?&]tv=1(&|$)/.test(location.search + "&" + hash.replace(/^[^?]*\?/, "&"))) return;
+  var ask = window.fetch, waiting = {}, early = ["session"];
+  if (props && !/member=(?!court-kings)/.test(hash) && !/view=/.test(hash)) early.push("court-kings/slate", "court-kings/player-stats");
   early.forEach(function (route) {
     var answer = waiting["/api/" + route] = ask.call(window, "/api/" + route, { credentials: "same-origin", headers: { Accept: "application/json" } });
     answer.catch(function () {});
   });
   setTimeout(function () { waiting = {}; }, 10000);
   // The live scores of all games come from another site and are a lot to read. They wait until the first cards are up.
-  var cards = new Promise(function (go) {
+  var cards = props && new Promise(function (go) {
     setTimeout(go, early.length > 1 ? 6000 : 0);
     try {
       new PerformanceObserver(function (list, me) {
@@ -21,12 +22,15 @@
     } catch (_) { go(); }
   });
   window.fetch = function (url, options) {
-    if (typeof url === "string" && url.indexOf("https://site.api.espn.com/") === 0) { var late = arguments; return cards.then(function () { return ask.apply(window, late); }); }
-    var args = arguments, answer = typeof url === "string" && (!options || !options.method || options.method === "GET") && waiting[url];
+    if (cards && typeof url === "string" && url.indexOf("https://site.api.espn.com/") === 0) { var late = arguments; return cards.then(function () { return ask.apply(window, late); }); }
+    var args = arguments, get = !options || !options.method || options.method === "GET", answer = typeof url === "string" && get && waiting[url];
+    // Something was saved, a new name for example: the session is asked for again. The page's own settings, saved by themselves, do not count.
+    if (!get && String(url).indexOf("/api/account/state") < 0) delete waiting["/api/session"];
     if (!answer) return ask.apply(window, args);
     if (url !== "/api/session") delete waiting[url];
     return answer.then(function (r) { return url === "/api/session" ? r.clone() : r; }, function () { return ask.apply(window, args); });
   };
+  if (!props) return;
 
   // Player cards far from the screen are not drawn until they come near it (board.css), so opening the list, a filter or a player is much quicker.
   // When the phone has nothing to do, each card is drawn once, a few at a time, to learn its real height. A card that is made again gets the height it

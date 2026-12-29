@@ -22,6 +22,20 @@ export function standardSlate(slate, queenIds = []) {
   data.counts={...data.counts,totalProps:data.props.length};
   return data;
 }
+// The same list as standardSlate gives, made a few hundred rows at a time with a pause in between, so that the server can answer others meanwhile.
+export async function standardSlateInParts(slate, queenIds = [], pause = async () => {}) {
+  if (!Array.isArray(slate?.props)) return standardSlate(slate, queenIds);
+  const rows=[], ids=new Set(queenIds);
+  for (let i=0; i<slate.props.length; i+=200) {
+    rows.push(...standardSlate({props:slate.props.slice(i,i+200)}).props);
+    await pause();
+  }
+  const data=standardSlate({...slate,props:[]});
+  data.props=rows;
+  data.regularQueenIds=rows.filter(r=>r.side==='over' && ids.has(r.id)).map(r=>r.id);
+  data.counts={...data.counts,totalProps:rows.length};
+  return data;
+}
 export function actualJump(summary,id,now) {
   const h=summary?.header, game=h?.competitions?.[0];
   if (String(h?.id)!==id || String(game?.id)!==id ||
