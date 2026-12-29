@@ -65,7 +65,7 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(html, /class="ck-glass-stage"/);
   assert.match(html, /We are NOT selling AI picks\./);
   assert.doesNotMatch(html, /id="king-and-queen"|data-testid="king-queen-section"/);
-  assert.match(html, /He Does the Research and <span>Gets the Props Ready for You<\/span>/);
+  assert.match(html, /We Do the Research and <span>Get the Props Ready for You<\/span>/);
   assert.match(html, /5 Ways to Use <span>COURT KINGZ<\/span>/);
   assert.match(html, /The Exact Tools <span>the Owner Uses<\/span>/);
   assert.match(html, /Search the Leaderboard\. <span>Copy What Fits You\.<\/span>/);
@@ -103,7 +103,10 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(css, /--ck-bg:\s*#06090b/);
   assert.match(css, /--ck-green:\s*#00ff88/);
   assert.match(css, /content-visibility:\s*auto/);
-  assert.match(js, /\/api\/public\/signal-records/);
+  assert.doesNotMatch(js, /\/api\/public\/signal-records|loadLiveSignalRecords/);
+  assert.doesNotMatch(html, /ck-stage-showcase|ck-promo-strip|data-live-record|data-plan-slot="record-terms"/);
+  assert.equal((html.match(/data-plan-slot=/g) || []).length, 2);
+  assert.equal((html.match(/class="ck-way-card/g) || []).length, 5);
   assert.match(js, /beforeinstallprompt/);
   assert.match(js, /display-mode:\s*standalone/);
   assert.match(js, /IntersectionObserver/);
