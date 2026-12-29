@@ -718,6 +718,24 @@ function gradeOneScorecardEntry(entry, finalsByGame, { useQueenAlt = false } = {
 /**
  * Grades a frozen pregame snapshot strictly against official final box scores WITHOUT modifying `originalScore`.
  */
+// Pick only among qualified offers. Never collapse different games or stat markets.
+export function lowestQueenRows(rows) {
+  const best = new Map();
+  const score = r => r.rawScore ?? r.originalRawScore ?? r.score ?? r.originalScore ?? 0;
+  for (const r of rows) {
+    const player = r.playerKey || cleanPlayerKey(r.player || '') || r.espnPlayerId;
+    const game = r.gameKey || r.espnGameId || r.game || r.tipISO;
+    const line = r.queenAltLine?.line;
+    if (!player || !game || !r.market || !Number.isFinite(line)) { best.set(r, r); continue; }
+    const key = JSON.stringify([player, game, normalizeCkMarket(r.market) || r.market]);
+    const old = best.get(key);
+    if (!old || line < old.queenAltLine.line ||
+        (line === old.queenAltLine.line && (score(r) > score(old) ||
+          (score(r) === score(old) && String(r.id) < String(old.id))))) best.set(key, r);
+  }
+  return new Set(best.values());
+}
+
 export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
   const rawEntries = (Array.isArray(storeDoc?.entries) ? storeDoc.entries : []).filter(
     e => String(e?.side || '').toLowerCase() !== 'under'
@@ -753,7 +771,13 @@ export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
         e.signals.includes(sig) &&
         (!requiredMkt || normalizeCkMarket(e.market) === requiredMkt)
     );
-    const matchedRaw = sig === 'King' ? combineKingProps(matchedElite, independent) : matchedElite;
+    let matchedRaw = sig === 'King' ? combineKingProps(matchedElite, independent) : matchedElite;
+    if (sig === 'Queen') {
+      const pending = new Set(matchedRaw.filter(e => Number.isFinite(e.queenAltLine?.line) &&
+        gradeOneScorecardEntry(e, finalsByGame, { useQueenAlt: true }).grade === 'pending'));
+      const keep = lowestQueenRows([...pending]);
+      matchedRaw = matchedRaw.filter(e => !pending.has(e) || keep.has(e));
+    }
     const gradedSig = sortScorecardEntries(
       matchedRaw.map(e => gradeOneScorecardEntry(e, finalsByGame, { useQueenAlt: sig === 'Queen' }))
     );

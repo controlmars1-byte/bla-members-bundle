@@ -996,6 +996,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         hits: Array.isArray(data.hits) ? data.hits : [],
         allResults: Array.isArray(data.allResults) ? data.allResults : [],
         summary: data.summary || null,
+        settledHistory: data.settledHistory,
+        signalsBreakdown: data.signalsBreakdown,
       });
     } catch {
       return '';

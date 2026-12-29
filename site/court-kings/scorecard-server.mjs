@@ -169,7 +169,7 @@ export function verifiedSlateCompletion(slateDate, events, finals, nowMs) {
 }
 export async function listGuestScorecardDates(kv,nowMs=Date.now()){
   const today=formatEtSlateDate(nowMs),idx=await kv.get(SCORECARD_INDEX_KEY);
-  return [...new Set([today,...(Array.isArray(idx?.dates)?idx.dates:[])])].filter(d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=SCORECARD_FRESH_START&&d<=today).sort().reverse();
+  return [...new Set([today,...listedDates(idx)])].filter(d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=SCORECARD_FRESH_START&&d<=today).sort().reverse();
 }
 
 export async function resolveOfficialFinalsForDate(slateDate, { fetchImpl = globalThis.fetch, nowMs = Date.now() } = {}) {
@@ -398,6 +398,11 @@ export async function getGradedScorecardFromKv({
     : null;
   const { doc, leftOut } = splitByMinutesRule(storeDoc);
   const graded = attachScorecardContext(gradeScorecardSnapshot(doc, finals), finals, quarters);
+  // Independent King picks become public only after their official final is graded.
+  const independent = new Set((doc.kingEntries || []).map(r => r.snapshotKey).filter(Boolean));
+  for (const row of graded.signalsBreakdown.King.allResults) {
+    if (independent.has(row.snapshotKey) && ['hit', 'miss'].includes(row.grade)) row.publicSettledEligible = true;
+  }
   // Counts only: the page says how many picks came out after the games, never which rule took them out.
   const original = leftOut ? gradeScorecardSnapshot(storeDoc, finals).summary : null;
   const removedAfter = leftOut ? { count: leftOut.entries.length, hits: original.hits, decided: original.decided } : null;

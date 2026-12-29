@@ -5593,25 +5593,29 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
     return json2(200, await getPlayerStats(kv2));
   }
-  if (route === "court-kings/scorecard") {
-    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard }] = await Promise.all([
+  if (route === "court-kings/scorecard" || route === "public/signal-records") {
+    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard, guestSignalRecords }, { replayAdditions }, { formatEtSlateDate }] = await Promise.all([
       import("./site/court-kings/scorecard-server.mjs"),
       import("./site/court-kings/guest-settled-view.mjs"),
+      import("./king-prop-replay.mjs"),
+      import("./site/court-kings/top-group.mjs"),
     ]);
-    // Guest date input never selects unfinished rows or invokes pregame/provider writes.
-    const dates=await listGuestScorecardDates(kv2,now);
-    return json2(200,await newestCompletedGuestScorecard(kv2,dates,requestedDate=>getGradedScorecardFromKv({kv:kv2,requestedDate,nowMs:now,cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes}),str(url.searchParams.get("date"),16)||""));
+    const dates = await listGuestScorecardDates(kv2, now);
+    const cache = new Map();
+    const readDay = requestedDate => {
+      if (!cache.has(requestedDate)) cache.set(requestedDate, getGradedScorecardFromKv({
+        kv: kv2, requestedDate, nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes
+      }));
+      return cache.get(requestedDate);
+    };
+    const { settledHistory, ...records } = await guestSignalRecords(kv2, dates, readDay,
+      saved => replayAdditions(saved, formatEtSlateDate(now)));
+    if (route === "public/signal-records") return json2(200, records);
+    const day = await newestCompletedGuestScorecard(kv2, dates, readDay, str(url.searchParams.get("date"), 16) || "");
+    return json2(200, { ...day, settledHistory });
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
-  if (route === "public/signal-records") {
-    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { guestSignalRecords }] = await Promise.all([
-      import("./site/court-kings/scorecard-server.mjs"),
-      import("./site/court-kings/guest-settled-view.mjs"),
-    ]);
-    const dates = await listGuestScorecardDates(kv2, now);
-    return json2(200, await guestSignalRecords(kv2, dates, requestedDate => getGradedScorecardFromKv({ kv: kv2, requestedDate, nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes })));
-  }
   if (route === "public/leaderboards") {
     const board = await ckBuildPublicLeaderboards(kv2,{guestReadOnly:viewerIsGuest});
     if (!viewerIsGuest) return json2(200,board);
@@ -8188,6 +8192,7 @@ async function ckIssueJoinSession(user, stay, cfg, nowSec, req) {
 async function ckFinishJoin(rec, cfg, nowSec, req) {
   const email = rec.email;
   let user = ckFindUser(email);
+  let created = false;
   if (rec.purpose === "signin") {
     if (!user || !ckIsEmailJoinAccount(email)) return { error: "That code is invalid or has expired.", status: 400 };
   } else {
@@ -8213,6 +8218,7 @@ async function ckFinishJoin(rec, cfg, nowSec, req) {
         profileSetupComplete: false
       };
       await ckSaveUser(user);
+      created = true;
       ckRememberEmailJoin(email);
       if (ckMembershipGateOn() && !await ckHasPaidMembership({ email, role: user.role }, { skipTrial: true })) {
         const startedAt = Date.now();
@@ -8230,7 +8236,12 @@ async function ckFinishJoin(rec, cfg, nowSec, req) {
   if (!await ckHasPaidMembership(user)) return { error: "This account is paused. Sign in with Whop to continue as a paid member.", status: 403, denied: true };
   await ckMarkJoinUsed(rec, nowSec);
   const session = await ckIssueJoinSession(user, rec.stay, cfg, nowSec, req);
-  return { ok: true, user: session.pub, cookie: session.cookie };
+  return { ok: true, user: session.pub, cookie: session.cookie, created };
+}
+// A short-lived dashboard signal contains no identity or account details.
+function ckJoinResponse(response, done) {
+  if (done.created) response.headers.append("set-cookie", "ck_new_join=1; Path=/dashboard; Max-Age=60; SameSite=Lax; Secure");
+  return response;
 }
 async function handleJoinStart(req, cfg, nowSec) {
   if (req.method !== "POST") return json4(405, { error: "POST only" });
@@ -8314,7 +8325,7 @@ async function handleJoinVerify(req, cfg, nowSec) {
   const done = await ckFinishJoin(rec, cfg, nowSec, req);
   if (!done.ok) return done.denied ? ckMembershipDenied() : json4(done.status || 400, { error: done.error });
   clear(ip);
-  return json4(201, { ok: true, user: done.user, roles: done.user.roles }, done.cookie);
+  return ckJoinResponse(json4(201, { ok: true, user: done.user, roles: done.user.roles }, done.cookie), done);
 }
 async function handleJoinMagic(req, cfg, nowSec) {
   if (req.method !== "GET") return json4(405, { error: "GET only" });
@@ -8325,7 +8336,7 @@ async function handleJoinMagic(req, cfg, nowSec) {
   }
   const done = await ckFinishJoin(rec, cfg, nowSec, req);
   if (!done.ok) return new Response(null, { status: 302, headers: { location: "/join?reason=verify", "cache-control": "no-store" } });
-  return new Response(null, { status: 302, headers: { location: "/dashboard", "cache-control": "no-store", "set-cookie": done.cookie } });
+  return ckJoinResponse(new Response(null, { status: 302, headers: { location: "/dashboard", "cache-control": "no-store", "set-cookie": done.cookie } }), done);
 }
 function handleJoinTestInbox(req) {
   if (!ckJoinEmailCaptureOn()) return json4(404, { error: "not found" });

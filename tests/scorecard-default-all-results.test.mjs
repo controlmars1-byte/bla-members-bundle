@@ -11,7 +11,7 @@ const count = (html, grade) => html.split(`data-grade="${grade}"\n              
 
 for (const selectedSignal of ['', 'Queen']) test(`Top Prop Results ${selectedSignal || 'full slate'}: the miss count always matches the cards on show`, () => {
   const opened = renderPropScorecardHtml({ scorecardData: data, selectedSignal });
-  assert.match(opened, /aria-selected="true"[^>]*data-tab="all"/);
+  assert.match(opened, /data-grade="all"\s+aria-pressed="true"/);
   assert.equal(count(opened, 'hit'), 2);
   assert.equal(count(opened, 'miss'), 3);
   assert.match(opened, /3 missed · 1 pending/);

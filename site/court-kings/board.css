@@ -362,7 +362,7 @@
 /* ─── 3-Column Desktop Grid ─── */
 .cks-grid {
   display: grid;
-  grid-template-columns: 266px minmax(0, 1fr) 314px;
+  grid-template-columns: 305.9px minmax(0, 1fr) 314px;
   gap: 12px;
   align-items: start;
 }
@@ -6524,7 +6524,7 @@ html .cks-table .cks-prop-line,
     container: ck-pro-board / inline-size;
   }
   @container ck-pro-board (max-width: 84rem) {
-    html.ck-auth-on[data-ck-mode="pro"] .cks-grid { grid-template-columns: minmax(196px, 240px) minmax(0, 1fr); }
+    html.ck-auth-on[data-ck-mode="pro"] .cks-grid { grid-template-columns: minmax(225.4px, 276px) minmax(0, 1fr); }
     html.ck-auth-on[data-ck-mode="pro"] .cks-grid > .cks-drawer { display: none; }
   }
 
@@ -8235,7 +8235,7 @@ html body .cks-root article.cks-b3 .cks-bcard-meta, html body .cks-root article.
 .cks-b3 .cks-b3-tiles span { font-size: .7rem; color: var(--cks-muted); }
 .cks-b3 .cks-compact-slip { width: 100%; min-height: 40px; }
 .cks-b3 .cks-queen-research { margin: 0; font-size: .75rem; }
-@media (min-width: 1161px) { .cks-grid.is-beginner { grid-template-columns: 266px minmax(0, 1fr); } }
+@media (min-width: 1161px) { .cks-grid.is-beginner { grid-template-columns: 305.9px minmax(0, 1fr); } }
 .cks-b3 .cks-b3-line b { white-space: nowrap; }
 
 /* Last Ten as real 3D columns: a front, a lit top and a shaded side. Heights still come only from the real stat. */
@@ -8629,7 +8629,6 @@ html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data
 
 /* Signed-out Props presentation only; server still enforces private actions. */
 html.ck-guest .cks-root :is(.cks-dock,.cks-coin-tag,.cks-rail,.cks-active-chips,.cks-top-filters-btn,[data-role="top-leaders-btn"],[data-act="toggle-list"],[data-act="star"],[data-act="toggle-slip"]),
-html.ck-guest .cks-week,
 html.ck-guest [data-testid="ck-compact-progress"] { display:none !important; }
 @media (min-width: 1161px) { html.ck-guest .cks-root .cks-grid { grid-template-columns: minmax(0, 1fr); } html.ck-guest .cks-grid > .cks-drawer { display: none; } }
 
@@ -9270,3 +9269,18 @@ html[data-mb-style="d"] .cks-prop-line .cks-alt-odds .cks-alt-hot {
 }
 
 
+
+@media (min-width: 1161px) {
+  .cks-rail .cks-side-pace .cks-seg[aria-label="Prop side"] {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  .cks-rail .cks-side-pace .cks-seg button[data-act="pick-side"] {
+    padding-inline: 2px;
+    white-space: nowrap;
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+}
