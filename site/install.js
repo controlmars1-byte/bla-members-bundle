@@ -89,9 +89,9 @@
     const pushes = readCount(stat.pushes);
     const rateRaw = stat.hitRatePct === null || stat.hitRatePct === undefined ? null : Number(stat.hitRatePct);
     const pct = decided > 0 && Number.isFinite(rateRaw)
-      ? Math.round(rateRaw)
+      ? Math.round(rateRaw * 10) / 10
       : decided > 0 && hits !== null
-        ? Math.round((100 * hits) / decided)
+        ? Math.round((1000 * hits) / decided) / 10
         : null;
     if (decided <= 0 || hits === null || pct === null) {
       return { empty: true, hits: 0, misses: 0, decided: 0, voids, pushes, pct: null };
@@ -137,7 +137,7 @@
 
     const termsTail = "Billed in USD; exact renewal dates and cancellation terms are disclosed before checkout. Existing paid subscriptions stay unchanged. Play Coins have no cash value; 18+ only; past results do not promise future results.";
 
-    const paint = (rawKing, rawQueen, periodLabel, spanSentence) => {
+    const paint = (rawKing, rawQueen, periodLabel, spanSentence, includesReplay = false) => {
       const k = parseSignalStat(rawKing);
       const q = parseSignalStat(rawQueen);
       if (kingEl) kingEl.textContent = formatHeadline("King Props", k);
@@ -160,7 +160,7 @@
         const recordSummary = hasAny
           ? `King Props: ${fmtCard(k)}. Queen Alt Lines: ${fmtCard(q)}${periodLabel ? ` (${periodLabel} ET)` : ""}. `
           : "No settled King Props or Queen Alt Lines records are available yet — live hits, misses, decided sample, and voids populate automatically from Results. ";
-        cardTermsEl.textContent = recordSummary + termsTail;
+        cardTermsEl.textContent = recordSummary + (includesReplay ? "King Props includes historical replays. " : "") + termsTail;
       }
     };
 
@@ -176,7 +176,7 @@
           const spanSentence = periodLabel
             ? `Settled ${periodLabel} ET · Past results do not promise future results.`
             : "Settled Results · Past results do not promise future results.";
-          paint(d.king, d.queen, periodLabel, spanSentence);
+          paint(d.king, d.queen, periodLabel, spanSentence + (d.kingIncludesReplay ? " King Props includes historical replays." : ""), d.kingIncludesReplay === true);
           return;
         }
         paint(d?.king, d?.queen, periodLabel, "No settled picks recorded yet · Past results do not promise future results.");

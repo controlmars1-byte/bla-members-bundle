@@ -247,7 +247,7 @@ export async function guestSignalRecords(kv, dates, readGraded, replay) {
   const pack = entries => {
     const decided = entries.length;
     const hits = entries.filter(r => r.grade === 'hit').length;
-    return { hits, misses: decided - hits, decided, hitRatePct: decided ? Math.round(100 * hits / decided) : null };
+    return { hits, misses: decided - hits, decided, hitRatePct: decided ? Math.round(1000 * hits / decided) / 10 : null };
   };
   const sorted = [...days].sort();
   const king = pack(kingHistory), queen = pack(queenHistory);

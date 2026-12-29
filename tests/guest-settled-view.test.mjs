@@ -151,10 +151,22 @@ test('public King replay and saved grade count once, including misses, without p
  const {replayAdditions}=await import('../king-prop-replay.mjs');
  const replay=saved=>replayAdditions(saved,'2026-12-29');
  const saved={...replay([])[0], publicSettledEligible:true};
- const day={slateDate:saved.date,allResults:[saved,pending],signalsBreakdown:{King:{available:true,allResults:[saved,pending]}}};
+ const queens=Array.from({length:13},(_,i)=>({...hit,player:'Fixture '+i,isQueenAltLine:true,openingLine:24.5}));
+ const day={slateDate:saved.date,allResults:[saved,pending],signalsBreakdown:{King:{available:true,allResults:[saved,pending]},Queen:{available:true,allResults:queens}}};
  const result=await guestSignalRecords({get:async()=>null},[saved.date],async()=>day,replay);
- assert.deepEqual(result.king,{hits:10,misses:2,decided:12,hitRatePct:83});
+ assert.deepEqual(result.king,{hits:10,misses:2,decided:12,hitRatePct:83.3});
  assert.equal(result.settledHistory.kingHistory.length,12);
+ assert.deepEqual(result.queen,{hits:13,misses:0,decided:13,hitRatePct:100});
+ const {alignWeek,freeWeek}=await import('../weekly-access.mjs');
+ const now=Date.parse('2026-12-29T20:00:00Z');
+ const paid=alignWeek({kingHistory:[],queenHistory:[],signals:{}},result.settledHistory,now);
+ for(const week of [result.settledHistory,paid,await freeWeek(paid,now)]){
+   const html=renderPropScorecardHtml({scorecardData:{guest:!!week.guest,settledHistory:week},week,selectedSignal:'King'});
+   assert.ok(html.includes('83.3%') && html.includes('10 hits · 2 misses'));
+   assert.ok(html.includes('Includes historical replays'));
+   for(const name of ['Daniss Jenkins','Anthony Davis'])assert.ok(html.includes(name),name);
+   assert.deepEqual(week.signals.Queen,result.queen);
+ }
  assert.doesNotMatch(JSON.stringify(result),/must not disclose/);
 });
 

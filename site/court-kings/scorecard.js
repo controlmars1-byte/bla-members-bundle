@@ -60,15 +60,15 @@ export function renderRemovedNote(r) {
 const MIN_SIGNAL_RESULTS = 5;
 // All-time boxes in place of My Progress: one for each signal with King Signal on top, then best signal and pending. Score, hits/misses and alt-line boxes were taken out (owner, 28 Dec 2026). A box with no finished results shows a dash.
 export function renderWeekBoxes(week) {
-  const rate = t => (t && t.hits + t.misses ? `${week?.liveOnly ? (100*t.hits/(t.hits+t.misses)).toFixed(1) : Math.round((100*t.hits)/(t.hits+t.misses))}%` : '—');
+  const rate = t => (t && t.hits + t.misses ? `${Math.round(1000 * t.hits / (t.hits + t.misses)) / 10}%` : '—');
   const of = t => (t && t.hits + t.misses ? `${t.hits} of ${t.hits + t.misses} hit` : 'No results yet');
   const best = Object.entries(week?.signals || {})
     .filter(([k, t]) => SIGNAL_CODES.includes(k) && t.hits + t.misses >= MIN_SIGNAL_RESULTS)
     .sort(([, a], [, b]) => b.hits / (b.hits + b.misses) - a.hits / (a.hits + a.misses) || b.hits - a.hits)[0];
   const boxes = [
     ...SIGNAL_CODES.map(k => [`signal-${k.toLowerCase()}`, esc(k === 'King' ? 'Court-Kingz Props' : SIGNAL_DISPLAY_NAMES[k]),
-      k === 'King' && week?.kingReplay ? summarizeScorecard(week.kingHistory).hitRatePct.toFixed(1) + '%' : rate(week?.signals?.[k]),
-      k === 'King' && week?.kingReplay ? `${week.signals.King.hits} hits · ${week.signals.King.misses} misses · Includes Dec 20–26 replay` : of(week?.signals?.[k])]),
+      rate(week?.signals?.[k]),
+      k === 'King' && week?.kingReplay ? `${week.signals.King.hits} hits · ${week.signals.King.misses} misses · Includes historical replays` : of(week?.signals?.[k])]),
     ['best', 'Best signal', best ? esc(SIGNAL_DISPLAY_NAMES[best[0]] || best[0]) : '—', best ? `${rate(best[1])} · ${of(best[1])}` : 'Needs 5 results'],
     ...(week?.guest ? [] : [['pending', 'Pending today', week ? String(Number(week.pendingToday) || 0) : '—', 'Waiting for finals']]),
   ];

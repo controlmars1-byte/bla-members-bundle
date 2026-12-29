@@ -5596,21 +5596,12 @@ async function readSignalHistory(kv2, now) {
   };
   const { settledHistory, ...records } = await guestSignalRecords(kv2, dates, readDay,
     saved => replayAdditions(saved, formatEtSlateDate(now)));
+  // All surfaces use the same deduplicated settled history, including labelled replays.
   if (weeklyDraft()) {
-    for (const label of ["king","queen"]) {
-      const rows=settledHistory[label+"History"].filter(r=>!r.replay);
-      const hits=rows.filter(r=>r.grade==="hit").length;
-      const record={hits,misses:rows.length-hits,decided:rows.length,hitRatePct:rows.length?Math.round(hits*1000/rows.length)/10:null,voids:null,pushes:null};
-      records[label]=record;
-      settledHistory.signals[label==="king"?"King":"Queen"]=record;
-    }
-    settledHistory.kingReplay=false;
-    settledHistory.liveOnly=true;
-    const dates=[...settledHistory.queenHistory,...settledHistory.kingHistory].filter(r=>!r.replay).map(r=>r.date).sort();
-    records.from=settledHistory.from=dates[0]||null;
-    records.to=settledHistory.to=dates.at(-1)||null;
-    records.slatesCounted=new Set(dates).size;
+    for (const record of [records.king, records.queen]) Object.assign(record, {voids:null, pushes:null});
   }
+  records.kingIncludesReplay = settledHistory.kingReplay;
+  settledHistory.to = records.to;
   return {settledHistory,records,dates,readDay,newestCompletedGuestScorecard};
 }
 async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest = true) {
