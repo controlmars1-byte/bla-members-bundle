@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { runInNewContext } from "node:vm";
 import { eligiblePlayers, renderPlayerPage, renderIndexPage, renderSitemap, playerPath, playerIdFromSlug, slugify } from "../seo-pages.mjs";
 
 const stats = {
@@ -89,4 +90,21 @@ test("player page exposes computed public PRA, dated data snapshot and current f
   const hub = renderIndexPage(eligiblePlayers(stats), stats);
   assert.match(hub, /public statistics remain available without registration/);
   assert.match(hub, /href="\/join">Join free/);
+});
+
+test("rendered stats pages track player links and calls to action only", () => {
+  const [player] = eligiblePlayers(stats);
+  for (const html of [renderIndexPage([player], stats), renderPlayerPage(player, stats)]) {
+    const script = html.match(/<script>(document\.addEventListener\("click",[^<]*)<\/script>/);
+    assert.ok(script, "missing player page click handler");
+    let click;
+    const window = { dataLayer: [] };
+    const document = { addEventListener(event, fn) { if (event === "click") click = fn; } };
+    runInNewContext(script[1], { window, document, location: { pathname: "/nba/players" } });
+    for (const [href, cta] of [[playerPath(player), false], ["/nba/players", false], [null, false], ["/join", true]]) {
+      const anchor = { getAttribute: () => href, classList: { contains: () => cta } };
+      click({ target: { closest: () => anchor } });
+    }
+    assert.deepEqual(window.dataLayer.map(x => x.event), ["player_page_click", "cta_click"]);
+  }
 });

@@ -107,7 +107,7 @@ ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(
 <style>${CSS}</style></head><body>
 <header class="top"><div><b>COURT KINGZ</b><a href="/">Home</a><a href="/nba/players">NBA player stats</a><a href="/nba-props-guides-faq.html">Guides &amp; FAQ</a><a href="/nba-last-10-hit-rate-guide.html">Hit-rate guide</a></div></header>
 <main>${body}</main>
-<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a");if(!a)return;var t=a.classList.contains("cta")?"cta_click":(/^\/nba\/player\//.test(a.getAttribute("href")||"")?"player_page_click":"");if(t){window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:t,link_url:a.getAttribute("href"),page_path:location.pathname});}});</script></body></html>`;
+<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a");if(!a)return;var t=a.classList.contains("cta")?"cta_click":((a.getAttribute("href")||"").startsWith("/nba/player/")?"player_page_click":"");if(t){window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:t,link_url:a.getAttribute("href"),page_path:location.pathname});}});</script></body></html>`;
 }
 
 function crumbs(items) {
