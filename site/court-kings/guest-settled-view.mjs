@@ -71,12 +71,23 @@ function summarizeRows(allResults) {
     },
   };
 }
+// Old public snapshots store the graded alternate in line, without queenAltLine.
+function guestQueenRows(list) {
+  const best = new Map();
+  for (const row of list) {
+    const game = row.gameKey || row.espnGameId || row.game;
+    const player = row.player?.trim().toLowerCase() || row.espnPlayerId;
+    const key = game && player && row.market ? JSON.stringify([game, player, row.market]) : row;
+    if (!best.has(key) || row.line < best.get(key).line) best.set(key, row);
+  }
+  return [...best.values()];
+}
 function guestSignalBreakdown(doc, cached=false) {
   const out = {};
   for (const sig of GUEST_SIGNALS) {
     const raw = doc?.signalsBreakdown?.[sig];
     const list = publicSettledRows(raw?.allResults, cached, sig);
-    const b = summarizeRows(list);
+    const b = summarizeRows(sig === 'Queen' ? guestQueenRows(list) : list);
     b.available = Boolean(raw?.available || list.length);
     out[sig] = b;
   }
@@ -203,7 +214,7 @@ export async function guestSignalRecords(kv, dates, readGraded, replay) {
       }
       if (unique.size || published || isSettledSlate(graded)) days.add(date);
       const target = sig === 'King' ? kingHistory : queenHistory;
-      target.push(...unique.values());
+      target.push(...(sig === 'Queen' ? guestQueenRows(unique.values()) : unique.values()));
     }
   }
   const additions = replay ? replay([...saved, ...kingHistory]) : [];
