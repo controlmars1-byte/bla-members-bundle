@@ -17,10 +17,10 @@ export function raceStep(p, input, tick, slowUntil = 0, impactUntil = 0) {
   return events;
 }
 
-// Where racer number `i` of `n` waits for the start: side by side, with more rows only when there are too many for one line.
+// Where racer number `i` of `n` waits for the start: side by side, from the middle outwards, with more rows only when there are too many for one line.
 export function startPlace(i, n) {
-  const across = n <= 7 ? n : 11, gap = n <= 7 ? 3 : 2.3, row = Math.floor(i / across), here = Math.min(across, n - row * across);
-  return { x: START_SPAWN.x + (i % across - (here - 1) / 2) * gap, z: START_SPAWN.z + row * 3.1 };
+  const across = n <= 7 ? n : 11, gap = n <= 7 ? 3 : 2.3, row = Math.floor(i / across), even = Math.min(across, n - row * across) % 2 === 0, k = i % across;
+  return { x: START_SPAWN.x + (k % 2 ? 1 : -1) * (even ? Math.floor(k / 2) + 0.5 : Math.ceil(k / 2)) * gap, z: START_SPAWN.z + row * 3.1 };
 }
 
 // A pick-up is taken the moment any part of the kart reaches it.
