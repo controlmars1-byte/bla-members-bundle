@@ -42,7 +42,7 @@ test('100 entrants use a bounded set of full, far and marker draws with independ
     const track={items:[],marks:[],crates:[]};
     field.start({roster,track,seat:1});
     const frame=(tick,z)=>field.receive({tick,shots:[],out:[],used:[],
-      pos:roster.map(([seat])=>[seat,0,0,z+seat*180,0])});
+      pos:roster.map(([seat])=>[seat,0,0,z+seat*180,0,0,0,0,0,310,0,0,0])});
     frame(0,0);frame(6,280);
     const racers=scene.getObjectByName('Racers');
     const count=prefix=>racers.children.filter(m=>m.name.startsWith(prefix)).reduce((n,m)=>n+m.count,0);

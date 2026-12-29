@@ -31,3 +31,18 @@ Paid means a Whop membership on a paid plan with the status `active` or `complet
 ## Online movement (29 December 2026)
 
 Each phone runs its own race from the shared rules. Every control is sent with the number of the step it starts from, and the server drives that racer with it from exactly that step, so the phone and the server reach the same place however long the message took. A racer may run up to half a second (30 steps) behind the server's clock while messages are on the way. After that the server drives on without them. Nobody can run ahead of the server or change an earlier step. Finish times count each racer's own steps, so a slow connection does not cost a place. The phone only corrects itself for things it could not know, such as being hit. Other racers are drawn from their latest news and moved forward by its age, so level looks level.
+
+## Racers bump into each other (owner, 29 December 2026)
+
+Two karts that touch are pushed apart sideways, one to each side. A racer who comes from behind loses speed and goes round the one in front, and nobody is ever pushed forward. A bump never pushes anybody into the wall, or off a piece of track they would have stayed on. Jumping over somebody is fine. A racer who has just come back after a fall blinks for a second and a half and cannot be bumped.
+
+The rule is in `site/game/shared/race-step.js`, and the server and every phone use that same file. Racers on the server run on their own step counts, so the server only ever compares two of them at the same step. When one of them is already further on, the server goes back to that step, bumps them there, and drives them forward again with the controls it already has. Phones do the same: each one drives the others on to the step it is showing, bumps its own racer at once, and goes over the last few steps again whenever there is news. The server's word is last. In a field of up to twenty the news goes out every 50 ms, and a bump or a rocket hit is sent at once.
+
+Everybody starts side by side on one line, up to eleven racers. A bigger field has more rows.
+
+## Rockets, turtles and tokens (owner, 29 December 2026)
+
+- Three rockets a race. One appears at each minute (60, 120 and 180 seconds) on the next rocket spot ahead of the racer in the middle, so whoever is behind has the better chance. This replaces the ten rockets there used to be.
+- A fired rocket flies, with flames, to whoever is in first when it is fired. They are thrown up and come back at the start line, even if they had passed halfway. The racer in first cannot fire one until somebody is in front of them.
+- A turtle goes straight ahead, or to the side its racer is steering. It only slows: one flip and two seconds.
+- A token or any other pick-up goes the moment the kart reaches it, with a coin sound for a token. The phone shows it at once and the server confirms it a moment later.

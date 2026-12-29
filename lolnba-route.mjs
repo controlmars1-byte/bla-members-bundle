@@ -152,7 +152,7 @@ export function createLolnbaRoute({ origin, verifyMember, identify, load, save, 
     }
   }
 
-  let lastView = 0, nextFrame = 0, previousRound = null, wss;
+  let lastView = 0, nextFrame = 0, full = false, previousRound = null, wss;
   function tick() {
     const at = now();
     for (const [uid, expiry] of grace) {
@@ -184,13 +184,20 @@ export function createLolnbaRoute({ origin, verifyMember, identify, load, save, 
       for (const p of peers.values()) lobby(p);
     }
     const h = race.heat;
-    if (!h || at < nextFrame) return;
-    // Preserve the 100 ms cadence under timer jitter. Skip missed snapshots.
-    nextFrame += (1 + Math.floor((at-nextFrame)/100))*100;
+    if (!h) return;
+    // In a small field everybody hears about the others twice as often, and whoever was just bumped or hit by a rocket hears it at once.
+    const small = h.racers.length <= 20, news = h.shaken?.() ?? [], shaken = new Set(small ? news : []), due = at >= nextFrame;
+    if (!due && !shaken.size) return;
+    if (due) {
+      // A steady beat under timer jitter, skipping missed snapshots.
+      const beat = small ? 50 : 100;
+      nextFrame += (1 + Math.floor((at-nextFrame)/beat))*beat;
+      full = beat === 100 || !full;
+    }
     const field = Buffer.from(JSON.stringify({t:'field',raceId:race.id,...h.frame()}));
     for (const r of h.racers) {
       const p = peers.get(r.uid);
-      if (!p || r.dnf) continue;
+      if (!p || r.dnf || !due && (!shaken.has(r.uid) || p.round !== race.id)) continue;
       if (p.ws.bufferedAmount > 32768) continue;
       if (p.round !== race.id) {
         p.round = race.id;
@@ -200,7 +207,7 @@ export function createLolnbaRoute({ origin, verifyMember, identify, load, save, 
           roster:h.racers.map(x=>[x.seat,x.avatar]) });
       }
       if (p.ws.readyState===1) p.ws.send(field,{binary:false});
-      tell(p,{t:'self',raceId:race.id,tick:h.tick,...h.self(r)});
+      if (due && full || shaken.has(r.uid)) tell(p,{t:'self',raceId:race.id,tick:h.tick,...h.self(r)});
     }
   }
 

@@ -6,6 +6,7 @@ import { CHARACTERS } from '../shared/characters.js';
 // always come from the existing race field and server.
 const paint=new THREE.MeshLambertMaterial({vertexColors:true});
 const v=new THREE.Vector3(), c=new THREE.Color(), normalMatrix=new THREE.Matrix3();
+export const LEAN=.34;
 
 // Collapse the original untextured, static parts into one opaque draw. Do this
 // once per avatar during the lobby instead of cloning a face each frame.
@@ -104,7 +105,12 @@ export function raceGrid(parent) {
     mesh.setMatrixAt(mesh.count++,matrix);
   }
   function racer(mesh,x,y,z,pose) {
-    if (!pose?.angle) { put(mesh,x,y,z); return; }
+    if (!pose?.angle) {
+      if (!pose?.roll) { put(mesh,x,y,z); return; }
+      matrix.makeRotationZ(-pose.roll*LEAN).setPosition(x,y+Math.abs(pose.roll)*.25,z); // leaning over after a bump
+      mesh.setMatrixAt(mesh.count++,matrix);
+      return;
+    }
     // Rotate the model about its centre, rather than around the track surface.
     const a=pose.angle;
     matrix.makeRotationX(a).setPosition(x,y+pose.lift+1-Math.cos(a),z-Math.sin(a));

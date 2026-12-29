@@ -10,12 +10,14 @@ import { CHARACTERS, PICKS, characterById } from "./shared/characters.js";
 import { paintSky } from './graphics/sky.js';
 import { dressField, dressRacer } from './graphics/race-models.js';
 import { makeShowroom } from './graphics/showroom.js';
-import { impactPose } from './shared/item-impact.js';
+import { HIT_TICKS, impactPose } from './shared/item-impact.js';
 import { COURSE_RECORD_KEY, FINISH_Z, districtLabelAt, obstacleLabelAt, ROCKET_PLATFORM, obstacleState } from "./shared/course.js";
 import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
 import { Arena } from "./arena.js";
 import { makeGlide, makePacer, makeSharpness, trail, writer } from "./smooth.js";
-import { onlineStep } from "./netplay.js";
+import { raceStep, startPlace } from "./shared/race-step.js";
+import { goOver } from "./netplay.js";
+import { LEAN } from "./graphics/race-grid.js";
 import { aimCamera, bendPoint } from "./graphics/loop-track.js";
 import { makeLoopMap } from "./graphics/loop-map.js";
 import { buildHead } from "./heads.js";
@@ -98,7 +100,13 @@ steeringControl.addEventListener("change", () => {
   steeringControl.value = saveSteeringPreference(steeringControl.value);
   input.setSteeringMode(steeringControl.value);
 });
-const field = fieldView(scene);
+// A few words over the track for a moment: a rocket has appeared, or one is on its way here.
+let note = "", noteUntil = 0;
+const tell = (words, ms) => { note = words; noteUntil = performance.now() + ms; };
+const field = fieldView(scene, (what) => {
+  if (what === "rocket-here") tell("ROCKET ON THE TRACK", 2600); else raceAudio.play("rocket");
+  if (what === "rocket-coming") tell("ROCKET INCOMING", 1100);
+});
 const quality = $("#quality");
 const sharp = makeSharpness({ top: Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2), apply: (v) => renderer.setPixelRatio(v) }), clearest = sharp.value;
 const meter = qualityMeter(light => {
@@ -216,6 +224,19 @@ function finishRun(dnf = false) {
 ui.start.addEventListener("click", startRun);
 
 let slowUntil = 0, impactUntil = 0, mySeat = null;
+let snapSoon = false, blastedAt = 0, blast = null; // the last rocket that hit this racer: the server's step, and this phone's own step when it heard
+// News from the server, about this racer or the others. Only something this phone could not know, like a hit or a swerve, changes anything.
+function news(hear) {
+  const here = Math.round(raceTime / SIM.dt), fix = goOver(lobby.own, field.others, p, here, () => hear(here)); if (!fix) return;
+  if (fix.p.finished && !p.finished) raceHud.finish(fix.p.finishTime, false);
+  if (Math.abs(fix.p.z - p.z) > 40) snapSoon = true; // a move that far is a cut, not a flight back over the course
+  // The cover for a fall follows what really happened: a fall this phone had not seen, one that never was, or one already over.
+  if (fix.p.falling && !p.falling && !(blast && !blast.covered)) recordRacePresentationEvent(presentation, "fall", raceTime);
+  if (!fix.p.falling && presentation.fallAt !== null && presentation.respawnAt === null) { if (fix.p.falls > p.falls || snapSoon) snapSoon = recordRacePresentationEvent(presentation, "respawn", raceTime); else presentation.fallAt = null; }
+  if (fix.tick === here) glide.shift(p, fix.p); else { raceTime = fix.tick * SIM.dt; accumulator = 0; glide.correct(fix.p); }
+  p = fix.p;
+}
+const onGrid = (id, seed, i, n) => { p = Object.assign(makePlayerState(id, seed), startPlace(Math.max(0, i), Math.max(1, n))); glide.reset(p); };
 
 function returnToLobby() {
   phase = "ready"; field.reset(); raceHud.stop(); arena.setWorld(1); paintLevel(1);
@@ -231,9 +252,9 @@ $("#end-practice").onclick = returnToLobby;
 const lobby = connectLobby({
   avatar: () => selected.id,
   ready: () => { raceAudio.unlock(); countdown.reset(); },
-  countdown(time) {
+  countdown(time, state) {
     if (phase !== "starting") {
-      results.hide();
+      results.hide(); onGrid(selected.id, null, ...(state.grid ?? [0, 1]));
       phase = "starting";
       ui.overlay.classList.add("hidden");
       countdown.reset();
@@ -244,9 +265,9 @@ const lobby = connectLobby({
     mySeat = m.seat;
     const id = m.roster.find(([seat])=>seat===m.seat)[1];
     if (selected.id !== id) { selected=characterById(id); spawnHead(); showChoice(0); }
-    p=makePlayerState(id,m.seed); glide.reset(p);
+    onGrid(id, m.seed, m.roster.findIndex(([seat])=>seat===m.seat), m.roster.length);
     results.hide(); field.start(m); raceHud.start(m.seat, m.roster.length);
-    phase="running"; raceTime=accumulator=slowUntil=impactUntil=0;
+    phase="running"; raceTime=accumulator=slowUntil=impactUntil=blastedAt=0; blast=null;
     ui.overlay.classList.add("hidden");
     presentation=makeRacePresentation();
     const edge=paintLevel(state.level);
@@ -255,21 +276,19 @@ const lobby = connectLobby({
     $(".brand small").textContent=state.theme+" · #"+m.seat;
   },
   // Everyone is compared at the same moment, so somebody whose news is slower to arrive is not shown a place too low.
-  field: m=>{ field.receive(m, raceTime / SIM.dt); raceHud.frame(m.pos.map((r) => r[6] ? [r[0], r[1], r[2], r[3] + r[6] * 51.6, r[4]] : r)); },
+  field: m=>{ news(() => field.receive(m, raceTime / SIM.dt)); raceHud.frame(m.pos.map((r) => r[6] ? [r[0], r[1], r[2], r[3] + r[6] * 51.6, r[4]] : r)); },
   result: m=>results.show(m, mySeat),
   self(m) {
-    field.marks(m.marks);
-    slowUntil=m.slowUntil;
-    const until=m.impactUntil ?? 0;
-    if (until>impactUntil && m.tick<until) raceAudio.play('kart-hit');
-    impactUntil=until;
-    // Compared with where this phone had the racer at that same step. Only something it could not know, like a hit, changes anything.
-    const here = Math.round(raceTime / SIM.dt), fix = lobby.own.hear(m, here, p.finished);
-    if (fix) {
-      if (fix.p.finished && !p.finished) raceHud.finish(fix.p.finishTime, false);
-      p = fix.p; glide.correct(p);
-      if (fix.tick !== here) { raceTime = fix.tick * SIM.dt; accumulator = 0; }
-    }
+    news((here) => {
+      const missed = field.told(m, here); lobby.own.hear(m, here);
+      if (missed.includes("token")) raceAudio.play("coin");
+      if (missed.includes("kart-bump")) raceAudio.play("bump");
+      slowUntil=m.slowUntil;
+      const until=m.impactUntil ?? 0;
+      if (until>impactUntil && m.now<until) raceAudio.play('kart-hit');
+      impactUntil=until;
+      if ((m.blastedAt ?? 0) > blastedAt) { blastedAt = m.blastedAt; blast = { at: here, covered: false }; raceAudio.play('kart-hit'); shake = reducedMotion.matches ? 0 : 0.7; }
+    });
   },
   end:returnToLobby,
 });
@@ -309,12 +328,13 @@ function renderRacePresentation() {
     deathStage = visual.phase;
     if (deathStage === "hidden") {
       delete ui.app.dataset.death;
-      ui.benched.hidden = true;
+      ui.benched.hidden = true; blast = null;
       ui.benchedStatus.textContent = "";
     } else {
       ui.app.dataset.death = deathStage;
-      ui.benched.hidden = false;
-      ui.benchedStatus.textContent = deathStage === "falling" ? "Benched. Resetting on safe court." : "Back on court.";
+      ui.benched.hidden = false; const rocket = !!blast?.covered;
+      put(ui.benched.querySelector("strong"), rocket ? "ROCKET HIT" : "BENCHED"); put(ui.benched.querySelector(".benched-copy"), rocket ? "Back to the start line" : "Back on court in a moment");
+      ui.benchedStatus.textContent = deathStage === "falling" ? rocket ? "Hit by a rocket. Back to the start line." : "Benched. Resetting on safe court." : "Back on court.";
     }
   }
   if (!ui.benched.hidden) ui.benched.style.opacity = String(visual.opacity);
@@ -337,7 +357,7 @@ function frame(now) {
   const dtMs = Math.min(100, now - lastFrame); lastFrame = now;
   const dt = dtMs / 1000;
   const inp = lobby.controls(sanitiseInput(input.poll(dt)), now, Math.round(raceTime / SIM.dt));
-  let snapCamera = false;
+  let snapCamera = snapSoon; snapSoon = false;
   const frameAudioEvents = [];
 
   if (phase === "countdown" || phase === "running") {
@@ -350,7 +370,13 @@ function frame(now) {
         else setStatus(String(Math.ceil(-raceTime)));
       } else {
         glide.before(p);
-        const at = Math.round(raceTime / SIM.dt), events = lobby.active ? onlineStep(p, inp, at, slowUntil, impactUntil) : stepPlayer(p, inp, raceTime);
+        const at = Math.round(raceTime / SIM.dt), from = p.z, events = lobby.active ? raceStep(p, inp, at, slowUntil, impactUntil) : stepPlayer(p, inp, raceTime);
+        if (lobby.active) {
+          events.push(...field.step(p, from, at + 1));
+          // Hit by a rocket: seen flying for a moment, then the usual cover while the racer is taken back.
+          if (blast && !blast.covered && (at >= blast.at + 34 || events.includes("respawn"))) { blast.covered = true; events.unshift("fall"); }
+          if (events.includes("token")) raceAudio.play("coin");
+        }
         frameAudioEvents.push(...events);
         raceTime = lobby.active ? (at + 1) * SIM.dt : raceTime + SIM.dt;
         if (lobby.active) lobby.own.note(at + 1, inp, p);
@@ -358,6 +384,7 @@ function frame(now) {
         for (const e of events) {
           if (recordRacePresentationEvent(presentation, e, raceTime)) { snapCamera = true; shake = 0; glide.reset(p); }
           if (e.startsWith("hit:")) shake = reducedMotion.matches ? 0 : 0.5;
+          if (e === "kart-bump") shake = reducedMotion.matches ? 0 : 0.18;
           if (e === "fall") shake = reducedMotion.matches ? 0 : 0.25;
           if (e === "finish" && !lobby.active) finishRun();
           if (e === "finish" && lobby.active) raceHud.finish(p.finishTime, false);
@@ -392,12 +419,12 @@ function frame(now) {
   if (p.purpleFlight?.banked) headMesh.scale.multiplyScalar(0.45);
   headMesh.rotation.x = p.dive > 0 ? 0.9 : 0;
   if (lobby.active && phase==="running" && !reducedMotion.matches) {
-    const pose=impactPose(impactUntil,raceTime/SIM.dt);
+    const step=raceTime/SIM.dt, hurt=impactPose(impactUntil,step), pose=hurt.angle||!blast?hurt:impactPose(blast.at+HIT_TICKS,step);
     headMesh.rotation.x+=pose.angle;
     headMesh.position.y+=pose.lift+1-Math.cos(pose.angle);
     headMesh.position.z-=Math.sin(pose.angle);
   }
-  if (p.stun > 0) headMesh.rotation.z = Math.sin(now / 40) * 0.25; else headMesh.rotation.z = 0;
+  if (p.stun > 0) headMesh.rotation.z = Math.sin(now / 40) * 0.25; else headMesh.rotation.z = lobby.active && phase === "running" && !reducedMotion.matches ? -LEAN * field.lean(raceTime / SIM.dt) : 0;
 
   updateCamera(dt, snapCamera);
   renderRacePresentation();
@@ -424,7 +451,8 @@ function frame(now) {
   const releaseOpen=purpleReleaseIsOpen(p.purpleFlight);
   const perfect=Boolean(purpleTicks&&p.purplePerfect);
   ui.obstacle.classList.toggle("perfect-release",releaseOpen||perfect);
-  put(ui.obstacle, p.courtLiftId ? "COURT LIFT · WAIT" : releaseOpen ? "RELEASE NOW · JUMP" : p.purpleFlight ? "AIM · TAP JUMP ON GREEN" : perfect ? "PERFECT RELEASE" : purpleTicks ? "BANK SHOT · BONUS BOOST" : p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z));
+  const noted = now < noteUntil && phase === "running"; ui.obstacle.classList.toggle("race-note", noted);
+  put(ui.obstacle, noted ? note : p.courtLiftId ? "COURT LIFT · WAIT" : releaseOpen ? "RELEASE NOW · JUMP" : p.purpleFlight ? "AIM · TAP JUMP ON GREEN" : perfect ? "PERFECT RELEASE" : purpleTicks ? "BANK SHOT · BONUS BOOST" : p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z));
 
   ghostPractice.render(worldTime / SIM.dt, p, !lobby.active && phase === "running");
   if (lobby.active) field.draw(me,now,arena.light,reducedMotion.matches,worldTime/SIM.dt);
@@ -441,7 +469,7 @@ window.__LOLNBA = {
     const screenX = (bendPoint(debugProjection.set(0, PLAYER.radius, 0).applyMatrix4(headMesh.matrixWorld)).project(camera).x + 1) * canvas.clientWidth / 2;
     return { phase, raceTime, x: p.x, y: p.y, z: p.z, screenX, finished: p.finished, finishTime: p.finishTime,
       rocketTicks: p.rocketTicks, purpleFlight: !!p.purpleFlight, purpleDash: p.purpleDashTicks, springShortcutTicks: p.springShortcut ? SPRING_SHORTCUT_TICKS - p.springShortcut.tick : 0, rocketFlameVisible: rocketFlames.visible,
-      checkpointReached: p.checkpointReached, ribbonVisible: arena.checkpointRibbons.some(({ mesh }) => mesh.visible), deathStage };
+      bumps: field.bumps, checkpointReached: p.checkpointReached, ribbonVisible: arena.checkpointRibbons.some(({ mesh }) => mesh.visible), deathStage };
   },
   renderer, SIM, version: "m1",
 };

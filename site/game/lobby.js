@@ -34,7 +34,7 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
     if (!hoop.hidden) hoops(false);
     if (send(state?.state==='idle'?{t:'join',avatar:avatar(),live:true}:{t:'leave'})) enter.disabled=true;
   };
-  function shoot() { if (active && !fire.hidden) send({t:'fire',seq:own.nextShot(),raceId:active}); }
+  function shoot() { if (active && !fire.hidden && !fire.disabled) send({t:'fire',seq:own.nextShot(),raceId:active}); }
   fire.onclick=shoot;
   window.addEventListener('keydown',e=>{ if (!e.repeat && e.code==='KeyF') shoot(); });
   let tap = -Infinity;
@@ -105,7 +105,7 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
     const due=locked && (phase==='lounge'||phase==='countdown') && secs!=null && secs<=3 && msToRace!=null;
     if (due && !active) {
       if (!hoop.hidden) hoops(false);
-      countdown(-secs);
+      countdown(-secs,state);
     }
   }
   setInterval(describe,250);
@@ -126,7 +126,9 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
         if(m.raceId!==active) break;
         own.heardSeq(m.seq);
         fire.hidden=!m.held || m.sim.finished;
-        fire.textContent='FIRE'; fire.dataset.item=m.held||''; fire.setAttribute('aria-label','Fire '+(m.held||''));
+        // A rocket goes to whoever is in first, so the racer in first has nobody to fire it at.
+        fire.disabled=m.aim===false; fire.textContent=fire.disabled?'WAIT':'FIRE'; fire.dataset.item=m.held||'';
+        fire.setAttribute('aria-label',fire.disabled?'Rocket: waiting for somebody to be in front of you':'Fire '+(m.held||''));
         self(m); break;
       case 'result':
         results.hidden=false; result?.(m);

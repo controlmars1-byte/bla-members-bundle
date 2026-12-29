@@ -14,6 +14,8 @@ export function makeGlide() {
     reset(p) { take(p); off.x = off.y = off.z = 0; for (const k of PARTS) shown[k] = p[k]; },
     // The server put the racer somewhere slightly different. Ease over to it instead of jumping.
     correct(p) { const dx = shown.x - p.x, dy = shown.y - p.y, dz = shown.z - p.z; this.reset(p); if (Math.hypot(dx, dy, dz) < 12) { off.x = dx; off.y = dy; off.z = dz; } },
+    // The same step again, worked out better: the movement goes on as it was and the difference is eased away.
+    shift(from, to) { if (Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) >= 12) return this.reset(to); for (const k in off) { before[k] += to[k] - from[k]; off[k] += from[k] - to[k]; } },
     // `share` is how much of the next step has already passed, from 0 to 1.
     at(p, share, dt = 0) {
       const jump = !known || Math.hypot(p.x - before.x, p.y - before.y, p.z - before.z) > FAR, fade = Math.exp(-5 * dt);

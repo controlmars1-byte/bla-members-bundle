@@ -20,6 +20,8 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
   // The site's own check that results can be saved right now, asked as each countdown ends. No yes, no start.
   let gate = null, asked = null, tries = 0;
   const refused = [];
+  // Which place on the start line a member will have, if nobody else comes or goes: [place, how many].
+  const grid = uid => { const list = [...(level ? members : waiting).keys()].slice(0, CAPACITY); return [list.indexOf(uid), list.length]; };
   const canJoinNext = () => open && level > 0 && (round ? level + 1 : level) < CUTS.length;
   const result = [];
   const stateOf = uid => members.has(uid) ? 'racing' : waiting.has(uid) ? 'queued' : 'idle';
@@ -166,7 +168,7 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
       const info = clock.forMember(uid);
       return { ...info, t: 'lobby', level, theme: themes[Math.max(0, level-1)],
         active: members.size, waiting: waiting.size, queue: [...waiting.keys()].indexOf(uid) + 1,
-        held: tries > 0, phase: round ? 'race' : level ? 'lounge' : deadline ? 'countdown' : 'waiting',
+        held: tries > 0, grid: grid(uid), phase: round ? 'race' : level ? 'lounge' : deadline ? 'countdown' : 'waiting',
         next: estimatedNext(), joinsNext: canJoinNext() && waiting.has(uid) && members.size < CAPACITY, deadline, seat: members.get(uid)?.seat ?? null };
     },
   };

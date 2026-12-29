@@ -1,5 +1,6 @@
 // A hit is a timed speed penalty, never a checkpoint reset.
 export const HIT_TICKS = 120;
+export const SLOW_TICKS = 72; // the laser
 export function applyItemImpact(seat, tick) {
   if (!seat || seat.dnf || seat.sim.falling || seat.sim.finished || tick < (seat.impactUntil ?? 0)) return false;
   seat.impactUntil = tick + HIT_TICKS;

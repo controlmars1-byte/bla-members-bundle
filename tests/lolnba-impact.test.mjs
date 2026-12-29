@@ -17,10 +17,10 @@ test('synth cue is silent when muted and stops and disconnects all three voices 
 import {makeHeat,track} from '../lolnba-heat.mjs';
 test('actual server turtle hit reaches both packets without a bench or second award',()=>{
  const h=makeHeat([{uid:'one',seat:1,avatar:'bloop'},{uid:'two',seat:2,avatar:'bloop'}],0,42);
- assert.equal(track.crates.length,10);assert.equal(track.items.filter(x=>x.kind==='turtle').length,50);
+ assert.equal(track.items.filter(x=>x.kind==='turtle').length,50);
  const [shooter,target]=h.racers, pad=track.items.find(p=>p.kind==='turtle');
- Object.assign(shooter.sim,{x:pad.x,z:pad.z-.02,vz:13});Object.assign(target.sim,{x:pad.x,z:pad.z+1,vz:13});
- h.advance(17);assert.equal(h.self(shooter).held,'turtle');assert.ok(h.control('one',{seq:1,t:'fire'}));h.advance(34);
+ Object.assign(shooter.sim,{x:pad.x,z:pad.z-.02,vz:13});Object.assign(target.sim,{x:pad.x,z:pad.z+4,vz:13});
+ h.advance(17);assert.equal(h.self(shooter).held,'turtle');assert.ok(h.control('one',{seq:1,t:'fire'}));for(let n=3;!h.self(target).impactUntil&&n<20;n++)h.advance(n*17);
  assert.equal(h.self(target).impactUntil,h.tick+120);assert.equal(h.frame().pos.find(r=>r[0]===2)[5],h.self(target).impactUntil);assert.equal(shooter.hits,1);assert.equal(target.sim.falling,false);assert.ok(target.sim.z>=pad.z);assert.ok(!h.control('one',{seq:1,t:'fire'}));assert.equal(shooter.hits,1);
 });
 

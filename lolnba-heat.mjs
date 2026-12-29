@@ -1,29 +1,36 @@
 // Server-owned state. Remote clients supply controls, never physics or results.
 import { randomInt } from 'node:crypto';
 import { FINISH_Z } from './site/game/shared/course.js';
-import { SIM, PLAYER } from './site/game/shared/constants.js';
-import { makePlayerState, sanitiseInput, stepPlayer } from './site/game/shared/sim.js';
+import { SIM } from './site/game/shared/constants.js';
+import { makePlayerState, sanitiseInput } from './site/game/shared/sim.js';
+import { KART, canTouch, isHit, modeOf, raceStep, reaches, startPlace, touch } from './site/game/shared/race-step.js';
 import { makeRaceItems } from './site/game/tournament/race-items.js';
 import { makeLeaderPickupRound } from './site/game/tournament/leader-pickup.js';
 import { playtestPickupSites } from './site/game/tournament/race-layout.js';
 
-import { applyItemImpact } from './site/game/shared/item-impact.js';
-const cm = n => Math.round(n * 100);
-const layout = playtestPickupSites(FINISH_Z);
-const marks = layout.items.filter((_, i) => i % 3 === 0).map(({ z }, i) => ({ x: i % 2 ? 8 : -8, z }));
-export const track = Object.freeze({ ...layout, marks });
+import { HIT_TICKS, applyItemImpact } from './site/game/shared/item-impact.js';
+const cm = n => Math.round(n * 100), dm = n => Math.round(n * 10);
+const { items: pads, crates: rocketPlaces } = playtestPickupSites(FINISH_Z);
+const marks = pads.filter((_, i) => i % 3 === 0).map(({ z }, i) => ({ x: i % 2 ? 8 : -8, z }));
+export const track = Object.freeze({ items: pads, marks });
 export const HEAT_MS = 240000;
 // A phone's controls arrive a moment after they were pressed. Each racer is therefore driven on their own clock, step for step with their phone, and
 // may run this many steps (half a second) behind the server. A racer who goes quiet for longer is driven on without them.
 export const LATE = 30;
+// Three rockets a race, one at each of these seconds (owner, 29 December 2026). Whoever is in first when one lands goes back to the start.
+export const ROCKET_SECONDS = Object.freeze([60, 120, 180]);
+// Every racer's last second, step by step. Bumps are worked out at the same step for both racers, and one of them may already be further on.
+const KEEP = 64;
+const copy = s => ({ ...s, springShortcut: s.springShortcut && { ...s.springShortcut }, purpleFlight: s.purpleFlight && { ...s.purpleFlight } });
 
 export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
   let tick = 0;
-  const racers = entries.map(({ uid, seat, avatar, live }) => ({
-    uid, seat, avatar, id: String(seat), sim: makePlayerState(avatar, seed), input: sanitiseInput(),
+  const crowd = entries.length > 1, bumps = [], shaken = new Set(), rocketsOut = [];
+  const racers = entries.map(({ uid, seat, avatar, live }, i) => ({
+    uid, seat, avatar, id: String(seat), sim: Object.assign(makePlayerState(avatar, seed), startPlace(i, entries.length)), input: sanitiseInput(),
     seq: -1, impactUntil: 0, slowUntil: 0, collected: new Set(), hits: 0, dnf: false, last: -1,
     // `tick` counts this racer's own steps. `heard` is how far their phone says it has got; without it they simply keep the server's time.
-    tick: 0, heard: live ? 0 : Infinity, queue: [],
+    tick: 0, goal: 0, heard: live ? 0 : Infinity, queue: [], log: [], bumpedAt: 0, blastedAt: 0,
   }));
   const seats = new Map(racers.map(p => [p.uid, p]));
   const ids = new Map(racers.map(p => [p.id, p]));
@@ -32,11 +39,19 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
     if (p && !p.dnf) p.hits++;
   }
   const impact = (target, kind, shooter) => {
-    if (applyItemImpact(target, target.tick)) hit(shooter);
+    if (kind === 'leader-rocket') { blast(target); hit(shooter); }
+    else if (applyItemImpact(target, target.tick)) hit(shooter);
   };
-  const items = makeRaceItems({ finishZ: FINISH_Z, sites: layout.items, bench:impact,
+  // Thrown up by the rocket, then back at the start line, as if their race had only just begun.
+  function blast(p) {
+    Object.assign(p.sim, { courtLiftId: null, springShortcut: null, purpleFlight: null, falling: true, grounded: false, vy: p.sim.falling ? p.sim.vy : 9, dive: 0, stun: 0,
+      checkpointReached: false, rocketUsed: false, rocketTicks: 0, purpleUsed: false, purpleDashTicks: 0 });
+    p.impactUntil = p.slowUntil = 0; p.blastedAt = p.tick; p.log = [];
+    shaken.add(p.uid);
+  }
+  const items = makeRaceItems({ finishZ: FINISH_Z, sites: pads, bench:impact, takes:reaches, aimed:true,
     slow(target, until, shooter) { if (target.tick >= target.impactUntil) { target.slowUntil = target.tick + until - tick; hit(shooter); } } });
-  const rockets = makeLeaderPickupRound({ bench:impact });
+  const rockets = makeLeaderPickupRound({ bench:impact, always:true });
 
   function control(uid, m) {
     const p = seats.get(uid);
@@ -57,35 +72,79 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
   }
 
   function drive(p) {
-    const s = p.sim, z0 = s.z;
-    while (p.queue.length && p.queue[0].at <= p.tick) p.input = p.queue.shift().input;
-    if (p.tick - p.last > 30) p.input = sanitiseInput();
-    if (p.tick < p.slowUntil && s.grounded && !s.rocketTicks && !s.purpleDashTicks)
-      s.vz = Math.min(s.vz, PLAYER.baseSpeed * .56);
-    stepPlayer(s, p.input, p.tick * SIM.dt, p.tick < p.impactUntil);
-    p.tick++;
-    if (s.purpleFlight) s.purpleUsed = true;
-    if (s.falling) p.slowUntil = 0;
-    if (!s.grounded || s.falling || s.finished || s.z <= z0) return;
-    const crossed = a => z0 < a.z && a.z <= s.z && Math.abs(a.x - s.x) < 1.35;
-    if (!rockets.has(p.id) && !items.held(p.id)) {
-      if (!items.collect(p, z0, tick)) {
-        const crate = layout.crates.find(crossed);
-        if (crate) rockets.collect(p, crate.id);
-      }
+    const s = p.sim, z0 = s.z, n = p.tick + 1, again = p.log[n % KEEP];
+    if (again?.n === n) p.input = again.input; // the same moment once more, after a bump: the same controls
+    else {
+      while (p.queue.length && p.queue[0].at <= p.tick) p.input = p.queue.shift().input;
+      if (p.tick - p.last > 30) p.input = sanitiseInput();
     }
-    const mark = marks.findIndex(crossed);
-    if (mark >= 0) p.collected.add(mark);
+    raceStep(s, p.input, p.tick, p.slowUntil, p.impactUntil);
+    p.tick = n;
+    if (crowd) p.log[n % KEEP] = { n, input: p.input, sim: copy(s) };
+    if (s.falling) p.slowUntil = 0;
+    if (s.falling || s.finished || s.z <= z0) return;
+    if (s.grounded && !rockets.has(p.id) && !items.held(p.id) && !items.collect(p, z0, tick)) {
+      const rocket = rocketsOut.find(r => rockets.available(r.id) && reaches(r, z0, s));
+      if (rocket) rockets.collect(p, rocket.id);
+    }
+    marks.forEach((mark, i) => { if (reaches(mark, z0, s)) p.collected.add(i); });
+  }
+
+  // Racer p has just reached a step. Compare it with everybody who has been there too. Someone further on is taken back to that step, bumped there,
+  // and driven forward again with the controls already received, so both racers are bumped at the same moment of the race whoever's news was late.
+  const body = (p, s, n) => ({ seat: p.seat, x: s.x, y: s.y, z: s.z, vx: s.vx, vz: s.vz, grounded: s.grounded, hit: isHit(n, p.impactUntil) });
+  function meet(p) {
+    const n = p.tick;
+    if (!canTouch(p.sim, n)) return;
+    for (const q of racers) {
+      if (q === p || q.dnf || q.tick < n) continue;
+      const then = q.log[n % KEEP];
+      if (then?.n !== n || Math.abs(then.sim.z - p.sim.z) >= KART.long || !canTouch(then.sim, n)) continue;
+      const both = touch(body(p, p.sim, n), body(q, then.sim, n), n);
+      if (!both) continue;
+      Object.assign(p.sim, both[0]); Object.assign(p.log[n % KEEP].sim, both[0]); Object.assign(then.sim, both[1]);
+      q.sim = copy(then.sim); q.tick = n;
+      // Two karts rubbing along together are one bump, not sixty a second.
+      const fresh = [p, q].filter(r => n - r.bumpedAt > 10 || !r.bumpedAt); if (!fresh.length) continue;
+      for (const r of fresh) { r.bumpedAt = n; shaken.add(r.uid); }
+      bumps.push({ n, seats: [p.seat, q.seat], x: [p.sim.x, q.sim.x], z: [p.sim.z, q.sim.z] }); if (bumps.length > 400) bumps.splice(0, 200);
+    }
+  }
+
+  // Always the racer who is furthest back in time first, so two racers are only ever compared at the same step.
+  function run() {
+    for (;;) {
+      let p = null;
+      for (const q of racers) if (!q.dnf && !q.sim.finished && q.tick < q.goal && (!p || q.tick < p.tick)) p = q;
+      if (!p) return;
+      drive(p);
+      if (crowd) meet(p);
+    }
+  }
+
+  // It appears on the next rocket spot in front of the racer in the middle, so whoever is behind has the better chance of it.
+  function bringRocket() {
+    const next = ROCKET_SECONDS[rocketsOut.length], going = racers.filter(r => !r.dnf && !r.sim.finished).sort((a, b) => a.sim.z - b.sim.z);
+    if (!crowd || next === undefined || tick < next / SIM.dt || going.length < 2) return;
+    const from = going[Math.floor((going.length - 1) / 2)].sim.z + 65, place = rocketPlaces.find(c => c.z >= from && !rocketsOut.some(r => r.z === c.z));
+    if (place) rocketsOut.push({ id: rocketsOut.length + 1, x: place.x, z: place.z });
   }
 
   function step() {
-    for (const p of racers) {
-      const until = p.heard === Infinity ? tick + 1 : Math.max(Math.min(p.heard, tick + 1), tick + 1 - LATE);
-      while (p.tick < until && !p.dnf && !p.sim.finished) drive(p);
-    }
+    for (const p of racers) p.goal = Math.max(p.tick, p.heard === Infinity ? tick + 1 : Math.max(Math.min(p.heard, tick + 1), tick + 1 - LATE));
+    run();
     tick++;
+    bringRocket();
     rockets.resolve(racers, tick);
     items.advance(racers, tick);
+  }
+
+  // Where a racer was at the last step that nothing can change any more: everybody close by has been driven that far too.
+  function settled(p) {
+    let n = p.tick;
+    if (!p.sim.finished) for (const q of racers) if (q !== p && !q.dnf && !q.sim.finished && q.tick < n && Math.abs(q.sim.z - p.sim.z) < 30) n = q.tick;
+    const then = n < p.tick && p.log[n % KEEP];
+    return then?.n === n ? then : { n: p.tick, sim: p.sim };
   }
 
   function ranked() {
@@ -93,31 +152,37 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
       .sort((a, b) => a.sim.finishTime - b.sim.finishTime || a.seat - b.seat);
   }
 
-  const trail = p => {
-    const hit = p.tick < p.impactUntil ? p.impactUntil : 0, late = p.sim.finished ? 0 : tick - p.tick;
-    return late ? [hit, late] : hit ? [hit] : [];
-  };
+  // [seat, x, y, z, finished, flipping until, steps behind the server's clock, speed across, up, along, steering, how they are moving, last bump]
+  function row(p) {
+    const s = p.sim, at = [p.seat, cm(s.x), cm(s.y), cm(s.z)];
+    if (s.finished) return [...at, 1];
+    const flip = p.tick < p.impactUntil ? p.impactUntil : p.blastedAt && p.tick < p.blastedAt + HIT_TICKS ? p.blastedAt + HIT_TICKS : 0;
+    const was = (s.springShortcut || s.purpleFlight) && p.log[(p.tick - 1) % KEEP], v = was?.n === p.tick - 1 ? k => (s[k] - was.sim[k]) / SIM.dt : k => s['v' + k];
+    return [...at, 0, flip, tick - p.tick, dm(v('x')), dm(v('y')), dm(v('z')), Math.round(p.input.x * 20), modeOf(s, p.tick, p.slowUntil), p.bumpedAt > p.tick - 45 ? p.bumpedAt : 0];
+  }
   // One shared packet for the field. No account identifiers or server ledger.
   function frame() {
     const visible = items.visible(tick);
     return {
       tick,
-      pos: racers.filter(p => !p.dnf).map(p =>
-        // The last number is how many steps this racer is behind the server's clock, when they are.
-        [p.seat, cm(p.sim.x), cm(p.sim.y), cm(p.sim.z), p.sim.finished ? 1 : 0, ...trail(p)]),
-      out: layout.items.flatMap((a, i) => visible.pads.some(b => a.z === b.z) ? [] : [i]),
-      used: layout.crates.filter(c => !rockets.available(c.id)).map(c => c.id),
-      shots: [...visible.turtles.map(b => [0, cm(b.x), cm(b.z)]),
-        ...rockets.visible(racers, tick).map(b => [1, cm(b.x), cm(b.z), cm(b.y), cm(b.pitch)]),
+      pos: racers.filter(p => !p.dnf).map(row),
+      out: pads.flatMap((a, i) => visible.pads.some(b => a.z === b.z) ? [] : [i]),
+      rockets: rocketsOut.filter(r => rockets.available(r.id)).map(r => [r.id, r.x, r.z]),
+      shots: [...visible.turtles.map(b => [0, cm(b.x), cm(b.z), cm(b.dx * 10), cm(b.dz * 10)]),
+        // A rocket in the air: where and when it was fired, and at whom. Each phone draws the flight to where it sees that racer.
+        ...rockets.flying().map(b => [1, cm(b.from.x), cm(b.from.z), cm(b.startY), b.firedAt, Number(b.target)]),
         ...visible.beams.map(b => [2, cm(b.x), cm(b.z), cm(b.toX), cm(b.toZ)])],
     };
   }
 
-  return { startedAt, seed, racers, seats, control, ranked, frame,
+  return { startedAt, seed, racers, seats, control, ranked, frame, bumps, rocketsOut,
     get tick() { return tick; },
+    // Members who were just bumped or hit by a rocket. Their phones are told straight away.
+    shaken() { const list = [...shaken]; shaken.clear(); return list; },
     self(p) {
-      return { tick: p.tick, now: tick, seat: p.seat, seq: p.seq, held: rockets.has(p.id) ? 'rocket' : items.held(p.id),
-        marks: [...p.collected], tokens: p.hits + p.collected.size, slowUntil: p.slowUntil, impactUntil: p.impactUntil, sim: p.sim };
+      const rocket = rockets.has(p.id), { n, sim } = settled(p);
+      return { tick: n, now: tick, seat: p.seat, seq: p.seq, held: rocket ? 'rocket' : items.held(p.id), ...(rocket ? { aim: rockets.canFire(p, racers) } : {}),
+        marks: [...p.collected], tokens: p.hits + p.collected.size, slowUntil: p.slowUntil, impactUntil: p.impactUntil, bumpedAt: p.bumpedAt, blastedAt: p.blastedAt, sim };
     },
     advance(now) {
       const target = Math.min(tick + 30, Math.floor((Math.min(HEAT_MS, now - startedAt)) * 60 / 1000));
