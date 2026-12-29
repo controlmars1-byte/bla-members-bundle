@@ -163,7 +163,6 @@ html[data-ck-props-theme="emerald"] .cks-prop-line {
   color: #34d399 !important;
 }
 html[data-ck-props-theme="emerald"] .ckx-mode-btn.is-active,
-html[data-ck-props-theme="emerald"] .mb-tab.is-on,
 html[data-ck-props-theme="emerald"] .mb-side-i.is-on {
   background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%) !important;
   background-image: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%) !important;

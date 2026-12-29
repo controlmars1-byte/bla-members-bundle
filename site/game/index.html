@@ -64,11 +64,13 @@
         <div id="characters" class="characters"></div>
         <ol id="results" class="results" hidden></ol>
         <div class="buttons">
-          <button id="btn-start" class="primary" type="button">START RUN →</button>
+          <button id="btn-start" class="primary" type="button">PLAY SOLO →</button>
+          <button id="btn-full" class="secondary" type="button" hidden>FULL SCREEN</button>
           <button id="btn-perf" class="secondary" type="button">PERF LOG</button>
           <a class="secondary" href="./kingz-city/index.html">KINGZ CITY MENU</a>
           <a class="secondary" href="./online">ONLINE RACE</a>
           <a class="secondary" href="./guest">FREE CASUAL RACE</a>
+          <a class="secondary" href="/challenge-center">BACK TO THE LADDER</a>
         </div>
         <div class="control-settings" id="game-settings" role="group" aria-label="Game settings">
           <label for="steering-mode">Steering</label>
@@ -84,6 +86,8 @@
     </div>
   </div>
   <div id="race-countdown" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+  <button id="hud-full" class="hud-full" type="button" hidden aria-label="Full screen">⛶</button>
   <script type="module" src="./main.js"></script>
+  <script src="./full-screen.js" defer></script>
 </body>
 </html>

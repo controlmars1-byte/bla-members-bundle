@@ -43,37 +43,20 @@ async function startServer() {
   return { origin, stop };
 }
 
-test("challenge center source keeps the Gemini ladder, leaderboard tab, and public nav", () => {
+test("challenge center source keeps the 3D lobby, ladder canvas, and public nav", () => {
   const html = readFileSync(join(ROOT, "site/challenge-center.html"), "utf8");
   assert.match(html, /id="ladder-canvas"/);
-  assert.match(html, /Ladder Status/);
-  assert.match(html, /Live NBA Leaderboard/);
-  assert.match(html, /10-Level Ladder Rankings/);
-  assert.match(html, /data-cc-tab="leaderboard"/);
-  const leaderboardStart = html.indexOf('id="panel-leaderboard"');
-  const leaderboardPanel = leaderboardStart >= 0 ? html.slice(leaderboardStart) : "";
-  assert.ok(leaderboardPanel, "Leaderboard tab panel is present");
-  assert.match(leaderboardPanel, /Live NBA Leaderboard/);
-  assert.match(leaderboardPanel, /10-Level Ladder Rankings/);
-  assert.match(leaderboardPanel, /id="leaderboard-body"/);
-  assert.match(leaderboardPanel, /id="leaderboard-arena-slot"/);
-  assert.ok(
-    leaderboardPanel.indexOf("10-Level Ladder Rankings") < leaderboardPanel.indexOf('id="leaderboard-arena-slot"'),
-    "3D climb slot sits under the Leaderboard rankings table",
-  );
-  assert.match(html, /leaderboard-arena-slot/);
+  assert.match(html, /data-ck-lobby-3d/);
+  assert.match(html, /3D Challenge Lobby/);
+  assert.match(html, /NBA Ladder Challenge 10 Levels/);
   assert.match(html, />Home</);
   assert.match(html, /href="\/dashboard#\/\?member=court-kings"/);
   assert.match(html, />Challenge Center</);
-  assert.match(html, />The Hub</);
+  assert.match(html, /href="\/leaderboard"/);
   assert.match(html, /Sign In/);
   assert.doesNotMatch(html, />Settings</);
   assert.doesNotMatch(html, /3D CLIMB/);
-  assert.match(html, /LEVEL 5 • SIXTH MAN/);
-  assert.match(html, /Level 5 \/ 10/);
   assert.match(html, /\/brand\/ck-logo\.png/);
-  assert.match(html, /three/);
-  assert.match(html, /LEVEL \$\{currentLevel\} • \$\{tier\.name\.toUpperCase\(\)\}/);
 });
 
 test("logged-out visitors can open the 3D ladder and public leaderboard tab", async () => {
@@ -83,9 +66,8 @@ test("logged-out visitors can open the 3D ladder and public leaderboard tab", as
     const html = await res.text();
     assert.equal(res.status, 200);
     assert.match(html, /id="ladder-canvas"/);
-    assert.match(html, /Live NBA Leaderboard/);
-    assert.match(html, /10-Level Ladder Rankings/);
-    assert.match(html, /id="leaderboard-arena-slot"/);
+    assert.match(html, /data-ck-lobby-3d/);
+    assert.match(html, /3D Challenge Lobby/);
     const board = await fetch(s.origin + "/api/public/challenge");
     assert.equal(board.status, 200);
     const json = await board.json();

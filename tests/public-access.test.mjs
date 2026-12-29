@@ -11,6 +11,18 @@ import { gzipSync } from "node:zlib";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 
+let ckTestCookieSeq = 0;
+async function ckTestCookie(origin) {
+  const email = "viewer" + Date.now() + "x" + (ckTestCookieSeq++) + "@example.com";
+  const created = await fetch(origin + "/api/auth/signup", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email, displayName: "Viewer " + ckTestCookieSeq, password: "correct-horse" }),
+  });
+  return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const seed = {
   career: { startDate: "2026-12-01", startBankroll: 100, bets: [] },
@@ -53,19 +65,24 @@ async function startServer() {
   return { origin, cookieOf, stop };
 }
 
-test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages", async () => {
+test("public nav opens existing Prop Stats and Ladder, with Hub members-only", async () => {
   const s = await startServer();
   try {
-    const landing = await (await fetch(s.origin + "/")).text();
-    assert.match(landing, /href="\/dashboard#\/\?member=court-kings"/);
-    assert.match(landing, /href="\/challenge-center"/);
-    assert.match(landing, /href="\/hub"/);
-    assert.doesNotMatch(landing, /data-settings-link/);
+    const home = await fetch(s.origin + "/", { redirect: "manual" });
+    assert.equal(home.status, 200);
+    const homeHtml = await home.text();
+    assert.match(homeHtml, /<main[\s\S]*?<a href="\/nba\/players">NBA player stats<\/a>[\s\S]*?<\/main>/);
+    assert.match(homeHtml, /<main[\s\S]*?<a href="\/nba-props-guides-faq\.html">NBA prop guides<\/a>[\s\S]*?<\/main>/);
+
+    const landing = await (await fetch(s.origin + "/signup")).text();
     assert.match(landing, /href="\/sign-in"/);
+    assert.match(landing, /Start free, no card/);
+    assert.match(landing, /href="\/join"/);
+    assert.doesNotMatch(landing, /data-settings-link/);
 
     const props = await fetch(s.origin + "/props", { redirect: "manual" });
-    assert.equal(props.status, 302);
-    assert.equal(props.headers.get("location"), "/sign-in");
+    assert.equal(props.status, 200, "Props is open to guests, read-only");
+    assert.match(await props.text(), /public-shell\.js/);
 
     const dashGuest = await fetch(s.origin + "/dashboard", { redirect: "manual" });
     assert.equal(dashGuest.status, 302);
@@ -74,13 +91,12 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
     const hub = await fetch(s.origin + "/hub", { redirect: "manual" });
     const hubHtml = await hub.text();
     assert.equal(hub.status, 200);
-    assert.match(hubHtml, /foundations\/accounts\.js/);
-    assert.match(hubHtml, /public-shell\.js/);
-    assert.match(hubHtml, /\/assets\/index-[A-Za-z0-9_-]+\.js/);
-    const challenge = await fetch(s.origin + "/challenge-center");
+    assert.match(hubHtml, /data-testid="members-only"/);
+    assert.doesNotMatch(hubHtml, /\/assets\/index-[A-Za-z0-9_-]+\.js/);
+    const challenge = await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } });
     assert.equal(challenge.status, 200);
     assert.match(await challenge.text(), /ladder-canvas/);
-    const leaders = await fetch(s.origin + "/leaderboard", { redirect: "manual" });
+    const leaders = await fetch(s.origin + "/leaderboard", { headers: { cookie: await ckTestCookie(s.origin) } });
     const leadersHtml = await leaders.text();
     assert.equal(leaders.status, 200);
     assert.match(leadersHtml, /Live NBA Leaderboard/);
@@ -91,15 +107,17 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
     assert.equal(challengePage.status, 200);
     assert.match(challengeHtml, /NBA Ladder Challenge|NBA <span class="text-emerald-gradient">LADDER<\/span> CHALLENGE/);
     assert.match(challengeHtml, /id="ladder-canvas"/);
-    assert.match(challengeHtml, /NBA Leaderboard/);
-    assert.match(challengeHtml, /10-Level Ladder Rankings/);
-    assert.match(challengeHtml, /data-cc-tab="leaderboard"/);
+    assert.match(challengeHtml, /data-ck-lobby-3d/);
+    assert.match(challengeHtml, /3D Challenge Lobby/);
     assert.match(challengeHtml, /href="\/challenge-center"/);
     assert.doesNotMatch(challengeHtml, /3D CLIMB/);
 
     const settings = await fetch(s.origin + "/settings", { redirect: "manual" });
     assert.equal(settings.status, 302);
     assert.equal(settings.headers.get("location"), "/sign-in");
+    const info = await fetch(s.origin + "/info", { redirect: "manual" });
+    assert.equal(info.status, 302);
+    assert.equal(info.headers.get("location"), "/sign-in");
 
     const dash = await fetch(s.origin + "/dashboard", { redirect: "manual" });
     assert.equal(dash.status, 302);
@@ -109,7 +127,7 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
   }
 });
 
-test("logged-out visitors can read public prop stats, hub, and challenge levels only", async () => {
+test("logged-out visitors can read approved public stats only; live challenge levels and Hub stay private", async () => {
   const s = await startServer();
   try {
     const home = await fetch(s.origin + "/api/home");
@@ -125,15 +143,17 @@ test("logged-out visitors can read public prop stats, hub, and challenge levels 
     assert.equal(slate.status, 200);
     const slateJson = await slate.json();
     assert.equal(slateJson.public, true);
-    for (const row of slateJson.props || []) {
-      assert.doesNotMatch(String(row.source || ""), /AI Watching/i);
-    }
+    // Same player cards as members, never private picks or coins (owner, 26 Dec 2026).
+    assert.equal(slateJson.props.filter((r) => /AI Watching|Tiffany/i.test(`${r.source} ${r.bookmaker}`) || r.coinEligible).length, 0);
+    assert.equal(slateJson.counts.coinEligibleProps, 0);
 
     const challenge = await fetch(s.origin + "/api/public/challenge");
     assert.equal(challenge.status, 200);
     const board = await challenge.json();
     assert.equal("aiWatching" in board, false);
-    assert.ok(Array.isArray(board.leaderboards) && board.leaderboards.length >= 2);
+    assert.deepEqual(board, { guest: true, total: 10, leaderboards: [] });
+    const member = await (await fetch(s.origin + "/api/public/challenge", { headers: { cookie: await ckTestCookie(s.origin) } })).json();
+    assert.deepEqual(member.leaderboards.map((row) => row.id), ["ladder", "members"], "members keep both boards");
     assert.equal(board.leaderboards.some((row) => /AI Watching/i.test(row.name || "") || row.id === "ai-watching"), false);
     const dumped = JSON.stringify(board);
     assert.doesNotMatch(dumped, /AI Watching/i);
@@ -141,8 +161,9 @@ test("logged-out visitors can read public prop stats, hub, and challenge levels 
     assert.doesNotMatch(dumped, /@example\.com/);
 
     const forum = await fetch(s.origin + "/api/forum?f=lines");
-    assert.equal(forum.status, 200);
-    assert.equal((await forum.json()).me.readOnly, true);
+    assert.equal(forum.status, 401);
+    assert.equal((await forum.json()).threads, undefined);
+    assert.equal((await fetch(s.origin + "/api/live-chat")).status,401);
 
     for (const path of ["/api/research", "/api/watchlist", "/api/blt", "/api/rocket", "/api/settings", "/api/notifications", "/api/picks", "/api/me"]) {
       const res = await fetch(s.origin + path);
@@ -175,7 +196,10 @@ test("signed-in members keep Props, Challenge Center, Hub, Settings, Coins, Bank
     assert.match(memberChallenge, /id="ladder-canvas"/);
     const settings = await fetch(s.origin + "/settings", { headers: { cookie }, redirect: "manual" });
     assert.equal(settings.status, 200);
-    assert.match(await settings.text(), /Dashboard Style/);
+    assert.match(await settings.text(), /My Coins/);
+    const info = await fetch(s.origin + "/info", { headers: { cookie }, redirect: "manual" });
+    assert.equal(info.status, 200);
+    assert.match(await info.text(), /How COURT KINGZ works/);
 
     for (const path of ["/api/home", "/api/research", "/api/blt", "/api/rocket", "/api/notifications", "/api/court-kings/slate"]) {
       const res = await fetch(s.origin + path, { headers: { cookie } });
@@ -218,8 +242,8 @@ test("public shell and landing source keep the founder nav and guest gates", () 
   assert.match(readFileSync(join(ROOT, "site/theme/ck-ground.css"), "utf8"), /#34d399/);
   assert.match(readFileSync(join(ROOT, "site/index.html"), "utf8"), /theme\/ck-ground\.css/);
   assert.match(readFileSync(join(ROOT, "site/theme/ck-prism.css"), "utf8"), /#34d399/);
-  assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /NBA Leaderboard/);
-  assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /10-Level Ladder Rankings/);
+  assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /data-ck-lobby-3d/);
+  assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /id="ladder-canvas"/);
   assert.match(css, /ck-prog3d/);
   assert.match(css, /cks-coin-tag/);
   assert.match(css, /toggle-list/);

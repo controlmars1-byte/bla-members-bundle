@@ -13,7 +13,7 @@ const numeric=x=>Number.isSafeInteger(x)&&x>=0&&x<=999?x:null;
 const posMin=x=>typeof x==='string'&&/^\d{1,3}(?::[0-5]\d)?$/.test(x)&&/[1-9]/.test(x);
 const utcDay=x=>new Date(x).toISOString().slice(0,10);
 const etDay=x=>Object.fromEntries(et.formatToParts(x).map(r=>[r.type,r.value]));
-const scheduleDays=t=>{const p=etDay(t);return [...new Set([p.year+'-'+p.month+'-'+p.day,utcDay(t)])].sort()};
+export const scheduleDays=t=>{const p=etDay(t);return [...new Set([p.year+'-'+p.month+'-'+p.day,utcDay(t)])].sort()};
 const unavailable=e=>({id:e.id,phase:'unavailable',state:'waiting-for-feed',actual:null});
 const routePlayer=e=>normalizePersonalTvEntry(e)&&/^[a-z0-9-]{8,80}$/i.test(e?.id??'');
 const integerStats=['pts','reb','ast','blk','stl','fgm','fga','fg3m','fg3a'];
@@ -40,7 +40,7 @@ function sharedTtl(load,{now,ttl,max=256}){
   return slot.task;
  };
 }
-function getESPNIdentity(payload,gameId){
+export function getESPNIdentity(payload,gameId){
  const games=payload?.header?.competitions;
  if(String(payload?.header?.id??gameId)!==gameId||!Array.isArray(games)||games.length!==1)return null;
  const g=games[0],tip=timestamp(g.date),ordered=g.competitors?.map(x=>[x.homeAway,team(x?.team?.abbreviation)]);
@@ -50,7 +50,7 @@ function getESPNIdentity(payload,gameId){
  const players=espnTrackerPlayers(payload,gameId).map(p=>({id:p.id,name:clean(p.name),team:team(p.team)}));
  return {tip,away:a[0][1],home:h[0][1],players};
 }
-function exactGame(games,identity,days){
+export function exactGame(games,identity,days){
  const matches=games.filter(g=>days.includes(g?.date)&&timestamp(g.datetime)===identity.tip&&
   team(g.visitor_team?.abbreviation)===identity.away&&team(g.home_team?.abbreviation)===identity.home);
  if(matches.length!==1)return null;

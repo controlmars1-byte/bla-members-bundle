@@ -83,10 +83,12 @@
     return (level * 100000) + (completions * 8000) + coins;
   }
   function rankRocket(rows) {
-    return rows.slice().sort((a, b) => rocketCombinedScore(b) - rocketCombinedScore(a) || String(a.name).localeCompare(String(b.name)));
+    // Strike rate over finished 10-level ladders first; level, completions and coins only split ties.
+    return rows.slice().sort((a, b) => (b.ladderStrike ?? -1) - (a.ladderStrike ?? -1) || rocketCombinedScore(b) - rocketCombinedScore(a) || String(a.name).localeCompare(String(b.name)));
   }
   function rankPro(rows) {
-    return rows.slice().sort((a, b) => (Number(b.units) || 0) - (Number(a.units) || 0) || (Number(b.coins) || 0) - (Number(a.coins) || 0) || String(a.name).localeCompare(String(b.name)));
+    // Hit rate first, then weeks in a row in profit.
+    return rows.slice().sort((a, b) => (b.strike ?? -1) - (a.strike ?? -1) || (Number(b.weekStreak) || 0) - (Number(a.weekStreak) || 0) || (Number(b.units) || 0) - (Number(a.units) || 0) || (Number(b.coins) || 0) - (Number(a.coins) || 0) || String(a.name).localeCompare(String(b.name)));
   }
   function medal(rank) {
     return rank === 1 ? "🥇 #1" : rank === 2 ? "🥈 #2" : rank === 3 ? "🥉 #3" : "#" + rank;
@@ -95,23 +97,32 @@
     return `<span class="lb-avatar w-8 h-8 rounded-full" style="background:linear-gradient(135deg,${row.c1 || "#34d399"},${row.c2 || "#065f46"})" aria-hidden="true">${row.glyph || "🏀"}</span>`;
   }
   function mergeLive(demo, live, kind) {
-    const liveRows = (Array.isArray(live) ? live : []).map((row, idx) => ({
+    // The admin is never ranked, and a member needs at least one hit to be listed. AI Tiffany is always there.
+    const listed = (row) => row && (row.id === "tiffany_ai" || row.hits === undefined || (!row.staff && Number(row.hits) > 0));
+    const liveRows = (Array.isArray(live) ? live : []).filter(listed).map((row, idx) => ({
+      guest: row.guest === true,
       name: row.displayName || row.name || "Member",
       level: Math.max(1, Math.min(10, Number(row.level) || 1)),
       coins: Number(row.coins != null ? row.coins : row.balance != null ? row.balance : row.amount || 0),
       completions: Number(row.completions != null ? row.completions : row.completedLadders || 0),
+      coinsKnown: [row.coins, row.balance, row.amount].some((v) => v != null && Number.isFinite(Number(v))),
       units: Number(row.units || 0),
       strike: row.strike == null ? null : Number(row.strike),
+      weekStreak: Number(row.weekStreak) || 0,
+      ladderStrike: row.ladderStrike == null ? null : Number(row.ladderStrike),
+      ladderWins: Number(row.ladderWins) || 0,
+      ladderRuns: Number(row.ladderRuns) || 0,
       glyph: ["👑","🏀","🎯","🤴","🔥","⭐","🏆","🏟️"][idx % 8],
       c1: "#34d399",
       c2: "#065f46",
       demo: false,
-      id: row.id || row.displayName,
+      id: row.guest === true ? null : row.id || row.displayName,
     }));
     const seen = new Set(liveRows.map((row) => String(row.name).toLowerCase()));
-    const padded = demo.filter((row) => !seen.has(String(row.name).toLowerCase()));
-    const merged = liveRows.concat(padded);
-    return kind === "pro" ? rankPro(merged) : rankRocket(merged);
+    // Made-up preview names are gone once the real board has loaded (owner, 25 Dec 2026: start fresh).
+    const padded = Array.isArray(live) ? [] : demo.filter((row) => !seen.has(String(row.name).toLowerCase()));
+    const rank = kind === "pro" ? rankPro : rankRocket;
+    return rank(liveRows).concat(rank(padded));
   }
 
   function completionBadge(row) {
@@ -119,35 +130,72 @@
     if (!n) return "";
     return ` <span class="lb-complete-mult" title="${n} full ladder completion${n === 1 ? "" : "s"}" style="display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid rgba(250,204,21,0.58);background:rgba(250,204,21,0.16);color:#facc15;font-size:11px;font-weight:900;letter-spacing:0.04em;vertical-align:middle;line-height:1.35">x${n}</span>`;
   }
+  const safeText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // A member's name opens their stat card.
+  // AI Tiffany is not a member, so her name opens her own page.
+  const nameLink=row=>row.id==='tiffany_ai'&&!row.guest&&!row.demo?`<a class="lb-name" href="/bot">${safeText(row.name)}</a>`:row.guest||row.demo||!row.id||row.id==='tiffany_ai'||!/^ck:/.test(row.id)?safeText(row.name):`<a class="lb-name" href="/profile?member=${encodeURIComponent(row.id)}">${safeText(row.name)}</a>`;
+// Ladder board: Copy, Swap and a bell. Pro Bettor board: Copy and a bell. member-copy.js decides which are usable.
+  const copyButton=(row,kind)=>{
+    if(row.guest||row.demo||!row.id||!document.querySelector('[data-copy-status]'))return '';
+    const id=safeText(row.id),name=safeText(row.name);
+    return ` <span class="lb-actions" role="group" aria-label="Actions for ${name}"><button type="button" class="lb-act" disabled data-ck-copy="${id}" data-act="copy">Copy</button>${kind==='pro'?'':`<button type="button" class="lb-act is-swap" disabled data-ck-copy="${id}" data-act="swap">Swap</button>`}<button type="button" class="lb-act is-bell" disabled data-ck-watch="${id}" data-name="${name}" aria-pressed="false" aria-label="Notify me about ${name}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 2.5a6 6 0 0 0-6 6c0 6-2.6 7.6-2.6 7.6h17.2S18 14.5 18 8.5a6 6 0 0 0-6-6zM9.8 19.2a2.3 2.3 0 0 0 4.4 0z"/></svg></button></span>`;
+  };
   function rocketRowHtml(row, rank) {
     const tier = TIERS[(Number(row.level) || 1) - 1] || "Rookie";
     return `<tr class="${rank === 1 ? "bg-gradient-to-r from-amber-400/[0.09] to-transparent " : ""}hover:bg-white/[0.03] transition" data-demo-row="${row.demo ? "rocket" : "live"}">
       <td class="py-3 px-3 sm:px-6 font-black ${rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${medal(rank)}</td>
-      <td class="py-3 px-3 sm:px-6"><div class="flex items-center gap-2 sm:gap-3">${avatar(row)}<span class="font-bold text-white">${row.name}</span></div></td>
-      <td class="py-3 px-3 sm:px-6 text-slate-200 font-semibold">Level ${row.level} — ${tier}${completionBadge(row)}</td>
-      <td class="py-3 px-3 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${Number(row.coins || 0).toLocaleString("en-US")}</td>
+      <td class="py-3 px-3 sm:px-6"><div class="flex items-center gap-2 sm:gap-3">${avatar(row)}<span class="font-bold text-white">${nameLink(row)}</span>${copyButton(row)}</div></td>
+      <td class="py-3 px-3 sm:px-6 text-slate-200 font-semibold">${row.guest ? "Settled results" : `Level ${row.level} — ${tier}${completionBadge(row)}`}${row.ladderRuns ? ` · ${row.ladderStrike}% strike` : ""}</td>
+      <td class="py-3 px-3 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${row.guest ? "—" : wholeCoins(row.coins)}</td>
     </tr>`;
   }
   function proRowHtml(row, rank) {
     return `<tr class="${rank === 1 ? "bg-gradient-to-r from-amber-400/[0.09] to-transparent " : ""}hover:bg-white/[0.03] transition" data-demo-row="${row.demo ? "pro" : "live"}">
       <td class="py-3 px-4 sm:px-6 font-black ${rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${medal(rank)}</td>
-      <td class="py-3 px-4 sm:px-6"><div class="flex items-center gap-3">${avatar(row)}<span class="font-bold text-white">${row.name}</span></div></td>
+      <td class="py-3 px-4 sm:px-6"><div class="flex items-center gap-3">${avatar(row)}<span class="font-bold text-white">${nameLink(row)}</span>${copyButton(row,"pro")}</div></td>
       <td class="py-3 px-4 sm:px-6 font-bold text-white tabular-nums">${Number(row.units || 0).toFixed(1)} U</td>
       <td class="py-3 px-4 sm:px-6 font-semibold text-amber-300 tabular-nums">${row.strike == null ? "—" : row.strike + "%"}</td>
-      <td class="py-3 px-4 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${Number(row.coins || 0).toLocaleString("en-US")}</td>
+      <td class="py-3 px-4 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${row.guest ? "—" : wholeCoins(row.coins)}</td>
     </tr>`;
+  }
+
+  // Whole Play Coins on screen; the exact balance is in the hover text. Ranking still uses the exact number.
+  function wholeCoins(value) {
+    const n = Number(value) || 0;
+    const exact = n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    return `<span title="${exact} Play Coins">${Math.round(n).toLocaleString("en-US")}</span>`;
+  }
+
+  // The full Leaderboard page: real members only, ranks 1 to 50, never a made-up name or balance.
+  const dash = '<span aria-hidden="true">—</span><span class="sr-only">none</span>';
+  function fullRank(rank) {
+    return rank <= 3 ? `<img class="lbg-medal" src="/art/leaderboard/medal-${rank}.webp" alt="#${rank}" width="120" height="${rank === 1 ? 160 : 126}" />` : `#${rank}`;
+  }
+  function fullRows(rows, kind) {
+    const cols = kind === "pro" ? 5 : 4;
+    return Array.from({ length: 50 }, (_, i) => {
+      const rank = i + 1, row = rows[i];
+      const line = rank === 21 ? `<tr class="lbg-line"><td colspan="${cols}">Top 20 · Scroll for 21–50</td></tr>` : "";
+      if (!row) return `${line}<tr class="is-open"><td>${fullRank(rank)}</td><td>Open spot</td>${`<td>${dash}</td>`.repeat(cols - 2)}</tr>`;
+      const middle = kind === "pro"
+        ? `<td>${row.strike == null ? dash : row.strike + "% hit rate"}</td><td>${row.weekStreak ? `${row.weekStreak} week${row.weekStreak === 1 ? "" : "s"} up` : dash}</td><td>${Number(row.units || 0).toFixed(1)} U</td>`
+        : `<td>${row.ladderRuns ? `${row.ladderStrike}% strike <small>(${row.ladderWins} of ${row.ladderRuns})</small>` : dash}</td><td>${row.guest ? "Settled results" : `Level ${row.level}${completionBadge(row)}`}</td>`;
+      return `${line}<tr data-demo-row="live"${rank === 1 ? ' class="is-first"' : ""}><td>${fullRank(rank)}</td><td><div class="flex items-center gap-2">${avatar(row)}<span class="font-bold">${nameLink(row)}</span>${copyButton(row,kind)}</div></td>${middle}</tr>`;
+    }).join("");
   }
 
   function paintBoard(opts) {
     const rocketBody = document.getElementById(opts.rocketBodyId);
     const proBody = document.getElementById(opts.proBodyId);
     const limit = opts.limit || 0;
-    const rocket = mergeLive(ROCKET_DEMO, opts.liveRocket, "rocket");
-    const pro = mergeLive(PRO_DEMO, opts.livePro, "pro");
-    const rocketView = limit ? rocket.slice(0, limit) : rocket;
+    const rocket = mergeLive(opts.liveOnly ? [] : ROCKET_DEMO, opts.liveRocket, "rocket");
+    const pro = mergeLive(opts.liveOnly ? [] : PRO_DEMO, opts.livePro, "pro");
+    const rocketLimit = opts.rocketLimit || limit;
+    const rocketView = rocketLimit ? rocket.slice(0, rocketLimit) : rocket;
     const proView = limit ? pro.slice(0, limit) : pro;
-    if (rocketBody) rocketBody.innerHTML = rocketView.map((row, idx) => rocketRowHtml(row, idx + 1)).join("");
-    if (proBody) proBody.innerHTML = proView.map((row, idx) => proRowHtml(row, idx + 1)).join("");
+    if (rocketBody) rocketBody.innerHTML = opts.liveOnly ? fullRows(rocketView, "rocket") : rocketView.map((row, idx) => rocketRowHtml(row, idx + 1)).join("");
+    if (proBody) proBody.innerHTML = opts.liveOnly ? fullRows(proView, "pro") : proView.map((row, idx) => proRowHtml(row, idx + 1)).join("");
+    if(document.querySelector('[data-copy-status]'))document.dispatchEvent(new Event('ck:copy-rows'));
     const demoLeft = rocketView.some((row) => row.demo) || proView.some((row) => row.demo);
     document.querySelectorAll("[data-lb-demo-badge]").forEach((el) => { el.hidden = !demoLeft; });
   }
@@ -155,6 +203,12 @@
   function bindTabs(root) {
     const scope = root || document;
     scope.querySelectorAll("[data-lb-tab]").forEach((btn) => {
+      if (btn.closest(".lbg-tabs")) btn.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        const other = [...scope.querySelectorAll("[data-lb-tab]")].find((b) => b !== btn);
+        other.focus(); other.click();
+      });
       btn.addEventListener("click", () => {
         const tab = btn.getAttribute("data-lb-tab");
         scope.querySelectorAll("[data-lb-tab]").forEach((other) => {
@@ -162,6 +216,8 @@
           other.classList.toggle("is-on", on);
           other.setAttribute("aria-selected", on ? "true" : "false");
         });
+        const title = scope.querySelector("[data-lb-preview-title]");
+        if (title) title.textContent = tab === "pro" ? title.dataset.proHeading : title.dataset.rocketHeading;
         scope.querySelectorAll("[data-lb-board]").forEach((panel) => {
           panel.hidden = panel.getAttribute("data-lb-board") !== tab;
         });
@@ -172,8 +228,8 @@
   function bootCompactWidgets() {
     document.querySelectorAll("[data-compact-leaderboard]").forEach((root) => bindTabs(root));
     const jobs = [
-      { rocket: "bot-rocket-lb", pro: "bot-pro-lb" },
-      { rocket: "challenge-rocket-lb", pro: "challenge-pro-lb" },
+      { rocket: "bot-rocket-lb", pro: "bot-pro-lb", limit: 5 },
+      { rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 10, rocketLimit: 10 },
     ];
     const paint = (live) => {
       jobs.forEach((job) => {
@@ -181,18 +237,18 @@
         paintBoard({
           rocketBodyId: job.rocket,
           proBodyId: job.pro,
-          limit: 5,
+          limit: job.limit,
+          rocketLimit: job.rocketLimit,
           liveRocket: live && (live.ladderLeaders || live.ladder),
           livePro: live && live.progress,
         });
       });
     };
     if (jobs.some((job) => document.getElementById(job.rocket))) {
-      paint(null);
       fetch("/api/public/leaderboards", { credentials: "same-origin" })
-        .then((res) => (res.ok ? res.json() : null))
+        .then((res) => (res.ok ? res.json() : { ladderLeaders: [], progress: [] }))
         .then((data) => paint(data))
-        .catch(() => paint(null));
+        .catch(() => paint({ ladderLeaders: [], progress: [] }));
     }
   }
 

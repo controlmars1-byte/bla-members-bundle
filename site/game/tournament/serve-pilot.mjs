@@ -7,9 +7,9 @@ import { TournamentError } from "./rooms.js";
 import { createPilot } from "./pilot.js";
 
 const HOST = "127.0.0.1";
-const importMap = '{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}';
+const importMap = '{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}';
 const importMapHash = createHash("sha256").update(importMap).digest("base64");
-const threeCsp = " https://cdn.jsdelivr.net/npm/three@0.170.0/build/ 'sha256-"+importMapHash+"'";
+const threeCsp = " https://cdn.jsdelivr.net/npm/three@0.170.0/build/ https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/ 'sha256-"+importMapHash+"'";
 const assets = new Map([
   ["/3d", ["pilot-3d.html", "text/html; charset=utf-8"]],
   ["/pilot-3d.css", ["pilot-3d.css", "text/css; charset=utf-8"]],
@@ -20,7 +20,7 @@ const assets = new Map([
 // An asset allowlist, not a static filesystem route. Never serve room logic,
  // sessions, tests, or an arbitrary `/game/*` file from this process.
 for(const path of ["arena.js","tournament/pilot-3d.js","tournament/pilot-gestures.js",
-    "graphics/shot-clock-half-court.js","graphics/hoop-fire.js","graphics/lava-tiles.js","graphics/night-court-art.js",
+    "graphics/shot-clock-half-court.js","graphics/hoop-fire.js","graphics/lava-tiles.js","graphics/night-court-art.js","graphics/loop-track.js","graphics/trackside.js","graphics/track-life.js","graphics/loose-balls.js",
     "shared/constants.js","shared/course.js","shared/race-playback.js","shared/rocket-mode.js","shared/spring-pad-roles.js","shared/purple-bank.js"]) {
   assets.set("/game/"+path,["../"+path,"text/javascript; charset=utf-8"]);
 }

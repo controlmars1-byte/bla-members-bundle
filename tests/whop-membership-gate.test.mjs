@@ -70,8 +70,8 @@ async function postWebhook(origin, payload) {
   });
 }
 
-test("non-members cannot sign up or log in until Whop marks the email paid", async () => {
-  const s = await startServer();
+test("with the free month switched off, non-members cannot sign up or log in until Whop marks the email paid", async () => {
+  const s = await startServer({ CK_FREE_TRIAL: "off" });
   try {
     const blockedSignup = await fetch(s.origin + "/api/auth/signup", {
       method: "POST",
@@ -179,13 +179,14 @@ test("non-members cannot open the prop page, while the ladder board stays public
     assert.match(shell, /\/membership\/checkout\/monthly/);
     assert.match(shell, /\/membership\/checkout\/season/);
     assert.match(shell, /1 day of AI's prop alert/);
-    assert.match(shell, /3 days worth of AI Watching bets/);
+    assert.match(shell, /Renews monthly until cancelled/);
     assert.match(shell, /7 days worth of AI Watching bets/);
     const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
-    assert.match(accounts, /Paid Whop members sign in here after checkout/);
-    assert.match(accounts, /AI's picks/);
-    assert.match(accounts, /Access to the ladder challenge/);
-    assert.match(accounts, /Coins/);
+    assert.match(accounts, /Paid Whop members sign in with Whop/);
+    assert.match(accounts, /2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate<\/small>Picks<\/span> by Tiffany AI/);
+    assert.match(accounts, /90% hit rate/);
+    assert.doesNotMatch(accounts, /Unlock NBA player NFT cards/);
+    assert.match(accounts, /Let AI Prep Your Bets While You Sleep/);
     assert.match(accounts, /membershipRequired/);
     assert.match(accounts, /data-acc-checkout/);
   } finally {
@@ -194,17 +195,16 @@ test("non-members cannot open the prop page, while the ladder board stays public
 });
 
 test("landing sign-in and signup pages serve the Whop-gated form, block unpaid users, and let a paid member register", async () => {
-  const s = await startServer();
+  const s = await startServer({ CK_FREE_TRIAL: "off" });
   try {
-    for (const path of ["/", "/sign-in", "/signup"]) {
+    for (const path of ["/signup"]) {
       const html = await (await fetch(s.origin + path)).text();
-      assert.match(html, /id="account"/, path);
-      assert.match(html, /foundations\/accounts\.js/, path);
-      assert.match(html, /Choose Your Control Mode/, path);
-      assert.match(html, /24-Hour Free Trial \(No Card Required\)/, path);
-      assert.match(html, /A\$9\.99 \/ month/, path);
-      assert.match(html, /A\$99\/year/, path);
-      assert.match(html, /1 day of AI's prop alert/, path);
+      assert.match(html, /data-testid="home-join-cta"/, path);
+      assert.match(html, /30 Day Free Ladder Trial/, path);
+      assert.match(html, /US\$9\.99 \/ month/, path);
+      assert.match(html, /US\$99\.99 once/, path);
+      assert.match(html, /Pay on Whop/, path);
+      assert.match(html, /Start free, no card/, path);
     }
 
     const blocked = await fetch(s.origin + "/api/auth/signup", {
@@ -216,9 +216,7 @@ test("landing sign-in and signup pages serve the Whop-gated form, block unpaid u
     const blockedJson = await blocked.json();
     assert.equal(blockedJson.membershipRequired, true);
     assert.match(blockedJson.error, /Paid Court Kingz membership is required/);
-    assert.equal(blockedJson.plans[0].checkoutPath, "/membership/checkout/trial-24h");
-    assert.equal(blockedJson.plans[1].checkoutPath, "/membership/checkout/monthly");
-    assert.equal(blockedJson.plans[2].checkoutPath, "/membership/checkout/season");
+    assert.equal(blockedJson.plans.length,3);assert.ok(blockedJson.plans.every(p=>p.available&&!/membership=hold/.test(p.checkoutPath)));
 
     const paid = await postWebhook(s.origin, {
       type: "membership.activated",
@@ -263,12 +261,14 @@ test("landing sign-in and signup pages serve the Whop-gated form, block unpaid u
 });
 
 test("Whop verification accepts active memberships from all three live plans and the previous monthly plan", async () => {
-  const s = await startServer();
+  const s = await startServer({ CK_FREE_TRIAL: "off" });
   try {
     const plans = [
       ["trial-member@example.com", "plan_D5sWx7m44aqTI"],
       ["monthly-member@example.com", "plan_eqnD51i2LEK8T"],
       ["season-member@example.com", "plan_gb2hOfVGp2CgH"],
+      ["us-monthly@example.com", "plan_jKZMb0qknNC6N"],
+      ["us-season@example.com", "plan_xMdXNopVjP0Wc"],
       ["legacy-member@example.com", "plan_HZ4SCbTGa16Ci"],
     ];
     for (const [email, planId] of plans) {
@@ -306,6 +306,80 @@ test("Whop verification accepts active memberships from all three live plans and
       body: JSON.stringify({ email: "unknown-plan@example.com", displayName: "Unknown", password: "correct-horse" }),
     });
     assert.equal(blocked.status, 403);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("free month: sign up with an email, one 30-day trial per email (aliases included), then a paused account", async () => {
+  const s = await startServer({ CK_SIGNUP_CHALLENGE: "off" });
+  const post = (path, body, cookie) => fetch(s.origin + path, {
+    method: "POST",
+    headers: { origin: s.origin, "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+    body: JSON.stringify(body),
+  });
+  try {
+    const first = await post("/api/auth/signup", { email: "Fresh.Face+one@gmail.com", username: "freshface", displayName: "Fresh", password: "correct-horse" });
+    assert.equal(first.status, 201, await first.clone().text());
+    const cookie = s.cookieOf(first);
+    assert.equal((await fetch(s.origin + "/api/home", { headers: { cookie } })).status, 200);
+    assert.equal((await fetch(s.origin + "/api/blt", { headers: { cookie } })).status, 200);
+
+    // Same person, different spelling of the email: no second free month.
+    const again = await post("/api/auth/signup", { email: "freshface@gmail.com", username: "freshface2", displayName: "Again", password: "correct-horse" });
+    assert.equal(again.status, 409);
+    assert.match((await again.json()).error, /already used its free month/);
+
+    // The saved account can sign back in during the month.
+    const login = await post("/api/auth/login", { login: "freshface", password: "correct-horse" });
+    assert.equal(login.status, 200, await login.clone().text());
+  } finally {
+    await s.stop();
+  }
+});
+
+test("free month ends, and a stranger can't turn someone else's paid email into their account", async () => {
+  const s = await startServer({ CK_TRIAL_DAYS: "0.00003", CK_SIGNUP_CHALLENGE: "off" });
+  const post = (path, body) => fetch(s.origin + path, { method: "POST", headers: { origin: s.origin, "content-type": "application/json" }, body: JSON.stringify(body) });
+  try {
+    const made = await post("/api/auth/signup", { email: "victim@example.com", username: "squatter", displayName: "Squatter", password: "squatter-pass-1" });
+    assert.equal(made.status, 201, await made.clone().text());
+    await new Promise((r) => setTimeout(r, 3500));
+    const ended = await post("/api/auth/login", { login: "squatter", password: "squatter-pass-1" });
+    assert.ok([401, 403].includes(ended.status), "after the month the account is paused: " + ended.status);
+    // The real owner pays on Whop with that email. The unchecked website account must NOT become paid.
+    const paid = await postWebhook(s.origin, { type: "membership.activated", data: { status: "active", product_id: "prod_ixtITiNH8FzLG", user: { email: "victim@example.com" } } });
+    assert.equal(paid.status, 200);
+    const still = await post("/api/auth/login", { login: "squatter", password: "squatter-pass-1" });
+    assert.ok([401, 403].includes(still.status), "an email nobody checked can't inherit a paid membership: " + still.status);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("free month needs the bot check: no answer or a wrong answer is refused, the right answer works once, a filled trap field is refused", async () => {
+  const s = await startServer();
+  const post = (body) => fetch(s.origin + "/api/auth/signup", { method: "POST", headers: { origin: s.origin, "content-type": "application/json" }, body: JSON.stringify(body) });
+  const ask = async () => { const j = await (await fetch(s.origin + "/api/auth/challenge")).json(); const m = /(\d+) \+ (\d+)/.exec(j.question); return { ticket: j.ticket, sum: Number(m[1]) + Number(m[2]) }; };
+  try {
+    const base = { email: "bot.check@example.com", displayName: "Bot", password: "correct-horse" };
+    assert.equal((await post(base)).status, 400, "no check at all");
+    const c1 = await ask();
+    assert.equal((await post({ ...base, challengeTicket: c1.ticket, challengeAnswer: String(c1.sum + 1) })).status, 400, "wrong answer");
+    const c2 = await ask();
+    assert.equal((await post({ ...base, challengeTicket: c2.ticket, challengeAnswer: String(c2.sum), website: "http://spam.example" })).status, 400, "trap field filled");
+    const c3 = await ask();
+    const ok = await post({ ...base, challengeTicket: c3.ticket, challengeAnswer: String(c3.sum), stay: false });
+    assert.equal(ok.status, 201, await ok.clone().text());
+    assert.match(ok.headers.getSetCookie().join(";"), /Max-Age=43200/, "unticked stay-signed-in = 12 hours");
+    const again = await post({ ...base, email: "bot.check2@example.com", challengeTicket: c3.ticket, challengeAnswer: String(c3.sum) });
+    assert.equal(again.status, 400, "a ticket can't be used twice");
+    const tickets = [];
+    for (let i = 0; i < 24; i++) tickets.push((await ask()).ticket);
+    assert.equal(new Set(tickets).size, tickets.length, "each bot-check ticket is unique, even in the same second");
+    const fresh = await ask();
+    const second = await post({ email: "bot.check3@example.com", displayName: "Bot Three", password: "correct-horse", challengeTicket: fresh.ticket, challengeAnswer: String(fresh.sum) });
+    assert.equal(second.status, 201, await second.clone().text());
   } finally {
     await s.stop();
   }

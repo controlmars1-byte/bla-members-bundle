@@ -89,12 +89,12 @@ test("forum rules, likes, replies, moderation, alerts and the bot feed", async (
 
     await t.test("member content opt-ins are independent and scoped to the signed-in account", async () => {
       const first = (await s.api(me, "notifications")).json;
-      assert.deepEqual(first.topicPrefs, {"ai-watching":false,"today-bets":false,"rocket-challenge":false});
+      assert.deepEqual(first.topicPrefs, {"ai-watching":false,"today-bets":false,"rocket-challenge":false,"tiffany-picks":false});
       assert.deepEqual(first.topicSince, {});
       assert.match(first.memberScope, /^[A-Za-z0-9_-]{43}$/);
       const after = (await s.api(me, "notifications/prefs", "PUT", {"ai-watching":true,"today-bets":true,"rocket-challenge":"yes"})).json;
       assert.equal(after.memberScope, first.memberScope);
-      assert.deepEqual(after.topicPrefs, {"ai-watching":true,"today-bets":true,"rocket-challenge":false});
+      assert.deepEqual(after.topicPrefs, {"ai-watching":true,"today-bets":true,"rocket-challenge":false,"tiffany-picks":false});
       assert.deepEqual(Object.keys(after.topicSince), ["ai-watching","today-bets"]);
       const other = (await s.api(pilot, "notifications")).json;
       assert.notEqual(other.memberScope, first.memberScope);

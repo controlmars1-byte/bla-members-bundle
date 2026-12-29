@@ -130,6 +130,38 @@ html:not(.ck-auth-on) .fa-pop {
   font-size: 14px;
   font-weight: 800;
 }
+.ck-acc-benefit-picks,
+.ck-acc-member-benefits li.ck-acc-benefit-picks {
+  padding-top: 20px !important;
+  padding-right: 3.4em;
+  overflow: visible;
+  line-height: 1.35;
+}
+.ck-acc-member-benefits li,
+.ck-acc-benefit-picks {
+  overflow-wrap: break-word;
+}
+.ck-acc-picks-word {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  overflow: visible;
+}
+.ck-acc-hit-rate {
+  position: absolute;
+  left: 100%;
+  bottom: calc(100% + 2px);
+  transform: translateX(-50%);
+  display: block;
+  margin: 0;
+  color: #fbbf24;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .ck-acc-member-cta {
   display: flex;
   align-items: center;
@@ -238,6 +270,160 @@ html:not(.ck-auth-on) .fa-pop {
 }
 .ck-acc-submit { width: 100%; margin-top: 6px; }
 .ck-acc-submit:disabled { opacity: 0.65; cursor: wait; }
+.ck-acc-whop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin: 0 0 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #1c1003;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.ck-acc-whop:hover { filter: brightness(1.05); }
+html:not(.ck-show-extra-whop-signin) .ck-acc-whop-alts,
+html:not(.ck-show-extra-whop-signin) .ck-acc-whop-note {
+  display: none !important;
+}
+.ck-acc-whop-alts {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.ck-acc-whop-alt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  background: rgba(7, 14, 11, 0.78);
+  color: #f8fafc;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+.ck-acc-whop-alt:hover {
+  border-color: rgba(251, 191, 36, 0.7);
+  background: rgba(15, 23, 18, 0.92);
+}
+.ck-acc-whop-alt svg { flex: 0 0 auto; }
+.ck-acc-whop-note {
+  margin: 0 0 10px;
+  color: #9d96cb;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+.ck-acc-pay-methods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+.ck-acc-pay-methods .ck-acc-whop-methods-label {
+  flex: 1 0 100%;
+}
+.ck-acc-whop-methods-label {
+  color: #c6c0ea;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.ck-acc-whop-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  background: rgba(7, 14, 11, 0.72);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+.ck-acc-whop-pill:hover {
+  border-color: rgba(251, 191, 36, 0.72);
+  color: #fff7d6;
+}
+@media (max-width: 640px) {
+  .ck-acc-card {
+    padding: 18px 14px 16px;
+    border-radius: 18px;
+  }
+  .ck-acc-member {
+    margin-top: 16px;
+    padding: 14px 12px 14px;
+  }
+  .ck-acc h1 { font-size: 24px; }
+  .ck-acc-lead { margin-bottom: 14px; }
+  .ck-acc-whop,
+  .ck-acc-whop-alt {
+    width: 100%;
+    min-height: 48px;
+  }
+  .ck-acc-whop-note {
+    margin-bottom: 4px;
+    padding: 0 4px;
+  }
+  .ck-acc-pay-methods {
+    gap: 8px;
+  }
+  .ck-acc-whop-pill {
+    min-height: 32px;
+    padding: 6px 10px;
+  }
+  .ck-acc-hit-rate { font-size: 8px; }
+}
+.ck-acc-or {
+  margin: 0 0 14px;
+  text-align: center;
+  color: #c6c0ea;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ck-acc-forgot-row {
+  margin: -4px 0 10px;
+  text-align: right;
+}
+.ck-acc-link {
+  border: 0;
+  background: transparent;
+  color: #f5c542;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+.ck-acc-link:hover { color: #fcd34d; }
+.ck-acc-lock-note {
+  margin: -4px 0 12px;
+  color: #f5c542;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.ck-acc input:disabled,
+.ck-acc input[readonly] {
+  opacity: 0.72;
+  cursor: not-allowed;
+  color: #e2e8f0;
+  background: rgba(8, 4, 24, 0.38);
+  border-style: dashed;
+}
 
 .ck-acc label {
   display: grid;

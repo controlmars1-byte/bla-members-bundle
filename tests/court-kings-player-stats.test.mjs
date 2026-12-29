@@ -17,7 +17,9 @@ import {
   formatMpgDisplay,
   labelYear,
   regularSeason,
-  top50PresetLabel,
+  seasonRankLabel,
+  SEASON_RANK_PRESETS,
+  computePerGameLeaders,
 } from '../site/court-kings/player-stats.mjs';
 import {
   createPlayerStatsService,
@@ -129,6 +131,24 @@ test('exact 10 Top 50 leaderboards exist without duplicate 3PM preset and rank b
   const fullPtsRanks = computeFullProductionRanks(PLAYERS, 'PTS');
   assert.equal(fullPtsRanks.get(1).rank, 1, 'highest scorer has #1 player production rank');
   assert.equal(fullPtsRanks.get(65).rank, 65, 'lowest scorer has highest numerical production rank');
+});
+
+test('side-panel season presets: confirmed order, labels and cutoffs, per game, with Blocks also inside the rebound list', () => {
+  assert.deepEqual(SEASON_RANK_PRESETS.map(p => p.label), [
+    'Top 50 Points, Rebounds & Assists', 'Top 50 Points & Rebounds', 'Top 50 Point Scorers', 'Top 50 Points & Assists', 'Top 30 Assists & Rebounds',
+    'Top 30 Rebounders', 'Top 20 Assists', 'Top 20 Three-Pointers Made', 'Top 10 Steals', 'Top 15 Blocks']);
+  for (const p of SEASON_RANK_PRESETS) assert.ok(p.label.startsWith(`Top ${p.top} `) && !/\d{4}/.test(p.label));
+  // Per game, not totals: fewer games but a higher average ranks first; equal averages share a rank.
+  const mk = (id, GP, avg) => ({ id, GP, PTS: avg * GP, REB: avg * GP, AST: avg * GP, FG3M: avg * GP, STL: avg * GP, BLK: avg * GP });
+  assert.deepEqual(computePerGameLeaders([mk(1, 40, 10), mk(2, 5, 20), mk(3, 10, 10), mk(4, 0, 99)], 'PTS').map(p => [p.id, p.rank]), [[2, 1], [1, 2], [3, 2]]);
+  const players = Array.from({ length: 80 }, (_, i) => mk(i + 1, 10, 80 - i));
+  for (const { code, top } of SEASON_RANK_PRESETS) assert.equal(computePerGameLeaders(players, code).length, top, code);
+  // Blocks: shot blockers ranked 1-15 first, then only those who are also top 30 rebounders. Nobody ranked 16th moves up.
+  const blockers = players.map(p => ({ ...p, REB: p.id === 2 || p.id === 15 ? 0 : p.REB }));
+  assert.deepEqual(computePerGameLeaders(blockers, 'BLK').map(p => p.id), [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+  assert.equal(computePerGameLeaders(blockers, 'BLK').at(-1).rank, 14);
+  assert.deepEqual(computePerGameLeaders([{ id: 1, GP: 5, PTS: 50, REB: null, AST: 10 }], 'PRA'), []);
+  assert.deepEqual(computePerGameLeaders(players, 'FGM'), []);
 });
 
 test('traded players consolidate once, preserve verified current club when provided, and reject conflicting totals', () => {
@@ -427,13 +447,12 @@ test('Melbourne calendar label rolls at midnight AEDT while statistical season s
   const after = new Date('2026-12-31T13:00:00Z');
   assert.equal(labelYear(before), '2026');
   assert.equal(labelYear(after), '2027');
-  assert.equal(top50PresetLabel('PTS', before), 'Top 50 - PTS (2026)');
-  assert.equal(top50PresetLabel('PTS', after), 'Top 50 - PTS (2027)');
+  assert.equal(seasonRankLabel('PTS'), 'Top 50 Point Scorers');
   assert.equal(regularSeason(before), '2026-27');
   assert.equal(regularSeason(after), '2026-27');
 
-  // Player #13 in PTS playing on Melbourne day 2026-12-17 keeps league rank #13
-  const p13 = PLAYERS[12]; // id 13, rank #13 in PTS
+  // A player on Melbourne day 2026-12-17 keeps their league rank
+  const p13 = PLAYERS[12];
   const slate = {
     games: [
       { gameKey: `${p13.team}-NYK`, away: p13.team, home: 'NYK', tipISO: '2026-12-16T14:00:00Z' }, // 2026-12-17 01:00 AEDT
@@ -453,7 +472,10 @@ test('Melbourne calendar label rolls at midnight AEDT while statistical season s
   const matched = slate.props.map(pr => ctx.enrichRow(pr)).filter(pr => ctx.matchesFilters(pr));
   assert.equal(matched.length, 1);
   assert.equal(matched[0].id, 'today-13');
-  assert.equal(matched[0].nbaStats.leaderRank, 13, 'Today slate preserves original league-wide rank #13');
+  // The preset ranks per game across the whole league, so today's slate never changes the number.
+  const perGame = PLAYERS.map(p => p.PTS / p.GP).filter(v => v > p13.PTS / p13.GP).length + 1;
+  assert.equal(perGame, 39);
+  assert.equal(matched[0].nbaStats.leaderRank, perGame, 'Today slate preserves the league-wide per-game rank');
 });
 
 test('Last 10 RA requires 10 verified appearances and Low Per-36 requires 15+ GP, 300+ MIN, and bottom 25% of position cohort', () => {
@@ -524,6 +546,7 @@ test('server NBA stats service coalesces concurrent calls, caches 6h, respects 4
   // UI stays integrated inside existing board without a separate Player Stats nav tab
   const boardSrc = readFileSync(new URL('../site/court-kings/board.js', import.meta.url), 'utf8');
   assert.doesNotMatch(boardSrc, /data-view="stats"/, 'must not create a separate Player Stats navigation tab');
-  assert.match(boardSrc, /All Top 50 leaderboards/);
+  assert.match(boardSrc, /'Season top players'/);
+  assert.doesNotMatch(boardSrc, /How Top 50 works|Regular Season TOTALS|Complete Top 50/);
   assert.match(boardSrc, /Under Signals & tough matchups/);
 });

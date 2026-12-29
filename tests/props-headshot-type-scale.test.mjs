@@ -24,7 +24,8 @@ test("member and user profile avatars keep their original 32px size", () => {
   const leaderboard = read("site/gemini/leaderboard.js");
   assert.match(leaderboard, /w-8 h-8 rounded-full/);
   const profile = read("site/profile.html");
-  assert.match(profile, /class="ck-avatar" data-hub-dp style="width:72px;height:72px/);
+  assert.match(profile, /class="ck-profile-dp" data-profile-dp/);
+  assert.doesNotMatch(profile, /data-hub-dp/);
 });
 
 test("Props player names and middle-bar stats sit at about 1.15×–1.20× original without widening the bar", () => {
@@ -58,6 +59,9 @@ test("Props player names and the bottom MPG stats footer stay on one line", () =
   assert.match(css, /\.cks-bcard-stats,[\s\S]*flex-wrap: nowrap !important;/);
   assert.match(css, /\.cks-nba-subline \{[\s\S]*flex-wrap: nowrap;/);
   assert.match(css, /\.cks-mcard-metrics \{[\s\S]*flex-wrap: nowrap;/);
+  assert.match(css, /Props player cards: photo on top, full name underneath/);
+  assert.match(css, /\.cks-bcard \.cks-player-name > span:not\(\.cks-q-badge\)[\s\S]*white-space: normal !important;/);
+  assert.match(css, /\.cks-bcard \.cks-player-name > span:not\(\.cks-q-badge\)[\s\S]*overflow: visible !important;/);
 });
 
 test("NBA player DPs load HD ESPN sources and use a cartoon portrait treatment", () => {

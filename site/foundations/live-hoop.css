@@ -76,3 +76,36 @@
   background:var(--ck-accent-surface,var(--hoop-panel));color:var(--hoop-text);border-color:var(--hoop-line);
 }
 .ckhoop-status-first .ckhoop-refresh{border-radius:9px}
+
+/* On phones keep the summary and controls in reading order, but place the
+   decorative hoop beside its counter so the two progress tiles fit sooner. */
+@media (max-width: 767px) {
+  .ckhoop-status-first .ckhoop-court {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+  .ckhoop-status-first .ckhoop-court-top { grid-column: 1 / -1; }
+  .ckhoop-status-first .ckhoop-counter { padding: 3px 5px 5px; }
+  .ckhoop-status-first .ck3pm-stage { padding-block: 8px; }
+  .ckhoop-status-first :is(.ckhoop-heading, .ck3pm-stage, .ckhoop-court, .ck3pm-tiles) {
+    margin-bottom: 5px;
+  }
+}
+
+/* On phones, put the tracker first only when keyboard reading order can
+   follow the visual layout. Otherwise, leave the full Bot Hub summary
+   before the tracker in both the DOM and the visual layout. */
+@media (max-width: 767px) {
+  @supports (reading-flow: flex-visual) {
+    .mb-box-b:has(> .ck-foundation-content .ckhoop-status-first) {
+      display: flex;
+      flex-direction: column;
+      reading-flow: flex-visual;
+    }
+    .mb-box-b:has(> .ck-foundation-content .ckhoop-status-first) > .ckai-challenge-strip {
+      order: 1;
+      margin: 12px 0 0;
+    }
+  }
+}
