@@ -3,8 +3,9 @@
 (function () {
   var hash = location.hash || "", path = location.pathname.replace(/\/+$/, "");
   if (!/^\/(props|dashboard|app|m)$/.test(path) || /[?&]tv=1(&|$)/.test(location.search + "&" + hash.replace(/^[^?]*\?/, "&"))) return;
-  var ask = window.fetch, waiting = {}, early = ["session"];
-  if (!/member=(?!court-kings)/.test(hash) && !/view=/.test(hash)) early.push("court-kings/slate", "court-kings/player-stats");
+  var scoped = typeof document !== "undefined" && document.documentElement?.hasAttribute?.("data-ck-owner");
+  var ask = window.fetch, waiting = {}, early = scoped ? [] : ["session"];
+  if (!scoped && !/member=(?!court-kings)/.test(hash) && !/view=/.test(hash)) early.push("court-kings/slate", "court-kings/player-stats");
   early.forEach(function (route) {
     var answer = waiting["/api/" + route] = ask.call(window, "/api/" + route, { credentials: "same-origin", headers: { Accept: "application/json" } });
     answer.catch(function () {});

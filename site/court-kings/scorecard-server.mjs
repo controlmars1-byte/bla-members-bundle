@@ -471,7 +471,7 @@ export async function getWeekResults({ kv, replayAdditions, fetchImpl = globalTh
     const queen = graded.signalsBreakdown.Queen;
     const out = {
       queenRows: queen.allResults.map(r => ({
-        date, snapshotKey:r.snapshotKey, player:r.player, game:r.game, team:r.team,
+        date, espnGameId:r.espnGameId, snapshotKey:r.snapshotKey, player:r.player, game:r.game, team:r.team,
         market:r.market, marketLabel:r.marketLabel, side:r.side, line:r.line, openingLine:r.openingLine,
         finalStat:r.finalStat, grade:r.grade, isQueenAltLine:true, signals:['Queen']
       })),
@@ -505,6 +505,6 @@ export async function getWeekResults({ kv, replayAdditions, fetchImpl = globalTh
     .sort((a,b) => b.date.localeCompare(a.date));
   const pendingToday = [...kingHistory, ...queenHistory].filter(r =>
     r.date === today && r.grade === 'pending' && r.side === 'over').length;
-  if (additions.length) signals.King = add(signals.King, tally(additions));
-  return { ...(replayAdditions ? {kingHistory, queenHistory} : {}), ...(additions.length ? { kingReplay: true } : {}), ok: true, from: dates[0] || today, to: today, leftOut: total(d => d.leftOut), all: total(d => d.all), over70: total(d => d.over70), under70: total(d => d.under70), alt: total(d => d.alt), regular: total(d => d.regular), signals, pendingToday };
+  if (additions.length && process.env.CK_WEEKLY_DRAFT !== "1") signals.King = add(signals.King, tally(additions));
+  return { ...(replayAdditions ? {kingHistory, queenHistory} : {}), ...(process.env.CK_WEEKLY_DRAFT === "1" ? {liveOnly:true} : additions.length ? { kingReplay: true } : {}), ok: true, from: dates[0] || today, to: today, leftOut: total(d => d.leftOut), all: total(d => d.all), over70: total(d => d.over70), under70: total(d => d.under70), alt: total(d => d.alt), regular: total(d => d.regular), signals, pendingToday };
 }

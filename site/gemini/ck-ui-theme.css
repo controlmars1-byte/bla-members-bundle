@@ -762,11 +762,11 @@ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button:focus-visi
   display:none!important;
  }
 }
-html[data-ck-ui-theme].ck-guest body .cks-topbar .cks-top-right-tools > :is(.cks-top-filters-btn,[data-role="top-leaders-btn"]):not(#_):not(#_) {
+html[data-ck-ui-theme].ck-guest:not([data-ck-owner="guest"]) body .cks-topbar .cks-top-right-tools > :is(.cks-top-filters-btn,[data-role="top-leaders-btn"]):not(#_):not(#_) {
  display:none!important;
 }
 @media (max-width:760px) {
- html[data-ck-ui-theme].ck-guest body .cks-topbar .cks-top-right-tools {
+ html[data-ck-ui-theme].ck-guest:not([data-ck-owner="guest"]) body .cks-topbar .cks-top-right-tools {
   grid-template-columns:minmax(0,1fr)!important;
  }
 }

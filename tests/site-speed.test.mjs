@@ -28,10 +28,10 @@ test('a page gets fingerprints, one import map, ready-made styles and the Google
     'page.html': `<!doctype html><html><head>\n${GTM}\n<meta charset="UTF-8" />\n<link rel="manifest" href="/pic.png"><script src="https://cdn.tailwindcss.com"></script>\n<link href="https://fonts.googleapis.com/css2?family=Inter" rel="stylesheet">\n<link rel="stylesheet" href="/one.css?v=3">\n<script src="/plain.js" defer></script><script type="module" src="/m/a.mjs"></script></head><body><img src="/pic.png"><a href="/plain.js">x</a></body></html>` });
   const speed = createSiteSpeed({ root, recheckMs: 0 }), html = await text(speed, '/page.html');
   const sheet = await text(speed, '/one.css'); assert.equal(sheet, css.replace('/art/x.webp', `/art/x.webp?h=${hash('picture')}`), 'a stylesheet names its pictures by fingerprint');
-  assert.ok(html.includes(`href="/one.css?v=3&h=${hash(sheet)}"`)); assert.ok(html.includes(`<script src="/plain.js?h=${hash('x()')}" defer>`)); assert.ok(html.includes('<img src="/pic.png"><a href="/plain.js">'), 'pictures and links in the page stay as they are'); assert.ok(html.includes('<link rel="manifest" href="/pic.png">'));
+  assert.ok(html.includes(`href="/one.css?v=3&h=${hash(sheet)}"`)); assert.ok(html.includes(`<script src="/plain.js?h=${hash('x()')}" defer fetchpriority="high">`), 'before the pictures'); assert.ok(html.includes('<img src="/pic.png"><a href="/plain.js">'), 'pictures and links in the page stay as they are'); assert.ok(html.includes('<link rel="manifest" href="/pic.png">'));
   const map = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports, a = `/m/a.mjs?h=${hash(readFileSync(join(root, 'm/a.mjs')))}`;
   assert.deepEqual(map, { '/m/a.mjs': a, '/m/b.mjs?v=2': `/m/b.mjs?v=2&h=${hash('export const b = 1;')}`, '/m/c.mjs': `/m/c.mjs?h=${hash('export {};')}` });
-  assert.deepEqual([...html.matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]), [a, map['/m/b.mjs?v=2']], 'only what the page needs at once is loaded at once'); assert.ok(html.includes(`<script type="module" src="${a}">`));
+  assert.deepEqual([...html.matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]), [a, map['/m/b.mjs?v=2']], 'only what the page needs at once is loaded at once'); assert.ok(html.includes(`<script type="module" src="${a}" fetchpriority="high">`));
   assert.ok(html.indexOf('importmap') < html.indexOf('type="module"')); assert.doesNotMatch(html, /cdn\.tailwindcss|fonts\.googleapis/); assert.match(html, /<link rel="stylesheet" href="\/theme\/tailwind\.css\?h=[0-9a-f]{12}">\n<\/head>/, 'last in the head, where the builder put its styles');
   assert.equal(html.match(/GTM-TBKPG534/g).length, 1); assert.ok(html.indexOf('GTM-TBKPG534') < html.indexOf('</head>')); assert.ok(!html.includes(GTM));
   put('m/b.mjs', 'export const b = 2;'); assert.ok((await text(speed, '/page.html')).includes(`/m/b.mjs?v=2&h=${hash('export const b = 2;')}`), 'an updated file has a new address');
@@ -56,6 +56,12 @@ test('the ready-made Tailwind styles hold every class the pages use', { timeout:
   await new Promise((ok, no) => execFile(tool, ['-c', 'scripts/tailwind.config.cjs', '-i', 'scripts/tailwind.in.css', '-o', out], { cwd: ROOT }, (e) => e ? no(e) : ok()));
   const rules = (css) => new Set(css.match(/^\s*[.@*:a-z\[][^{};]*\{/gm).map((s) => s.trim())), have = rules(readFileSync(join(SITE, 'theme/tailwind.css'), 'utf8'));
   assert.deepEqual([...rules(readFileSync(out, 'utf8'))].filter((rule) => !have.has(rule)), [], 'a page uses a new Tailwind class. Run: npx --yes tailwindcss@3.4.17 -c scripts/tailwind.config.cjs -i scripts/tailwind.in.css -o site/theme/tailwind.css');
+});
+
+test('the Challenge Center builds its old 3D steps only when the street court is missing', () => {
+  const html = readFileSync(join(SITE, 'challenge-center.html'), 'utf8'), code = html.match(/const asleep = [^\n]+/)[0], asleep = vm.runInNewContext(code.replace('const asleep = ', 'let asleep; asleep = ') + ' asleep');
+  assert.match(html, /const THREE = window\.CKStreetArena \? asleep : await import\('three'\);/); assert.doesNotMatch(html, /import \* as THREE/);
+  const scene = new asleep.Scene(); scene.add(new asleep.Mesh(asleep.x, 1)); scene.fog = 1; assert.equal(+scene.position.x, 0); assert.equal(scene.then, undefined, 'never taken for a promise');
 });
 
 test('no style on the Props page looks at the whole page with :has()', () => {

@@ -190,11 +190,11 @@ test("guests get the red and black app install landing page at /, with search ta
       const html = await res.text();
       assert.equal(res.status, 200, path);
       assert.match(html, /data-testid="landing-main-cta"/, path);
-      assert.match(html, /href="\/signup"[^>]*data-testid="landing-main-cta"/);
+      assert.match(html, /href="#join-and-faq"[^>]*data-testid="landing-main-cta"/);
       assert.match(html, /href="\/join"[^>]*data-testid="landing-free-cta"/);
       assert.match(html, /href="\/sign-in"/);
       assert.match(html, /<title>NBA Player Prop Stats/);
-      assert.match(html, /<link rel="canonical" href="https:\/\/court-kingz\.com\/"/);
+      assert.match(html, /<link rel="canonical" href="https:\/\/court-kingz\.com\/signup"/);
       assert.match(html, /google-site-verification/);
       assert.equal((html.match(/id=GTM-TBKPG534/g) || []).length, 1);
       assert.doesNotMatch(html, /noindex|landing-preview|coins into dollars|guaranteed|sure win|proven/i);
