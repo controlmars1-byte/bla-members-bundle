@@ -256,3 +256,13 @@ test("join email uses Cloudflare first, then webhook, then Resend, and missing t
     await resend.close();
   }
 });
+
+test('new registration sends one signup event, including after refresh',async()=>{
+  const {runInNewContext}=await import('node:vm');
+  const script=readFileSync(join(ROOT,'site/index.html'),'utf8').split('<script>').find(s=>s.includes('ck_new_join=1')).split('</script>')[0];
+  const page={document:{cookie:'ck_new_join=1'}, location:{pathname:'/dashboard'}};
+  page.window=page;
+  runInNewContext(script,page);
+  runInNewContext(script,page);
+  assert.deepEqual(JSON.parse(JSON.stringify(page.dataLayer.filter(a=>a[0]==='event').map(a=>Array.from(a)))), [['event','sign_up',{method:'email'}]]);
+});
