@@ -20,6 +20,20 @@ test('player-card presentation is CSS-only except independently approved score a
   // Reverse only the exact entitlement and cache changes before the existing integrity check.
   let verifiedBoard = boardJs;
   for (const [next, previous] of [
+  // An open page asks only for what is new (30 Dec 2026, tests/quiet-page.test.mjs): loading only, nothing of how a card looks.
+  ["import { createStableRenderer } from './stable-render.mjs';\nimport { alike, moment, readList } from './fresh-list.mjs';\n\n", "import { createStableRenderer } from './stable-render.mjs';\n\n"],
+  ["  sharedPlayerStatsPromise = apiJson('court-kings/player-stats').then(stats => {\n    if (stats?.players?.length) sharedPlayerStatsUntil = Date.now() + 10 * 60_000; // season averages: they change after a night of games\n    return stats;\n  }).catch(err => {\n", "  sharedPlayerStatsPromise = apiJson('court-kings/player-stats').catch(err => {\n"],
+  ["  // Nothing new came in. The cards are drawn again only when the clock changes them: a card goes when its game starts. Every five minutes to be sure.\n  let drawnFor = '', drawnAt = 0;\n  function drawNow() {\n    drawnFor = moment(state.slate, formatEtSlateDate);\n    drawnAt = Date.now();\n    render();\n  }\n  function stillTheSame() {\n    if (moment(state.slate, formatEtSlateDate) !== drawnFor || Date.now() - drawnAt > 5 * 60_000) drawNow();\n  }\n\n  let slateRequest = 0, homeSizing = null;\n", "  let slateRequest = 0;\n"],
+  ["    // Progressive independent fetches so slow NBA.com stats never block rendering the prop board\n    readList(state.slate)\n      .then(slateRes => {\n", "    // Progressive independent fetches so slow NBA.com stats never block rendering the prop board\n    apiJson('court-kings/slate')\n      .then(slateRes => {\n"],
+  ["        if (disposed || attempt!==slateRequest) return;\n        if (slateRes === state.slate) return stillTheSame();\n        if (slateRes && typeof slateRes === 'object') {\n", "        if (disposed || attempt!==slateRequest) return;\n        if (slateRes && typeof slateRes === 'object') {\n"],
+  ["        state.loading = false;\n        drawNow();\n      })\n", "        state.loading = false;\n        render();\n      })\n"],
+  ["      .then(statsRes => {\n        if (disposed || statsRes === state.statsData) return;\n        if (statsRes && typeof statsRes === 'object') {\n", "      .then(statsRes => {\n        if (disposed) return;\n        if (statsRes && typeof statsRes === 'object') {\n"],
+  ["        if (Array.isArray(listRes?.items) && listRes.items.length && !alike(listRes.items, state.universalList)) {\n", "        if (Array.isArray(listRes?.items) && listRes.items.length) {\n"],
+  ["        if (disposed || !homeRes?.sizing || alike(homeRes.sizing, homeSizing)) return;\n        homeSizing = homeRes.sizing;\n", "        if (disposed || !homeRes?.sizing) return;\n"],
+  ["        if (disposed || !bltRes || typeof bltRes !== 'object') return;\n        if (alike([Boolean(bltRes.enabled), bltRes.account || null], [state.coinsEnabled, state.coinsAccount])) return;\n        state.coinsEnabled = Boolean(bltRes.enabled);\n", "        if (disposed || !bltRes || typeof bltRes !== 'object') return;\n        state.coinsEnabled = Boolean(bltRes.enabled);\n"],
+  ["      readList(state.slate)\n", "      apiJson('court-kings/slate')\n"],
+  ["        .then(slate => {\n          if (!disposed && attempt===slateRequest && slate === state.slate) return stillTheSame();\n          if (!disposed && attempt===slateRequest && slate?.props) {\n", "        .then(slate => {\n          if (!disposed && attempt===slateRequest && slate?.props) {\n"],
+  ["            drawNow();\n", "            render();\n"],
   [
     "import { kingPropRows } from './king-props.mjs';\n\nimport { resolveDefaultProp } from './default-prop-preview.mjs';\nimport { paceMeterView } from './pace-meter.mjs';\n",
     "import { kingPropRows } from './king-props.mjs';\nimport { cacheSessionSlate } from './slate-session-cache.mjs';\nimport { resolveDefaultProp } from './default-prop-preview.mjs';\nimport { paceMeterView } from './pace-meter.mjs';\n"

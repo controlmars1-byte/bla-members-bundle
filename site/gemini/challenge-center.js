@@ -29,6 +29,7 @@
     root.setAttribute("data-ck-page-look", look);
     const logo = "/gemini/design-art/ck-logo-green-2k.webp";
     document.querySelectorAll?.("header .ck-page-brand img")?.forEach((img) => {
+      img.setAttribute("data-ck-ui-logo", ""); // ck-ui-theme.js and its styles know the logo by this; without it the logo stays small when the session answer is quick
       if (img.getAttribute("src") !== logo) img.setAttribute("src", logo);
     });
   }

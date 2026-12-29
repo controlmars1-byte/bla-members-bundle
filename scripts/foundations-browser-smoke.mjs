@@ -224,7 +224,10 @@ try {
       await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
       await liveFeed;
       await watched.waitFor({state:'detached'});
-      assert.equal(await activeWatch.getByTestId('daily-props').innerText(),propsBefore,'start only removes the active research card');
+      // Coming back to the page hides all of it until the server has said whose page it is (foundations/accounts.js). Hidden text reads as empty.
+      let propsAfter='';
+      for(let i=0;i<60&&propsAfter!==propsBefore;i++){if(i)await page.waitForTimeout(100);propsAfter=await activeWatch.getByTestId('daily-props').innerText();}
+      assert.equal(propsAfter,propsBefore,'start only removes the active research card');
       assert.ok(await page.evaluate(()=>fetch('/api/watchlist').then(r=>r.json()).then(j=>j.rows.some(row=>row.id==='example-watch-list-row'))),'the research record remains in its read-only source');
       assert.equal(await page.locator('.ck-shell,.ck-new-nav').count(),0);
       await settingsNav.click();

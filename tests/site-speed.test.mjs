@@ -30,12 +30,19 @@ test('a page gets fingerprints, one import map, ready-made styles and the Google
   const sheet = await text(speed, '/one.css'); assert.equal(sheet, css.replace('/art/x.webp', `/art/x.webp?h=${hash('picture')}`), 'a stylesheet names its pictures by fingerprint');
   assert.ok(html.includes(`href="/one.css?v=3&h=${hash(sheet)}"`)); assert.ok(html.includes(`<script src="/plain.js?h=${hash('x()')}" defer fetchpriority="high">`), 'before the pictures'); assert.ok(html.includes('<img src="/pic.png"><a href="/plain.js">'), 'pictures and links in the page stay as they are'); assert.ok(html.includes('<link rel="manifest" href="/pic.png">'));
   const map = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports, a = `/m/a.mjs?h=${hash(readFileSync(join(root, 'm/a.mjs')))}`;
-  assert.deepEqual(map, { '/m/a.mjs': a, '/m/b.mjs?v=2': `/m/b.mjs?v=2&h=${hash('export const b = 1;')}`, '/m/c.mjs': `/m/c.mjs?h=${hash('export {};')}` });
+  assert.deepEqual(map, { '/m/a.mjs': a, '/m/b.mjs?v=2': `/m/b.mjs?h=${hash('export const b = 1;')}`, '/m/c.mjs': `/m/c.mjs?h=${hash('export {};')}` });
   assert.deepEqual([...html.matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]), [a, map['/m/b.mjs?v=2']], 'only what the page needs at once is loaded at once'); assert.ok(html.includes(`<script type="module" src="${a}" fetchpriority="high">`));
   assert.ok(html.indexOf('importmap') < html.indexOf('type="module"')); assert.doesNotMatch(html, /cdn\.tailwindcss|fonts\.googleapis/); assert.match(html, /<link rel="stylesheet" href="\/theme\/tailwind\.css\?h=[0-9a-f]{12}">\n<\/head>/, 'last in the head, where the builder put its styles');
   assert.equal(html.match(/GTM-TBKPG534/g).length, 1); assert.ok(html.indexOf('GTM-TBKPG534') < html.indexOf('</head>')); assert.ok(!html.includes(GTM));
-  put('m/b.mjs', 'export const b = 2;'); assert.ok((await text(speed, '/page.html')).includes(`/m/b.mjs?v=2&h=${hash('export const b = 2;')}`), 'an updated file has a new address');
+  put('m/b.mjs', 'export const b = 2;'); assert.ok((await text(speed, '/page.html')).includes(`/m/b.mjs?h=${hash('export const b = 2;')}`), 'an updated file has a new address');
   put('plain.html', '<html><head><script src="/plain.js"></script></head></html>'); assert.equal(await text(speed, '/plain.html'), '<html><head><script src="/plain.js"></script></head></html>', 'a page it does not understand goes out unchanged');
+});
+
+test('a script has one address, however the others write it, so it is loaded once and run once', async (t) => {
+  const { root, text } = little(t, { 'a.mjs': "import './c.mjs?v=2'; import './b.mjs';", 'b.mjs': "import './c.mjs';", 'c.mjs': 'export {};', 'page.html': '<!doctype html><html><head><meta charset="UTF-8" /><script type="module" src="/a.mjs?v=kept-1"></script></head></html>' });
+  const html = await text(createSiteSpeed({ root, recheckMs: 0 }), '/page.html'), map = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports;
+  assert.equal(map['/c.mjs?v=2'], `/c.mjs?h=${hash('export {};')}`); assert.equal(map['/c.mjs'], map['/c.mjs?v=2']);
+  const tag = html.match(/<script type="module" src="([^"]+)"/)[1]; assert.match(tag, /^\/a\.mjs\?v=kept-1&h=[0-9a-f]{12}$/, 'the address in a tag stays as written'); assert.equal(map['/a.mjs?v=kept-1'], tag); assert.ok(html.includes(`rel="modulepreload" href="${tag}"`));
 });
 
 test('a small copy of a picture goes out only while its original is unchanged', async (t) => {
@@ -79,6 +86,8 @@ test('the live server: named files are kept for good, anything else is asked for
     for (const address of new Set(own)) { const file = await get(address); assert.equal(file.status, 200, address); assert.equal(file.headers['cache-control'], 'public, max-age=31536000, immutable', address); assert.equal(hash(file.body), /h=([0-9a-f]{12})/.exec(address)[1], address);
       if (/\.m?js\?/.test(address)) for (const [, to] of file.body.toString().matchAll(/(?:from|import)\s*\(?\s*["'`]((?:\.{1,2}\/|\/)[^"'`\s$]+\.m?js(?:\?[^"'`\s]*)?)["'`]/g)) asked.add(new URL(to, 'http://x' + address).href.slice(8)); }
     assert.deepEqual(entries.filter((one) => asked.has(one)), [], page);
+    const scripts = new Map(); for (const [, address] of html.matchAll(/["'(](\/[^"'()\s]+\.m?js\?[^"'()\s]*h=[0-9a-f]{12})/g)) { const file = address.split('?')[0]; scripts.set(file, (scripts.get(file) ?? new Set()).add(address)); }
+    assert.deepEqual([...scripts.values()].filter((list) => list.size > 1).map((list) => [...list]), [], `${page}: one script under two addresses`);
   }
   const wrong = await get('/public-shell.js?h=000000000000'); assert.equal(wrong.status, 200); assert.equal(wrong.headers['cache-control'], 'private, no-store', 'a file under a fingerprint that is not its own is never kept');
   assert.match((await get('/public-shell.js')).headers['cache-control'], /max-age=0/); assert.equal((await get('/site-speed.mjs')).status, 404);
@@ -92,5 +101,8 @@ test('the Props page asks for its prices at once, and each answer is used once',
   assert.equal((await window.fetch('/api/court-kings/slate', { credentials: 'same-origin' })).id, 2); assert.equal((await window.fetch('/api/court-kings/slate')).id, 4, 'the next time it is asked for again');
   assert.equal((await window.fetch('/api/session')).id, 1); assert.equal((await window.fetch('/api/session')).id, 1); assert.equal((await window.fetch('/api/session', { method: 'POST' })).id, 5); assert.equal((await window.fetch('https://site.api.espn.com/x')).id, 6);
   assert.deepEqual(open('/props').marks, { 'data-ck-cards-wait': true }); assert.deepEqual(open('/dashboard', '#/live?tv=1').marks, {}, 'TV Mode draws everything at once, as before');
+  assert.equal(open('/').calls.length, 3, 'the homepage shows the same page'); assert.deepEqual(open('/').marks, { 'data-ck-cards-wait': true });
+  for (const page of ['/challenge-center', '/leaderboard']) { const other = open(page); assert.deepEqual(other.calls.map(([u]) => u), ['/api/session'], page); assert.deepEqual(other.marks, {}); assert.equal((await other.window.fetch('/api/session')).id, 1); assert.equal((await other.window.fetch('https://site.api.espn.com/x')).id, 2); }
+  const saved = open('/dashboard').window; await saved.fetch('/api/account/state', { method: 'PUT' }); assert.equal((await saved.fetch('/api/session')).id, 1); await saved.fetch('/api/profile', { method: 'POST' }); assert.equal((await saved.fetch('/api/session')).id, 6, 'after a new name was saved, the session is asked for again');
   assert.equal(open('/m').calls.length, 3); assert.equal(open('/dashboard', '#/?member=court-kings').calls.length, 3); assert.equal(open('/dashboard', '#/?member=results').calls.length, 1); assert.equal(open('/dashboard', '#/live?tv=1').calls.length, 0); assert.equal(open('/hub').calls.length, 0);
 });
