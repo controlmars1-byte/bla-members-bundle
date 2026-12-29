@@ -12,9 +12,22 @@ const GUEST_SIGNALS = ['King', 'Queen'];
 function publicContext(r,cached=false) {
  const event=espnId(r.espnGameId), player=espnId(r.espnPlayerId), score=r.verifiedScore, q=r.quarterRecord;
  const result={espnGameId:event,espnPlayerId:player,gameKey:str(r.gameKey)};
- if(score?.source==='espn_scoreboard_and_boxscore' && event && score.eventId===event && score.gameKey===r.gameKey && Number.isSafeInteger(score.awayScore) && Number.isSafeInteger(score.homeScore) && score.finalMargin===Math.abs(score.homeScore-score.awayScore)) result.verifiedScore={finalMargin:score.finalMargin};
+ if(score?.source==='espn_scoreboard_and_boxscore' && event && score.eventId===event && score.gameKey===r.gameKey && Number.isSafeInteger(score.awayScore) && Number.isSafeInteger(score.homeScore) && score.finalMargin===Math.abs(score.homeScore-score.awayScore)) {
+   result.verifiedScore={finalMargin:score.finalMargin};
+   // Rebuild from verified numbers only. Never copy provider or member free text.
+   if (/^[A-Z]{2,3}-[A-Z]{2,3}$/.test(r.gameKey) &&
+       [score.awayScore,score.homeScore].every(n=>n>=0 && n<1000)) {
+     const [away,home]=r.gameKey.split('-');
+     result.finalScoreLabel=away+' '+score.awayScore+' · '+home+' '+score.homeScore+' (Final)';
+   }
+ }
  if(q?.source==='balldontlie_box_quarter' && event && player && q.gameId===event && q.playerId===player && Number.isSafeInteger(q.q1ToQ3Seconds) && q.q1ToQ3Seconds>=0 && Number.isSafeInteger(q.q4Seconds) && q.q4Seconds>=0 && q.q4Seconds<=720) result.quarterRecord={gameId:event,playerId:player,q1ToQ3Seconds:q.q1ToQ3Seconds,q4Seconds:q.q4Seconds,source:q.source};
  if(cached && !result.verifiedScore && Number.isSafeInteger(score?.finalMargin)&&score.finalMargin>=0) result.verifiedScore={finalMargin:score.finalMargin};
+ if(cached && !result.finalScoreLabel && event && result.verifiedScore) {
+   const parts=/^([A-Z]{2,3}) (\d{1,3}) · ([A-Z]{2,3}) (\d{1,3}) \(Final\)$/.exec(str(r.finalScoreLabel));
+   if(parts && parts[1]+'-'+parts[3]===r.gameKey && Math.abs(parts[2]-parts[4])===result.verifiedScore.finalMargin)
+     result.finalScoreLabel=parts[0];
+ }
  return result;
 }
 // A grade is only shown when the official final stat itself agrees with it.
