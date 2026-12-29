@@ -264,7 +264,7 @@ test('Top Prop Results 54-play Elite slate filters exclusively through 1 Signal 
   const kingHtml = renderPropScorecardHtml({ scorecardData: graded, tab: 'all', selectedSignal: 'King' });
   assert.match(kingHtml, /ck-sc-count-total">4</);
   assert.match(kingHtml, /ck-sc-count-hits">4</);
-  assert.match(kingHtml, /Show All Elite \(54\)/);
+  assert.match(kingHtml, /Show All Results \(54\)/);
 
   // Clicking Queen Alt Lines exclusively filters to Elite + Queen Alt Lines -> 54 changes to 3 & displays Saved Alt Line: Over 14.5!
   const queenHtml = renderPropScorecardHtml({ scorecardData: graded, tab: 'all', selectedSignal: 'Queen' });

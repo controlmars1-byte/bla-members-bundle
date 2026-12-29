@@ -3,7 +3,7 @@ import { summarizeScorecard } from './top-group.mjs';
 const names = new Map([['King','King Props'],['Queen','Queen Alt Lines']]);
 
 export function describeSignalAudit(data, date, signal) {
-  const label = names.get(signal) || 'All Elite';
+  const label = names.get(signal) || 'All Results';
   const prefix = date + ' · ' + label + ': ';
   if (data?.slateDate !== date || (signal && !names.has(signal))) return prefix + 'No saved breakdown.';
   const group = signal ? data.signalsBreakdown?.[signal] : data;
@@ -28,7 +28,7 @@ async function openAudit() {
     if (!response.ok) throw new Error('unavailable');
     output.textContent = describeSignalAudit(await response.json(), date, signal);
   } catch {
-    output.textContent = date + ' · ' + (names.get(signal) || 'All Elite') + ': Saved results are unavailable.';
+    output.textContent = date + ' · ' + (names.get(signal) || 'All Results') + ': Saved results are unavailable.';
   }
 }
 if (typeof document !== 'undefined') void openAudit();
