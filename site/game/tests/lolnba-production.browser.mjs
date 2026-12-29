@@ -90,6 +90,13 @@ try {
       const schedule=requestAnimationFrame.bind(window);
       window.requestAnimationFrame=fn=>setTimeout(()=>schedule(fn),60);
     });
+    // A lobby that has been checked stops drawing until all four are ready. Otherwise each one makes the next slower to open.
+    await p.addInitScript(()=>{
+      const schedule = window.requestAnimationFrame, waiting = [];
+      let hold = false;
+      window.requestAnimationFrame = fn => hold ? waiting.push(fn) : schedule.call(window,fn);
+      window.holdPicture = on => { hold = on; if (!on) for (const fn of waiting.splice(0)) schedule.call(window,fn); };
+    });
     await p.addInitScript(()=>{
       const samples = window.raceFrames = {full:[],light:[]};
       requestAnimationFrame(function measure(at) {
@@ -109,9 +116,11 @@ try {
     await p.selectOption("#quality","light");
     assert.equal(await p.locator("#app").getAttribute("data-graphics"),"light");
     if (i===1) await p.selectOption("#quality","auto");
+    await p.evaluate(()=>window.holdPicture(true));
     pages.push(p);
     console.log("Member lobby ready",i+1);
   }
+  for (const p of pages) await p.evaluate(()=>window.holdPicture(false));
   const [a,b]=pages;
   console.log("Hoops toggle");
   await a.locator("#btn-hoops").click();
