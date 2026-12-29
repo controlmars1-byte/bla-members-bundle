@@ -271,10 +271,11 @@
     @media (min-width: 701px) { html[data-ck-ui-theme] body > header.ck-page-nav { min-height: 102px !important; } }
   </style>
   <script src="/gemini/ck-ui-theme.js"></script>
-  <!-- This page is always red and black (owner, 27 Dec 2026). The member's saved theme is not changed and returns on the next page. -->
-  <script>document.documentElement.setAttribute("data-ck-ui-theme","red-black")</script>
+  <!-- Challenge Center 3D Lobby is always obsidian black and neon emerald green. -->
+  <script>document.documentElement.setAttribute("data-ck-ui-theme","green-black");document.documentElement.setAttribute("data-ck-page-look","green-black");</script>
   <link rel="stylesheet" href="/gemini/ck-ui-theme.css?v=s4-2" />
-  <link rel="stylesheet" href="/gemini/challenge-red.css?v=1" />
+  <link rel="stylesheet" href="/gemini/challenge-red.css?v=lobby-1" />
+  <link rel="stylesheet" href="/gemini/challenge-lobby-3d.css?v=lobby-1" />
 </head>
 <body class="p-3 sm:p-5 lg:p-6 ck-challenge-court">
   <header class="ck-page-nav mb-4">
@@ -295,13 +296,100 @@
       </a>
     </div>
   </header>
-  <!-- Main Dashboard Container -->
-  <div class="sa-page max-w-[1440px] mx-auto flex flex-col gap-4">
+  <!-- Main 3D Lobby Console Container -->
+  <div class="sa-page ck-lobby-page max-w-[1440px] mx-auto flex flex-col gap-4" data-ck-lobby-3d>
 
-    <!-- MAIN GRID: STREET ARENA, PROGRESS PANELS, JOIN CONTROLS -->
+    <!-- LEFT 3D LOBBY SIDEBAR RAIL -->
+    <aside class="ck-lobby-rail" aria-label="Challenge Lobby Navigation" data-lobby-rail>
+      <div class="ck-lobby-brand">
+        <i class="ck-lobby-brand-ball" aria-hidden="true"></i>
+        <div class="ck-lobby-brand-copy">
+          <strong>COURT KINGZ</strong>
+          <span>3D Challenge Lobby</span>
+        </div>
+      </div>
+
+      <!-- 2 Square Glowing 3D Quick-Action Tiles -->
+      <div class="ck-lobby-tiles">
+        <button type="button" class="ck-lobby-tile" data-lobby-action="chest">
+          <span class="ck-lobby-tile-tag">L10</span>
+          <img src="/art/ladder/token-chest.webp" alt="" width="48" height="48" />
+          <span>CHEST</span>
+        </button>
+        <a class="ck-lobby-tile is-gold" href="/game/index.html">
+          <span class="ck-lobby-tile-tag">3D</span>
+          <img src="/art/ladder/money-ball.webp" alt="" width="48" height="48" />
+          <span>LOL NBA</span>
+        </a>
+      </div>
+
+      <!-- Vertical 3D Lobby Navigation -->
+      <nav class="ck-lobby-nav" aria-label="Lobby rooms">
+        <p class="ck-lobby-nav-label">Arcade &amp; Ladder</p>
+        <button type="button" class="ck-lobby-nav-item is-active" data-lobby-nav="arena" data-lobby-action="arena">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"/></svg>
+          <span>Lobby Arena</span>
+          <span class="ck-lobby-nav-badge">Live</span>
+        </button>
+        <button type="button" class="ck-lobby-nav-item" data-lobby-nav="straight-shot" data-lobby-action="fullscreen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c4 3.6 4 9.2 0 12.8M18.4 5.6c-4 3.6-4 9.2 0 12.8"/></svg>
+          <span>Straight Shot</span>
+        </button>
+        <a class="ck-lobby-nav-item" href="/game/index.html" data-lobby-nav="lol-nba">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>
+          <span>LOL NBA 3D</span>
+        </a>
+        <button type="button" class="ck-lobby-nav-item" data-lobby-nav="games" data-lobby-action="all-games">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>All 10 Games</span>
+          <span class="ck-lobby-nav-badge">10</span>
+        </button>
+
+        <p class="ck-lobby-nav-label">Live Slate</p>
+        <button type="button" class="ck-lobby-nav-item" data-lobby-nav="picks" data-lobby-action="picks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>AI Ladder Picks</span>
+        </button>
+        <button type="button" class="ck-lobby-nav-item" data-lobby-nav="leaderboard" data-lobby-action="leaderboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>
+          <span>Leaderboard</span>
+        </button>
+        <a class="ck-lobby-nav-item" href="/dashboard#/?member=court-kings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-6"/></svg>
+          <span>Props Board</span>
+        </a>
+      </nav>
+
+      <div class="ck-lobby-rail-foot">
+        <strong>Virtual Play Coins</strong>
+        No cash value · 18+ entertainment &amp; stats only.
+      </div>
+    </aside>
+
+    <!-- TOP 3D LOBBY HUD BAR -->
+    <div class="ck-lobby-hud" data-lobby-hud>
+      <div class="ck-lobby-hud-left">
+        <span class="ck-lobby-pill is-badge"><i class="ck-lobby-live-dot" aria-hidden="true"></i><span data-lobby-level-text>10 Levels</span></span>
+        <button type="button" class="ck-lobby-pill" data-lobby-action="all-games">All 10 Games</button>
+        <a class="ck-lobby-pill is-gold" href="/game/index.html">LOL NBA 3D</a>
+      </div>
+      <div class="ck-lobby-hud-right">
+        <div class="ck-lobby-meter" aria-label="Token vault progress">
+          <img class="ck-lobby-meter-icon" src="/art/ladder/token-chest.webp" alt="" width="22" height="22" />
+          <div class="ck-lobby-meter-body">
+            <div class="ck-lobby-meter-top"><span>Tokens</span><b data-lobby-tokens-val>0</b></div>
+            <div class="ck-lobby-bar"><i data-lobby-tokens-bar style="--pct:4%"></i></div>
+          </div>
+        </div>
+        <button type="button" class="ck-lobby-pill" data-lobby-action="chest"><span data-lobby-coins-text>Play Coins</span></button>
+        <button type="button" class="ck-lobby-pill" data-lobby-action="sound" aria-pressed="true"><span>Sound On</span></button>
+      </div>
+    </div>
+
+    <!-- MAIN GRID: STREET ARENA, PROGRESS PANELS, JOIN CONTROLS, LIVE CHAT DOCK -->
     <div class="sa-main grid grid-cols-1 gap-4 items-stretch">
 
-      <!-- CENTER MAIN VIEWPORT: THREE.JS 3D CANVAS -->
+      <!-- CENTER MAIN VIEWPORT: THREE.JS 3D CANVAS + MILESTONES + 3D GAME CARDS -->
       <section class="sa-arena glass-card rounded-2xl p-3 flex flex-col gap-2.5" aria-labelledby="ladder-arena-title">
         <div class="ck-arena-heading">
           <h1 id="ladder-arena-title" class="sr-only">NBA Ladder Challenge 10 Levels</h1>
@@ -330,6 +418,105 @@
           </div>
 
         </div>
+
+        <!-- 3D CHALLENGE MILESTONES STRIP (Live Telemetry Only) -->
+        <div class="ck-lobby-milestones" data-lobby-milestones>
+          <div class="ck-lobby-section-head">
+            <h2>Challenge Milestones</h2>
+            <button type="button" class="ck-lobby-see-all" data-lobby-action="all-games">See All 10</button>
+          </div>
+          <div class="ck-lobby-ach-grid">
+            <article class="ck-lobby-ach-card">
+              <div class="ck-lobby-ach-icon"><img src="/art/ladder/badge-7.webp" alt="" width="34" height="34" /></div>
+              <div class="ck-lobby-ach-body">
+                <strong>Ladder Climb</strong>
+                <small>Unlock a new game each level</small>
+                <div class="ck-lobby-ach-foot"><span>Progress</span><span data-lobby-ach-level-val>— / 10</span></div>
+                <div class="ck-lobby-bar"><i data-lobby-ach-level-bar style="--pct:10%"></i></div>
+              </div>
+            </article>
+            <article class="ck-lobby-ach-card">
+              <div class="ck-lobby-ach-icon"><img src="/art/ladder/badge-5.webp" alt="" width="34" height="34" /></div>
+              <div class="ck-lobby-ach-body">
+                <strong>Hot Streak</strong>
+                <small>Straight Shot best run</small>
+                <div class="ck-lobby-ach-foot"><span>Best Run</span><span data-lobby-ach-streak-val>0 / 10</span></div>
+                <div class="ck-lobby-bar"><i data-lobby-ach-streak-bar style="--pct:4%"></i></div>
+              </div>
+            </article>
+            <article class="ck-lobby-ach-card">
+              <div class="ck-lobby-ach-icon"><img src="/art/ladder/token-chest.webp" alt="" width="34" height="34" /></div>
+              <div class="ck-lobby-ach-body">
+                <strong>Token Vault</strong>
+                <small>Level 10 Chest jackpot bank</small>
+                <div class="ck-lobby-ach-foot"><span>Vault</span><span data-lobby-ach-tokens-val>0 / 1,000</span></div>
+                <div class="ck-lobby-bar"><i data-lobby-ach-tokens-bar style="--pct:4%"></i></div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- 3D ARCADE ROOMS SHOWCASE -->
+        <div class="ck-lobby-games" data-lobby-games>
+          <div class="ck-lobby-section-head">
+            <h2>3D Arcade Rooms</h2>
+            <span class="ck-lobby-nav-badge">Play Free · No Cash Value</span>
+          </div>
+          <div class="ck-lobby-game-grid">
+            <div class="ck-lobby-game-card">
+              <div class="ck-lobby-game-art">
+                <img class="is-cover" src="/art/ladder/street-steps-4.webp" alt="" loading="lazy" />
+              </div>
+              <span class="ck-lobby-game-pill"><i class="ck-lobby-live-dot" aria-hidden="true"></i>Live Court</span>
+              <div class="ck-lobby-game-foot">
+                <div class="ck-lobby-game-copy">
+                  <strong>Straight Shot</strong>
+                  <span>3D slingshot hoops &amp; wind physics</span>
+                </div>
+                <button type="button" class="ck-lobby-play-btn" data-lobby-action="fullscreen" aria-label="Play Straight Shot full screen">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <a class="ck-lobby-game-card is-gold" href="/game/index.html">
+              <span class="ck-lobby-game-pill">3D Kart Arena</span>
+              <div class="ck-lobby-game-hero-icons" aria-hidden="true">
+                <img class="is-side" src="/art/ladder/badge-8.webp" alt="" width="42" height="42" loading="lazy" />
+                <img src="/art/ladder/money-ball.webp" alt="" width="58" height="58" loading="lazy" />
+                <img class="is-side is-side-r" src="/art/ladder/badge-10.webp" alt="" width="42" height="42" loading="lazy" />
+              </div>
+              <div class="ck-lobby-game-foot">
+                <div class="ck-lobby-game-copy">
+                  <strong>LOL NBA 3D</strong>
+                  <span>Jump into the 3D basketball kart track</span>
+                </div>
+                <span class="ck-lobby-play-btn" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                </span>
+              </div>
+            </a>
+
+            <div class="ck-lobby-game-card">
+              <span class="ck-lobby-game-pill">10 Level Unlocks</span>
+              <div class="ck-lobby-game-hero-icons" aria-hidden="true">
+                <img class="is-side" src="/art/ladder/badge-3.webp" alt="" width="42" height="42" loading="lazy" />
+                <img src="/art/ladder/badge-7.webp" alt="" width="58" height="58" loading="lazy" />
+                <img class="is-side is-side-r" src="/art/ladder/badge-9.webp" alt="" width="42" height="42" loading="lazy" />
+              </div>
+              <div class="ck-lobby-game-foot">
+                <div class="ck-lobby-game-copy">
+                  <strong>10 Level Games</strong>
+                  <span>Blitz · Trick Shot · Bank · Money Ball</span>
+                </div>
+                <button type="button" class="ck-lobby-play-btn" data-lobby-action="all-games" aria-label="Open all 10 level games">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Active ladder summary and the compact leaderboard share one box under the 3D court. Swap lives on each leaderboard row. -->
         <div class="lb-combined" data-ladder-combined>
           <div id="ladder-balls"></div>
@@ -382,6 +569,14 @@
 
       <!-- Pick a source and an amount, then Start Ladder Challenge joins at the ladder's current level. -->
       <aside class="glass-card ladder-picker" aria-label="Ladder leaderboard source and amount" data-ladder-picker>
+        <div class="ck-lobby-chest-hero">
+          <div class="ck-lobby-chest-copy">
+            <span class="ck-lobby-chest-kicker">Level 10 Chest Bonus</span>
+            <strong>Climb The Ladder</strong>
+            <span>Follow the AI Ladder with Play Coins &amp; unlock all 10 games.</span>
+          </div>
+          <img class="ck-lobby-chest-art" src="/art/ladder/token-chest.webp" alt="" width="78" height="64" />
+        </div>
         <!-- One source, so it is a heading, not a button (owner, 27 Dec 2026). The hidden inputs keep the source for the scripts. -->
         <h2 class="ladder-copy-ai">Copy AI</h2>
         <div class="ck-arena-coins" data-ladder-total-coins hidden role="status">
@@ -412,13 +607,35 @@
           <div class="ck-level-cards-grid" data-level-cards-grid></div>
         </div>
       </aside>
+
+      <!-- RIGHT DOCK LIVE CHAT SLOT (Hosts real .lc-chat on desktop; auth-aware prompt otherwise) -->
+      <section class="ck-lobby-chat-dock glass-card" aria-label="Live Ladder Chat" data-lobby-chat-dock>
+        <div class="ck-lobby-chat-dock-head">
+          <strong><i class="ck-lobby-live-dot" aria-hidden="true"></i>Live Ladder Room</strong>
+          <span class="ck-lobby-chat-dock-pill">Live Chat</span>
+        </div>
+        <div class="ck-lobby-chat-slot" data-lobby-chat-slot></div>
+        <div class="ck-lobby-chat-fallback ck-lobby-chat-guest">
+          <p>Sign in as a member to join the shared 3D court, race other balls live, and chat with your ladder room.</p>
+          <div class="ck-lobby-chat-fallback-actions">
+            <a class="is-primary" href="/join">Start Free</a>
+            <a class="is-ghost" href="/sign-in">Sign In</a>
+          </div>
+        </div>
+        <div class="ck-lobby-chat-fallback ck-lobby-chat-member">
+          <p>Start the AI Ladder above to unlock your live room chat and shoot alongside members on the shared 3D court.</p>
+          <div class="ck-lobby-chat-fallback-actions">
+            <button type="button" class="is-primary" data-lobby-action="chest">Join AI Ladder</button>
+          </div>
+        </div>
+      </section>
     </div>
 
 
     <section class="grid grid-cols-1 gap-4" data-ladder-panels>
       <article class="glass-card rounded-2xl p-4 ladder-last-three">
         <div class="lp-head">
-          <h2 data-days-title><img src="/art/ladder-props/title-red.webp" alt="AI LADDER CHALLENGE PROPS"></h2>
+          <h2 data-days-title><img src="/art/ladder-props/title.webp" alt="AI LADDER CHALLENGE PROPS"></h2>
         </div>
         <div id="tiffany-last-three" class="lp-grid text-sm text-white" aria-live="polite"></div>
       </article>
@@ -1397,7 +1614,8 @@
   <script src="/gemini/ck-leaderboard-preview.js?v=bell-1" defer></script>
   <script src="/gemini/day7-reference.js" defer></script>
   <script src="/gemini/challenge-ladder.js?v=arena-coins-6" defer></script>
-  <script src="/gemini/challenge-center.js?v=arena-coins-1" defer></script>
+  <script src="/gemini/challenge-center.js?v=lobby-1" defer></script>
+  <script src="/gemini/challenge-lobby-3d.js?v=lobby-1" defer></script>
   <script src="/gemini/profile.js?v=ball3d-1" defer></script>
   <script src="/gemini/ck-tiffany-alerts.js?v=3d-bell-2" defer></script>
   <script src="/gemini/ck-nav.js?v=s4-2" defer></script>
