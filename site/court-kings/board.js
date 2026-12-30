@@ -404,8 +404,13 @@ function resolveActiveCourtZone(row, pickedZoneId) {
   return bestId;
 }
 
+function hasShotZoneData(row) {
+  return CK_ZONES.some(zone => (row.zoneMode !== 'three' || zone.isThree) &&
+    Number.isFinite(row.zones?.[zone.id]?.fga) && row.zones[zone.id].fga > 0);
+}
+
 function renderInteractiveCourtStage(row, pickedZoneId, isBeginner = false) {
-  if (!row.isScoringMarket) return '';
+  if (!hasShotZoneData(row)) return '';
   const z = row.zones || {};
   const side = row.side;
   const isThreeOnly = row.zoneMode === 'three';
@@ -1695,10 +1700,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   // Two or three plain points about the player, on the Beginner card and in Player Details.
-  function renderThingsToKnow(r) {
+  function renderThingsToKnow(r, onCard = false) {
     const points = buildBeginnerConsiderations(r).slice(0, 3);
-    return points.length ? `
-      <div class="cks-know" data-testid="ck-things-to-know">
+    return points.length || onCard ? `
+      <div class="cks-know${onCard ? ' cks-card-know' : ''}" data-testid="ck-things-to-know">
         <div class="cks-bcard-consider-title">Things to know</div>
         <ul class="cks-bcard-consider">${points.map(c => `<li><span class="cks-dot is-${c.tone}" aria-hidden="true"></span><span>${esc(c.text)}</span></li>`).join('')}</ul>
       </div>` : '';
@@ -1751,7 +1756,22 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     `;
   }
 
-  // Desktop Beginner card, three across. Everything else about the player opens in Player Details.
+  function renderCardScore(score) {
+    const { value, label, tone } = breakdownScorePresentation(score);
+    return `<div class="cks-card-score is-${tone}">
+      <span class="cks-sr-only">Score</span>
+      <div class="cks-card-score-track"${value == null ? ' aria-hidden="true"' : ` role="meter" aria-label="Court Kings Score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"`}>
+        <span style="width:${value ?? 0}%"></span>
+      </div>
+      <strong>${label}</strong>
+    </div>`;
+  }
+
+  function renderCardZonesButton(r) {
+    return hasShotZoneData(r) ? `<button type="button" class="cks-btn cks-btn-touch cks-zones-action" data-act="open-mobile-breakdown" data-id="${esc(r.id)}">Zones</button>` : '';
+  }
+
+  // Beginner cards share one layout at every width.
   function renderBeginnerCard(r, selected, locallyQualifiedKing) {
     const b = r.breakdown;
     const ns = r.nbaStats;
@@ -1770,7 +1790,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     return `
       <article class="cks-bcard cks-b3 ${r.isKingSignal ? 'is-king-signal' : ''}" data-testid="ck-beginner-card" data-act="view-details" data-id="${esc(r.id)}" style="--card-team:${esc(NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed')};">
         <div class="cks-b3-top" data-testid="ck-card-teamhead">
-          <span class="cks-b3-score is-${scoreTone}"><span class="cks-sr-only">Rank </span>${rankArt(r.displayRank, { green: 'good', red: 'bad' }[scoreTone] || 'mid')} <b><span class="cks-sr-only">Score </span>${r.score.toFixed(1)}</b></span>
+          <span class="cks-b3-score is-${scoreTone}"><span class="cks-sr-only">Rank </span>${rankArt(r.displayRank, { green: 'good', red: 'bad' }[scoreTone] || 'mid')} </span>
           ${memberActions() ? `<button type="button" class="cks-star ${starred ? 'is-on' : ''}" data-act="star" data-id="${esc(r.id)}" aria-label="Bookmark ${esc(r.player)}">${starred ? '★' : '☆'}</button>` : ''}
         </div>
         <div class="cks-bcard-head">
@@ -1778,7 +1798,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             ${withQualifiedKingPortrait(renderPlayerAvatar(r, 'cks-avatar-lg', 'beginner-card'), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
             <div>
               <div class="cks-player-name">
-                <span><button type="button" class="cks-b3-name" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button></span>
+                <span><button type="button" class="cks-b3-name cks-prop-player-label" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button></span>
                 ${r.questionable ? '<span class="cks-q-badge" title="Questionable on the injury report">Questionable</span>' : ''}
               </div>
               <div class="cks-b3-team">${esc(teamCityName(r.team))}</div>
@@ -1799,10 +1819,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ${tile('Last 5', l5.pct === null ? '—' : l5.pct + '%', heat(l5.pct === null ? NaN : l5.pct), l5.pct === null ? 'Not enough decided games' : `${l5.hits} of ${l5.decided} decided games`)}
         </div>
         ${state.ps.threePaMode && ns?.fg3aPerGame != null ? `<div class="cks-sub">3-point shots: <b>${ns.fg3aPerGame.toFixed(1)}</b> tried · <b>${ns.fg3mPerGame?.toFixed(1) ?? '—'}</b> made</div>` : ''}
-        ${renderThingsToKnow(r)}
-        ${memberActions() ? `<button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}" data-testid="ck-beginner-add-slip">
-          ${inList ? '✓ In Slip' : '<span class="cks-plus">+</span> Add to Slip'}
-        </button>` : ''}
+        ${renderCardScore(r.score)}
+        ${renderThingsToKnow(r, true)}
+        <div class="cks-card-actions">
+          ${renderCardZonesButton(r)}
+          ${memberActions() ? `<button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}" data-testid="ck-beginner-add-slip">
+            ${inList ? '✓ In Slip' : '<span class="cks-plus">+</span> Add to Slip'}
+          </button>` : ''}
+        </div>
       </article>
     `;
   }
@@ -1825,6 +1849,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const thirdValue = selected.isScoringMarket ? b.zonePts : b.pacePts;
     const thirdTone = propIndicatorTone(thirdAvailable, thirdValue, 0.05);
     const ns = selected.nbaStats;
+    const showZones = hasShotZoneData(selected);
     const altObj =
       selected.side === 'over' &&
       selected.queenAltLine &&
@@ -2072,12 +2097,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
       ${last10BoxHtml}
 
-      ${selected.isScoringMarket ? `
-        <div class="cks-card-box cks-graffiti-shotzones" data-testid="ck-breakdown-shotzones-under-last10">
+      ${showZones ? `
+        <div class="cks-card-box cks-graffiti-shotzones" tabindex="-1" data-testid="ck-breakdown-shotzones-under-last10">
           <div class="cks-graffiti-sz-head">
             <span class="cks-sr-only">${isBeginner ? 'Where this player takes their shots' : 'Shot zones'}</span>
             <img class="cks-graffiti-sz-banner" src="/court-kings/court-art/Shot-Zones-Header.webp" alt="Shot Zones · Court-Kingz.com" width="851" height="382">
-            <span class="cks-graffiti-sz-pts ${b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesAvailable ? `${fmtSigned(b.zonePts)} pts` : 'Unavailable'}</span>
+            <span class="cks-graffiti-sz-pts ${b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}${b.zonesAvailable && !b.zonesSkipped ? '' : ' cks-sz-context'}">${b.zonesAvailable && !b.zonesSkipped ? `${fmtSigned(b.zonePts)} pts` : 'Context only'}</span>
           </div>
           ${renderInteractiveCourtStage(selected, state.pickedZoneId, isBeginner)}
           ${topZoneNote}
@@ -3502,7 +3527,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             ${withQualifiedKingPortrait(renderPlayerAvatar(r, '', 'pro-desktop-row'), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
             <div>
               <div class="cks-player-name">
-                <span>${`<button type="button" class="cks-pro-name-link" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button>`}</span>
+                <span>${`<button type="button" class="cks-pro-name-link cks-prop-player-label" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button>`}</span>
                 <small class="cks-neu">${esc(teamCityName(r.team))}</small>
                 ${r.questionable ? '<span class="cks-q-badge" title="Questionable on the injury report">Questionable</span>' : ''}
                 ${r.coinEligible ? '<span class="cks-coin-tag">Coins</span>' : ''}
@@ -3522,15 +3547,15 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <td><span class="${paceTone}" data-ck-indicator="${propIndicatorTone(state.includePace && b.paceAvailable, b.pacePts, 0.05)}">${!b.paceAvailable ? '—' : fmtSigned(b.pacePts)}</span></td>
         <td>${fmtRankDelta(r.rankDelta)}</td>
         <td style="text-align:right;">
-          <span class="cks-score-cell">
-            <span class="cks-score-val" data-ck-indicator="${breakdownScorePresentation(r.score).tone}">${breakdownScorePresentation(r.score).label}</span>
-            <span class="cks-score-bar ${r.score > 60 ? 'is-hi' : r.score >= 50 ? 'is-low' : 'is-bad'}"><span style="width:${Math.round(r.score)}%"></span></span>
-          </span>
+          ${renderCardScore(r.score)}
         </td>
-        <td style="text-align:right;">
-          ${memberActions() ? `<button type="button" class="cks-btn cks-btn-sm cks-compact-slip ${inList ? 'cks-btn-green' : ''}" data-act="toggle-list" data-id="${esc(r.id)}">
-            ${inList ? '✓ In Slip' : '+ Add'}
-          </button>` : ''}
+        <td class="cks-table-card-actions">
+          <div class="cks-card-actions">
+            ${renderCardZonesButton(r)}
+            ${memberActions() ? `<button type="button" class="cks-btn cks-btn-sm cks-compact-slip ${inList ? 'cks-btn-green' : ''}" data-act="toggle-list" data-id="${esc(r.id)}">
+              ${inList ? '✓ In Slip' : '+ Add'}
+            </button>` : ''}
+          </div>
         </td>
       </tr>
     `;
@@ -3560,7 +3585,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             ${withQualifiedKingPortrait(renderPlayerAvatar(r, '', 'pro-mobile-card'), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
             <div>
               <div class="cks-player-name">
-                <span>${esc(r.player)}</span>
+                <span class="cks-prop-player-label">${esc(r.player)}</span>
                 ${r.questionable ? '<span class="cks-q-badge" title="Questionable on the injury report">Questionable</span>' : ''}
                 ${r.coinEligible ? '<span class="cks-coin-tag">Coins</span>' : ''}
               </div>
@@ -3578,20 +3603,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <span>Zones: <b class="${!b.zonesSkipped && b.zonesAvailable && b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesSkipped ? '<span aria-hidden="true">N/A</span><span class="cks-sr-only">Shot zones not applicable to this market</span>' : !b.zonesAvailable ? 'Unavailable' : fmtSigned(b.zonePts)}</b></span>
           <span>Pace: <b data-ck-indicator="${propIndicatorTone(state.includePace && b.paceAvailable, b.pacePts, 0.05)}">${b.paceAvailable ? fmtSigned(b.pacePts) : '—'}</b></span>
         </div>
-        <div class="cks-mobile-heat" data-heat-tone="${heatTone}" style="--ck-fill:${heatPct ?? 0}%">
-          <div class="cks-mobile-heat-row">
-            <span>Score Heat</span>
-            <b>${heatPct == null ? 'Unavailable' : heatPct.toFixed(1)}</b>
-          </div>
-          <div class="cks-mobile-heat-bar"${heatPct == null ? ' aria-hidden="true"' : ` role="meter" aria-label="Score Heat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${heatPct}"`}>
-            <i aria-hidden="true" style="width:var(--ck-fill)"></i>
-            <span class="cks-heat-tick" style="--tick:50%" aria-hidden="true">50</span>
-            <span class="cks-heat-tick" style="--tick:60%" aria-hidden="true">60</span>
-          </div>
-        </div>
-        <div class="cks-mcard-actions">
-          <button type="button" class="cks-btn cks-btn-touch cks-zones-action" style="flex:1;" data-act="open-mobile-breakdown" data-id="${esc(r.id)}">Zones</button>
-          ${memberActions() ? `<button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" style="flex:1;" data-act="toggle-list" data-id="${esc(r.id)}">
+        ${renderCardScore(r.score)}
+        ${renderThingsToKnow(r, true)}
+        <div class="cks-mcard-actions cks-card-actions">
+          ${renderCardZonesButton(r)}
+          ${memberActions() ? `<button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}">
             ${inList ? '✓ In Slip' : '<span class="cks-plus">+</span> Add to Slip'}
           </button>` : ''}
         </div>
@@ -3607,7 +3623,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     captureOpenDrops();
     state.mode = getExperienceMode();
     const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 760;
-    const isBeginner = state.mode === 'beginner' && !isMobileViewport;
+    const showBeginnerCards = state.mode === 'beginner';
+    const isBeginner = showBeginnerCards && !isMobileViewport;
 
     // Separate Postgame Prop Scorecard sub-page (reachable from Court Kings without adding a main nav tab)
     if (state.subPage === 'scorecard') {
@@ -3775,7 +3792,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const conflicts = collectConflictExplanations(diagnostics, orderedRows.length, ds, isBeginner);
 
     stableBody.render(`
-      <div class="cks-grid ${isBeginner ? 'is-beginner' : ''}">
+      <div class="cks-grid ${showBeginnerCards ? 'is-beginner' : ''}">
         <!-- Left Navigation & Zero-Scrollbar Simple-English / Pro Filters Rail -->
         <aside class="cks-rail" aria-label="Court Kings views and filters">
           ${PUBLIC_PAGE ? '' : renderInlineRailFilters(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}
@@ -3839,7 +3856,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               `).join('') : `<p class="cks-sub" style="margin:0 0 10px;">${state.slate.props.length === 0 ? 'No active pre-game NBA targets are posted yet for this window. Court Kings refreshes automatically every 15 minutes as the next NBA schedule opens.' : 'Clear filters or switch Over / Under / Both to see all available players.'}</p>`}
               ${activeFilterCount || state.q || state.market !== 'all' || state.view !== 'rankings' ? `<button type="button" class="cks-btn cks-btn-sm" data-act="reset-filters">${isBeginner ? 'Clear filters' : 'Reset filters'}</button>` : ''}
             </div>
-          ` : isBeginner ? `
+          ` : showBeginnerCards ? `
             <!-- BEGINNER MODE: Clean 3D Guided Player Cards -->
             <div data-testid="ck-beginner-results">
               <div class="cks-bcard-grid">
@@ -3865,7 +3882,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                     <th><button type="button" class="cks-th-btn" data-act="sort-col" data-col="pace">Pace ${state.sort === 'pace' ? (state.dir === 'asc' ? '↑' : '↓') : ''}</button></th>
                     <th><button type="button" class="cks-th-btn" data-act="sort-col" data-col="move">Rank Δ ${state.sort === 'move' ? (state.dir === 'asc' ? '↑' : '↓') : ''}</button></th>
                     <th style="text-align:right;"><button type="button" class="cks-th-btn" data-act="sort-col" data-col="score">Score ${state.sort === 'score' ? (state.dir === 'asc' ? '↑' : '↓') : ''}</button></th>
-                    <th style="text-align:right;">Slip</th>
+                    <th class="cks-table-card-actions">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -4426,6 +4443,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       }
       render();
       filtersPortalEl.querySelector('.cks-drawer [data-act="close-drawer"]')?.focus({ preventScroll: true });
+      if (act === 'open-mobile-breakdown') {
+        const zonesPanel = filtersPortalEl.querySelector('[data-testid="ck-breakdown-shotzones-under-last10"]');
+        zonesPanel?.focus({ preventScroll: true });
+        zonesPanel?.scrollIntoView({ block: 'start' });
+      }
       return;
     }
     if (act === 'close-drawer') {

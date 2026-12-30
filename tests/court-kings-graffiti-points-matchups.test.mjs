@@ -4,12 +4,12 @@ import {readFileSync} from 'node:fs';
 
 const read = file => readFileSync(new URL(`../site/court-kings/${file}`, import.meta.url), 'utf8');
 
-test('visible score displays drop the /100 suffix while the 0-100 meter and 50 marker stay', () => {
+test('visible score displays drop the /100 suffix while the 0-100 meter stays', () => {
   const board = read('board.js');
   assert.equal(board.includes("toFixed(1)}/100"), false);
   assert.equal(board.includes("toFixed(1) + '/100'"), false);
   assert.match(board, /aria-valuemax="100"/);
-  assert.match(board, /class="cks-heat-tick" style="--tick:50%" aria-hidden="true">50<\/span>/);
+  assert.match(board, /role="meter" aria-label="Court Kings Score" aria-valuemin="0" aria-valuemax="100"/);
 });
 
 test('Shot Zones points badge is enlarged with outlined graffiti and keeps semantic colours', () => {

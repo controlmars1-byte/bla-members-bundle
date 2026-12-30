@@ -82,7 +82,8 @@ test('live text at phone and desktop size: names, prop labels and minutes change
       }
       for (const name of ['STEADY', 'LEVEL']) assert.equal(await row(name).locator('.cks-warn-tag').count(), 0);
       const level = row('LEVEL').locator('.cks-min-delta'); if (await level.count()) assert.equal(await level.getAttribute('class'), 'cks-min-delta', 'no change is neither good nor bad');
-      assert.equal((await row('CLIMBER').locator(width === 390 ? '.cks-player-name > span' : '.cks-pro-name-link').first().evaluate(style)).font, width === 390 ? 'CK Matchup' : 'CK Matchup Plain');
+      // v01: player names use the approved Inter green lettering
+      assert.equal((await row('CLIMBER').locator(width === 390 ? '.cks-player-name > span' : '.cks-pro-name-link').first().evaluate(style)).font, 'Inter');
       const line = row('CLIMBER').locator('.cks-prop-line'); assert.equal((await line.evaluate(style)).font, 'CK Matchup Plain');
       const price = await line.locator('b').evaluate(style); assert.equal(price.font, 'Inter'); assert.match(price.text, /1\.87|-115/);
       const strip = await row('CLIMBER').locator('.cks-nba-subline').innerText();
@@ -121,7 +122,7 @@ test('approved badge art replaces only its own two labels, keeps the words, and 
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll at ${width}`);
       if (width < 761 && !blocked) { // every card control still answers with the badge art on
         const card = row('FALLER'); await card.locator('[data-act="toggle-list"]').click(); assert.match(await card.locator('[data-act="toggle-list"]').innerText(), /In Slip/);
-        await card.locator('[data-act="open-mobile-breakdown"]').first().click(); await page.locator('.cks-drawer.is-mobile-open').waitFor(); await page.locator('.cks-drawer.is-mobile-open [data-act="close-drawer"]').first().click(); await page.waitForTimeout(250); assert.equal(await page.locator('.cks-drawer.is-mobile-open').count(), 0);
+        await card.click(); await page.locator('.cks-drawer.is-mobile-open').waitFor(); await page.locator('.cks-drawer.is-mobile-open [data-act="close-drawer"]').first().click(); await page.waitForTimeout(250); assert.equal(await page.locator('.cks-drawer.is-mobile-open').count(), 0);
       }
       if (process.env.ARTIFACT_DIR && !blocked) for (const n of ['CLIMBER', 'FALLER']) await row(n).screenshot({ path: `${process.env.ARTIFACT_DIR}/badge-${n}-${width}.png` });
       await page.close();
