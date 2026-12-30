@@ -8129,7 +8129,7 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal but
 html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-medium {justify-content:center}
 html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-medium::before {border-top:2px dashed #ffcf71}
 html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-medium.is-selected::before {border-top:3px solid #ffcf71}
-html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-medium .cks-l10-line-tag {background:#ffcf71;color:#211705;box-shadow:0 1px 4px #0009}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-medium .cks-l10-line-tag {background:#ffcf71;color:#fff;box-shadow:0 1px 4px #0009}
 :is(.cks-root,.cks-filters-portal) .cks-mid-caption {display:block;color:#ffcf71;overflow-wrap:anywhere;white-space:normal}
 
 /* Approved Props toolbar: compact desktop search, full-width phone input, three adjacent actions. */

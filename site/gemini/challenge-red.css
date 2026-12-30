@@ -49,9 +49,8 @@ html .sa-arena .sa-dial s{color:#d8ffea!important}
 html .sa-full{border-color:rgba(0,255,136,.58)!important;background:linear-gradient(165deg,#0d2a1e 0%,#061610 58%,#040c09 100%)!important;color:#ecfff5!important;box-shadow:0 4px 0 #02140b,0 8px 16px rgba(0,0,0,.6),0 0 16px rgba(0,255,136,.2),inset 0 1px 0 rgba(180,255,214,.25)!important}
 html .sa-full:hover{border-color:#00ff88!important;box-shadow:0 6px 0 #02140b,0 11px 20px rgba(0,0,0,.66),0 0 22px rgba(0,255,136,.38)!important}
 html .sa-tip{background:rgba(5,16,11,.94)!important;border-color:#00ff88!important;color:#ecfff5!important}
-html .sa-arena .lb-live,html .sa-arena .lb-panel{border-color:rgba(0,255,136,.32)!important;background:#06120c!important}
-html .sa-arena .lb-combined-board{border-top-color:rgba(0,255,136,.2)!important}
-html .sa-arena .lb-ball[aria-expanded=true]{box-shadow:0 0 0 3px #00ff88,0 0 18px rgba(0,255,136,.48)!important}
+html .lb-combined .lb-live,html .lb-combined .lb-panel,html .sa-arena .lb-live,html .sa-arena .lb-panel{border-color:rgba(0,255,136,.32)!important;background:#06120c!important}
+html .lb-combined .lb-ball[aria-expanded=true],html .sa-arena .lb-ball[aria-expanded=true]{box-shadow:0 0 0 3px #00ff88,0 0 18px rgba(0,255,136,.48)!important}
 html .sa-ball .sa-spin{filter:drop-shadow(0 0 .5cqw rgba(0,255,136,.65))!important}
 html .sa-ball .sa-ripple{border-color:rgba(0,255,136,.9)!important}
 html .sa-pop-card{border-color:#00ff88!important;background:linear-gradient(168deg,rgba(12,32,22,.94),rgba(5,12,9,.98))!important;box-shadow:0 0 36px rgba(0,255,136,.32)!important}

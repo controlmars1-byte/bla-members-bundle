@@ -138,7 +138,10 @@ test('guest pages show stats and finished results only; the member app keeps eve
     if (width < 1000) assert.deepEqual(await m.evaluate(() => Object.fromEntries([...document.querySelectorAll('.mb-tabbar .mb-tab')].map(x => [x.dataset.mainNav, getComputedStyle(x).color]))), NAV, 'member nav');
     else assert.ok(await m.locator('.mb-side .mb-side-i').count() >= 4, 'member sidebar');
     await m.goto(origin + '/challenge-center'); await m.waitForTimeout(2000);
-    const page = await seen(m); assert.ok(page.money === 1 && (await m.locator('.sa-card').filter({ visible: true }).count()) === 2 && page.copy > 0 && page.bell > 0, 'member ladder page keeps its panels, actions and bell');
+    const page = await seen(m); assert.ok(page.money === 1 && (await m.locator('.sa-card').filter({ visible: true }).count()) === 2 && page.copy === 0 && page.bell > 0, 'member ladder page keeps its panels and bell, without the Top 10 preview actions');
+    assert.equal(await m.locator('[data-compact-leaderboard], [data-lb-preview-title]').count(), 0);
+    assert.match(await m.locator('body').innerText(), /Settled progress/i);
+    assert.match(await m.locator('body').innerText(), /Copy AI/i);
     await mine.close();
   }
 });
