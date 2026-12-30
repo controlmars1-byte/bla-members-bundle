@@ -43,6 +43,8 @@ test('real Props chart toggles exact Over lines, excludes push/void/unavailable,
    assert.equal(await drawer.locator('.cks-l10-line').count(),2);
    assert.equal(await drawer.locator('.cks-l10-line.is-main[aria-pressed="true"]').count(),1);
    assert.equal(await drawer.getByTestId('ck-line-tiers').count(),0);
+   const altLabel=mode=>drawer.locator('.cks-breakdown-slip-row [data-line-mode="'+mode+'"] .cks-gfx-word');
+   assert.equal(await altLabel('alt').textContent(),'+ Add Alt');
    assert.equal(await rate.innerText(),'1/4 hit (25%)');
    await drawer.locator('.cks-l10-line.is-alt').click();
    assert.equal(await rate.innerText(),'3/4 hit (75%)');
@@ -82,7 +84,9 @@ test('real Props chart toggles exact Over lines, excludes push/void/unavailable,
    assert.deepEqual(await tiers.locator('button small').allTextContents(),['Low','Medium','Regular']);
    assert.deepEqual(await tiers.locator('button strong').allTextContents(),['17.5','21.5','25.5']);
    assert.match(await medium.getAttribute('aria-label'),/21\.5.*1\.45.*Second sportsbook/);
+   assert.equal(await altLabel('alt').textContent(),'+ Add Low');
    await medium.click();
+   assert.equal(await altLabel('medium').textContent(),'+ Add Medium');
    assert.equal(await medium.getAttribute('aria-pressed'),'true');
    assert.equal(await rate.innerText(),'2/4 hit (50%)');
    assert.equal(await drawer.locator('.cks-l10-line').count(),3);

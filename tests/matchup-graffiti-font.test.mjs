@@ -136,6 +136,15 @@ test('Prop Breakdown: SCORE heading and slip words use the approved font; number
   assert.match(css, /\.cks-breakdown-score-tile > span \{[^}]*var\(--ck-mu\)/);
   assert.match(css, /\.cks-gfx-word \{[^}]*var\(--ck-mu-plain\)/);
   const words = [...board.matchAll(/<span class="cks-gfx-word">([^<]*)<\/span>/g)].map(m => m[1]);
-  assert.ok(words.includes('+ Add to Slip') && words.includes('+ Add Alt'));
-  for (const w of words) assert.doesNotMatch(w, /[0-9$]/, 'no number is ever in the graffiti span');
+  assert.ok(words.includes('+ Add to Slip'));
+  // The alternate keeps its original name on two-line cards. On three-line cards
+  // the same word-only span displays the specific tier, without its odds.
+  assert.ok(board.includes("const tierName = tier === 'medium' ? 'Medium' : medium ? 'Low' : 'Alt';"));
+  const dynamicLabel = "${altInList ? '✓ ' + tierName + ' in Slip' : '+ Add ' + tierName}";
+  assert.ok(words.includes(dynamicLabel));
+  // Check the rendered words, not the dollar sign that opens a template expression.
+  const tierLabels = ['Alt', 'Low', 'Medium'].flatMap(name => ['+ Add ' + name, '✓ ' + name + ' in Slip']);
+  for (const w of words.flatMap(w => w === dynamicLabel ? tierLabels : [w])) {
+    assert.doesNotMatch(w, /[0-9$]/, 'no number is ever in the graffiti span');
+  }
 });
