@@ -91,6 +91,20 @@ export function renderPropScorecardHtml({
   isBeginner = false,
   week = null,
 } = {}) {
+  // Never print zero results or empty history while the first finals are loading.
+  if (!scorecardData && (loading || error)) return `
+    <section class="cks-scorecard cks-neon-scorecard" data-testid="prop-scorecard-page" aria-labelledby="cks-sc-heading">
+      <div class="cks-top-prop-results-heading cks-neon-mast">
+        <h2 id="cks-sc-heading" class="cks-neon-sr">top-prop results</h2>
+        <img src="/court-kings/scorecard-art/Top-Prop-Results-Masthead.webp?v=signal-results-2" alt="" width="1344" height="756" fetchpriority="high">
+      </div>
+      ${week && !error ? renderWeekBoxes(week) : ''}
+      <div class="cks-card-box cks-sc-loading" aria-busy="${Boolean(loading)}">
+        <p role="${error ? 'alert' : 'status'}">${error ? esc(error) : 'Loading King and Queen results…'}</p>
+        <button type="button" class="cks-btn cks-btn-sm" data-act="close-scorecard" data-testid="ck-back-to-board">← Back to Court Kings</button>
+        ${error ? '<button type="button" class="cks-btn cks-btn-sm" data-act="refresh-scorecard" data-testid="ck-refresh-finals">Refresh Finals</button>' : ''}
+      </div>
+    </section>`;
   const data = scorecardData || {
     slateDate: selectedDate || '',
     availableDates: [],

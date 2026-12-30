@@ -8,6 +8,14 @@ Last updated: 30 Dec 2026 (Challenge Center Top 10 preview removed). Keep this f
 - The Level summary and numbered basketballs now sit above the visible chat: above `.lc-chat` when that live chat is showing in the arena on a phone, otherwise above the Live Ladder Room dock. Settled progress, Pending, Climb The Ladder, and Copy AI stay. There is no empty card between 10 Level Games and Settled progress. `/leaderboard` still has the full boards and Copy / Swap. Bot and Landing keep their compact previews.
 - Play Coins stay play-only. Rank table, results, receipt ledger, member records, and the Pro layout are unchanged.
 
+Last updated: 20 Dec 2026 (Audit: Middling Hub admin stats GET-only, unused foundation nav CSS removed). Keep this file current: update it in the same PR as your change.
+
+## Codebase audit cleanup — 20 Dec 2026
+
+- `GET /api/mh/admin/stats` stays admin-only. `POST` and `PUT` now return `405 GET only` instead of the stats payload. `GET`/`PUT /api/mh/admin/config` are unchanged.
+- Removed unused `site/foundations/entry-nav.css`. No HTML, script, test, CI, or server route referenced that file. Days 1–4 HIT Rocket Ladder legs, Whop sign-in, and live pages are unchanged.
+- CI now runs Node checks on pushes to `main`, and the duplicate TV tracker browser step is gone.
+
 Last updated: 26 Dec 2026 (Settings: Add to bankroll, Saved Setup, and AI Mode). Keep this file current: update it in the same PR as your change.
 
 ## Settings: Add to bankroll, Saved Setup, and AI Mode — 26 Dec 2026
@@ -81,6 +89,7 @@ Last updated: 20 Dec 2026 (TV Mode phone remote 3D UI and live Arena/Pro/Glass s
 - TV Mode publishes `style` / view / size through `POST /api/tv-pairing/tv-sync` when those values change on the TV. The phone applies the matching 3D theme from `phone-state` polling and the `/api/tv-pairing/phone-socket` push, including the first paired load.
 - Pairing, phone-only Disconnect, Views 1–6, size, Refresh, Fullscreen, Exit TV Mode, sleep timer, HIT Sound, and Quick-slip stay in place. The View 2 Ladder Split watch box from main and AI Tiffany Days 1–4 HIT legs stay unchanged.
 
+
 Last updated: 20 Dec 2026 (TV Mode View 2 Ladder Split watch box). Keep this file current: update it in the same PR as your change.
 
 ## TV Mode View 2 Ladder Split watch box — 20 Dec 2026
@@ -90,6 +99,7 @@ Last updated: 20 Dec 2026 (TV Mode View 2 Ladder Split watch box). Keep this fil
 - View 2 CSS keeps the split inside the 16:9 TV frame at 1920×1080 and 1280×720, with the watch box filling the left pane and the ladder panel scrolling internally instead of clipping.
 - Views 1 and 3–6, Days 1–4 HIT Rocket Ladder legs, pairing, and the phone remote stay unchanged.
 
+
 Last updated: 20 Dec 2026 (Challenge Center compact leaderboards show Top 15). Keep this file current: update it in the same PR as your change.
 
 ## Challenge Center Top 15 preview — 20 Dec 2026
@@ -97,6 +107,7 @@ Last updated: 20 Dec 2026 (Challenge Center compact leaderboards show Top 15). K
 - `/challenge-center` compact Rocket Ladder and Professional Bettors leaderboard previews show **Top 15** rows. The heading reads `Top 15 preview`.
 - Landing `/` and `/bot` keep their compact **Top 5** previews. `/leaderboard` stays the full scrollable page.
 - AI Tiffany Days 1–4 HIT legs, the signed-in Challenge Center coin balance from the account bankroll, Whop sign-in, TV Mode pairing, and nav stay unchanged.
+
 
 Last updated: 20 Dec 2026 (TV Mode phone remote, View 2 Ladder Split, auto-confirm pairing). Keep this file current: update it in the same PR as your change.
 

@@ -81,6 +81,11 @@ test("rendered scorecard keeps results visible unless loading is explicitly requ
     tab: "hits",
   });
   assert.match(firstPaint, /Loading King and Queen results/);
+  assert.doesNotMatch(firstPaint, /No results yet|No saved breakdown|Hits \(0\)|ck-sc-count-total/);
+  const failed = renderPropScorecardHtml({scorecardData:null, error:"Unavailable"});
+  assert.match(failed, /role="alert"/);
+  assert.match(failed, /refresh-scorecard/);
+  assert.doesNotMatch(failed, /No results yet|ck-sc-count-total/);
 });
 
 

@@ -3295,9 +3295,14 @@ async function mhRoute(req, route, m, user, admin, kv2, deps, now, url) {
       const list = await kv2.get(PSK(uid)) ?? [];
       return json2(200, { slips: list.filter((x) => x.status === "pending").reverse() });
     }
-    if (route === "mh/admin/stats" || route === "mh/admin/config" && m === "GET") {
+    if (route === "mh/admin/stats") {
+      if (m !== "GET") return deny(405, "GET only");
       if (!admin) return deny(403, "Admins only");
-      return json2(200, route === "mh/admin/stats" ? await mhStats(kv2, nowMs) : await mhCfg(kv2));
+      return json2(200, await mhStats(kv2, nowMs));
+    }
+    if (route === "mh/admin/config" && m === "GET") {
+      if (!admin) return deny(403, "Admins only");
+      return json2(200, await mhCfg(kv2));
     }
     if (m !== "POST" && m !== "PUT") return deny(405, "POST only");
     const b = await body(req);

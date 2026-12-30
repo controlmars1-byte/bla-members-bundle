@@ -1,6 +1,6 @@
-// Forums, usernames, alerts and the Master Bot steam feed: server rules.
+// Forums v2: pending posts, admin approval, likes after approval, bot token.
 // Local only: throwaway test accounts and EXAMPLE posts on a copy of server.mjs.
-// Run: node --test tests/forums.test.mjs
+// Run: node --test tests/forums-v2.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -39,21 +39,9 @@ async function startServer(extra = {}) {
   await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("server did not start")), 15000); child.stdout.on("data", (d) => { if (String(d).includes("members server up")) { clearTimeout(t); res(); } }); child.once("exit", (c) => rej(new Error("server exited " + c))); });
   const login = async (user) => { const r = await fetch(origin + "/api/auth/test-login", { method: "POST", headers: { "content-type": "application/json", origin }, body: JSON.stringify({ username: user, password: PW }) }); assert.equal(r.status, 200, "login " + user); return r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; "); };
   const api = async (cookie, path, method = "GET", body) => { const r = await fetch(origin + "/api/" + path, { method, headers: { ...(cookie ? { cookie } : {}), origin, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, json: await r.json().catch(() => null) }; };
-  // Forums v2: new posts start pending. These legacy tests cover post behaviour after approval,
-  // so an admin approves each successful post here. tests/forums-v2.test.mjs covers the pending flow.
-  const api0 = api; let bossCookie = null;
-  const apiA = async (cookie, path, method = "GET", body) => {
-    const r = await api0(cookie, path, method, body);
-    if (path === "forum/post" && r.status === 200 && r.json && r.json.thread) {
-      bossCookie = bossCookie || await login("boss@example.com");
-      const a = await api0(bossCookie, "forum/approve", "POST", { id: r.json.thread.id });
-      assert.equal(a.status, 200, "auto-approve");
-    }
-    return r;
-  };
   const raw = (path, headers = {}) => fetch(origin + "/api/" + path, { headers }).then(async (r) => ({ status: r.status, json: await r.json().catch(() => null) }));
   const stop = () => new Promise((res) => { child.once("exit", res); child.kill("SIGTERM"); });
-  return { login, api: api0, raw, stop };
+  return { login, api, raw, stop };
 }
 
 test("Forums v2: pending posts, admin approval, likes after approval, bot token, pending slips Kelly off", async () => {
