@@ -18,16 +18,21 @@
   window.addEventListener('hashchange', settingsRoute);
   // Dashboard uses replaceState for its real tab controls, which does not dispatch hashchange.
   // Observe child mounts only; attribute updates cannot re-trigger this observer.
+  // Only what can change the route or a logo counts. A long list of cards being drawn does not.
+  const watched = 'header,.mb-top,.ck-nav-rail-brand,[data-main-nav],section.bla-set,img[data-ck-ui-logo],img[src="/brand/ck-logo.png"]';
+  const holds = node => node.nodeType === 1 && (node.matches(watched) || node.childElementCount > 0 && node.querySelector(watched) !== null);
+  const counts = record => record.type === 'childList' ? [...record.addedNodes, ...record.removedNodes].some(holds)
+    : record.target === document.documentElement || record.target.matches(watched) || /\bck-(?:page|public|site)-brand\b|\bck-brand-word\b|\bck-logo\b/.test(record.target.getAttribute('class') || '');
   let routeQueued = false;
   if (typeof MutationObserver !== 'undefined') {
-    new MutationObserver(() => {
-      if (!routeQueued) {
+    new MutationObserver(records => {
+      if (!routeQueued && records.some(counts)) {
         routeQueued = true;
         requestAnimationFrame(() => {
           routeQueued = false;
           settingsRoute();
           const current = document.documentElement.getAttribute('data-ck-ui-theme');
-          if (location.pathname.replace(/\/+$/, '') === '/challenge-center' && document.documentElement.classList?.contains('ck-guest') && current !== 'green-black') {
+          if (location.pathname.replace(/\/+$/, '') === '/challenge-center' && current !== 'green-black') {
             document.documentElement.setAttribute('data-ck-ui-theme', 'green-black');
           }
           syncLogos(document.documentElement.getAttribute('data-ck-ui-theme'));
@@ -39,9 +44,9 @@
   const normalize = value => allowed.has(value) ? value : 'green-black';
   // Owner-selected final artwork: Full Black intentionally shares the red logo, never a white substitute.
   const logoFor = theme => '/gemini/design-art/ck-logo-' + (theme === 'green-black' ? 'green' : 'red') + '-2k.webp';
-  // The logo always matches the page it is on (owner, 27 Dec 2026). The Challenge Center is red for members and green for guests,
+  // The logo always matches the page it is on. The Challenge Center 3D Lobby is obsidian green-black for everyone,
   // Settings follows the member's chosen theme, and every other page is green whatever theme is chosen.
-  const pageTheme = theme => location.pathname.replace(/\/+$/, '') === '/challenge-center' ? (document.documentElement.classList && document.documentElement.classList.contains('ck-guest') ? 'green-black' : 'red-black')
+  const pageTheme = theme => location.pathname.replace(/\/+$/, '') === '/challenge-center' ? 'green-black'
     : document.documentElement.getAttribute('data-ck-settings-route') != null ? normalize(theme) : 'green-black';
   function syncLogos(theme) {
     const look=pageTheme(theme), src=logoFor(look);

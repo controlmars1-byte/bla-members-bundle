@@ -17,6 +17,14 @@ test('bottom nav colour patch: four distinct destinations only, desktop sidebar 
   // Guest view: two guards that only act for a guest. Taking exactly those two out must give back the reviewed app byte for byte,
   // so navigation and everything signed-in is untouched. tests/guest-app-browser.test.mjs checks the same in a real browser.
   let bundle = readFileSync(join(ROOT, 'site/assets/index-e710ec1d32.js'), 'utf8');
+  // Restore only the lobby link text before checking the original navigation bundle.
+  const gameLabel = 'children:"LOLBAN 3D Game"';
+  assert.equal(bundle.split(gameLabel).length, 2, 'the display name occurs once');
+  bundle = bundle.replace(gameLabel, 'children:"lolNBA 3D Game"');
+  // The new guest root is the same Props entry. Reverse only that pathname check.
+  const home = 'if(p==="/"||p==="/props"||p==="/dashboard"';
+  assert.equal(bundle.split(home).length, 2);
+  bundle = bundle.replace(home, 'if(p==="/props"||p==="/dashboard"');
   for (const guard of [
     'if((e.guest||e.roles?.includes("guest")||i.guest||i.role==="guest")&&["slip","mybets","multi-builder","bankroll","progress"].includes(B))return null;',
     '.filter(B=>!(e.guest||e.roles?.includes("guest")||i?.guest||i?.role==="guest")||!["slip","mybets","multi-builder","bankroll","progress"].includes(B))',
@@ -104,7 +112,7 @@ test(
     );
     const server = await serveSiteRoot();
     const { port } = server.address();
-    const browser = await chromium.launch();
+    const browser = await chromium.launch({executablePath:process.env.CHROME_BIN||undefined});
     try {
       const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
       await page.goto(`http://127.0.0.1:${port}/__ci_test_bottom_nav_fixture.html`);

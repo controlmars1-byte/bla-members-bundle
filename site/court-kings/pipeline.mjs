@@ -1,10 +1,13 @@
+import { availableOffer } from './prop-choices.mjs';
+import { chooseMedium } from './medium-offer.mjs';
+import { closestQueenRows } from './top-group.mjs?v=two-greens-1';
 // Automated daily NBA slate discovery, full 10-market live prop ingestion,
 // 30-team L5/L10 Pace, DvP (#1-#30), 6-zone half-court shot defense, player L10 logs,
 // BALLDONTLIE compatibility, and site prop unifier for Court Kings.
 // Never invents stats, odds, or results: missing inputs stay null ("Unavailable" / neutral 50 baseline).
 
 import { CK_MARKETS, CK_ZONES, normalizeCkMarket, scorePropRow } from './scoring.mjs';
-import { computeExactLineLastTen, findClosestQueenAltLine } from './queen-signal.mjs';
+import { computeExactLineLastTen, findClosestQueenAltLine, eligibleAltPrice, genuineQueenAlt } from './queen-signal.mjs';
 
 const TEAM_ALIASES = Object.freeze({
   GS: 'GSW', NO: 'NOP', NY: 'NYK', SA: 'SAS', UTAH: 'UTA',
@@ -1042,7 +1045,7 @@ export function createCourtKingsSlateService({
             ? Math.round((rawTarget - 0.5) * 10) / 10
             : Math.round(rawTarget * 10) / 10;
           const parsedMile = parseOddsPair(item?.odds?.american?.value, item?.odds?.decimal?.value);
-          if (overLine > 0 && parsedMile.decimalOdds) {
+          if (overLine > 0 && parsedMile.decimalOdds && availableOffer(item) && availableOffer(item.odds)) {
             const mKey = `${aid}|${mileMkt}`;
             const mList = milestonesByAidMkt.get(mKey) || [];
             mList.push({
@@ -1055,6 +1058,8 @@ export function createCourtKingsSlateService({
               source: 'DraftKings Live Slate',
               quoteId: item?.id != null ? String(item.id) : `espn-100-${game.espnGameId}-${aid}-${mileMkt}-${overLine}`,
               quotedAt: item?.lastUpdated || null,
+              gameKey: game.gameKey, tipISO: game.tipISO,
+              espnGameId: String(game.espnGameId), espnPlayerId: String(aid),
               eventId: String(game.espnGameId),
               playerId: String(aid),
               market: mileMkt,
@@ -1112,7 +1117,7 @@ export function createCourtKingsSlateService({
           bookmaker: 'DraftKings',
           source: 'DraftKings Live Slate',
           coinEligible: false,
-          ...(side === 'over' && mileAlts?.length ? { altLines: mileAlts } : {}),
+          ...(side === 'over' && mileAlts?.length ? { altLines: mileAlts.map(q => ({ ...q, playerKey: pInfo.playerKey })) } : {}),
         });
       }
     }
@@ -1212,15 +1217,6 @@ export function createCourtKingsSlateService({
     const externalProps = propBatches.filter(Boolean).flat();
 
     const hadEspnGameKeys = new Set(externalProps.map(p => p.gameKey).filter(Boolean));
-    const bdlAltOverMap = new Map();
-    const recordAltOver = (playerKey, gameKey, market, candidate) => {
-      if (!playerKey || !gameKey || !market || !candidate) return;
-      const k = `${playerKey}|${gameKey}|${market}`;
-      const arr = bdlAltOverMap.get(k) || [];
-      arr.push(candidate);
-      bdlAltOverMap.set(k, arr);
-    };
-
     // Helper to parse BALLDONTLIE /v2/odds/player_props items into per-game alt Over lines (& fallback main props)
     const parseBdlGamePropsInto = ({
       bg,
@@ -1230,14 +1226,15 @@ export function createCourtKingsSlateService({
       eg,
       propsData,
       playerLookup,
-      outAltMap = null,
       outExternalProps = null,
       hadEspnSet = hadEspnGameKeys,
     }) => {
       const perGameAlt = new Map();
+      const observedAt = new Date(isLiveFetch ? Date.now() : nowMs).toISOString();
       const primaryByPlayerMkt = new Map();
       for (const item of Array.isArray(propsData) ? propsData : []) {
         if (item?.game_id != null && bg?.id != null && Number(item.game_id) !== Number(bg.id)) continue;
+        if (!availableOffer(item) || !availableOffer(item.market)) continue;
         const mkt = BDL_PROP_MARKET_MAP[String(item?.prop_type || '').toLowerCase()];
         const rawLineVal = Number(item?.line_value);
         const pInfo = playerLookup.get(item?.player_id);
@@ -1248,14 +1245,10 @@ export function createCourtKingsSlateService({
         const quotedAt = item?.updated_at || new Date(nowMs).toISOString();
         const fullKey = `${pKey}|${gameKey}|${mkt}`;
         const pushCandidate = cand => {
+          Object.assign(cand, { gameKey, playerKey:pKey, observedAt, tipISO:bg.datetime || eg?.tipISO || null });
           const gArr = perGameAlt.get(fullKey) || [];
           gArr.push(cand);
           perGameAlt.set(fullKey, gArr);
-          if (outAltMap) {
-            const mArr = outAltMap.get(fullKey) || [];
-            mArr.push(cand);
-            outAltMap.set(fullKey, mArr);
-          }
         };
 
         if (mType === 'over_under') {
@@ -1313,9 +1306,10 @@ export function createCourtKingsSlateService({
         }
       }
 
-      if (perGameAlt.size > 0) {
+      // A successful refresh replaces the prior inventory, including an empty one.
+      if (Array.isArray(propsData)) {
         bdlAltOverByGameKey.set(gameKey, perGameAlt);
-        bdlAltOverGameAt.set(gameKey, nowMs);
+        bdlAltOverGameAt.set(gameKey, Date.parse(observedAt));
       }
 
       if (outExternalProps && !hadEspnSet.has(gameKey)) {
@@ -1388,21 +1382,9 @@ export function createCourtKingsSlateService({
 
     // Prune alt-line caches for games no longer on the active slate
     for (const gk of bdlAltOverByGameKey.keys()) {
-      if (activeSet.size && !activeSet.has(gk)) bdlAltOverByGameKey.delete(gk);
-    }
-
-    // Seed bdlAltOverMap with any already-hydrated fresh & authorized game alt lines
-    if (lastBdlOddsStatus !== 401 && lastBdlOddsStatus !== 403) {
-      for (const [gk, perGameMap] of bdlAltOverByGameKey.entries()) {
-        const hydratedAt = bdlAltOverGameAt.get(gk) || 0;
-        if (nowMs - hydratedAt > BDL_ALT_MAX_AGE_MS) {
-          bdlAltOverByGameKey.delete(gk);
-          bdlAltOverGameAt.delete(gk);
-          continue;
-        }
-        for (const [k, list] of perGameMap.entries()) {
-          bdlAltOverMap.set(k, [...list]);
-        }
+      if (activeSet.size && !activeSet.has(gk)) {
+        bdlAltOverByGameKey.delete(gk);
+        bdlAltOverGameAt.delete(gk);
       }
     }
 
@@ -1424,7 +1406,6 @@ export function createCourtKingsSlateService({
           lastBdlOddsStatus = gamesRes.status;
           bdlAltOverByGameKey.clear();
           bdlAltOverGameAt.clear();
-          bdlAltOverMap.clear();
         } else {
           const playerLookup = await ensureBdlPlayersLookup(apiKey, stepPace);
           const bdlCandidates = [];
@@ -1456,7 +1437,6 @@ export function createCourtKingsSlateService({
             if (pRes.status === 401 || pRes.status === 403) {
               bdlAltOverByGameKey.clear();
               bdlAltOverGameAt.clear();
-              bdlAltOverMap.clear();
               break;
             }
             if (pRes.ok) {
@@ -1465,7 +1445,6 @@ export function createCourtKingsSlateService({
                 ...entry,
                 propsData: pRes.json?.data,
                 playerLookup,
-                outAltMap: bdlAltOverMap,
                 outExternalProps: externalProps,
               });
             }
@@ -1542,7 +1521,6 @@ export function createCourtKingsSlateService({
     return {
       games: activeEvents,
       externalProps,
-      bdlAltOverMap,
       analytics,
       rosters,
       fetchedAt: new Date(nowMs).toISOString(),
@@ -1574,7 +1552,6 @@ export function createCourtKingsSlateService({
           return cachedExternal || {
             games: [],
             externalProps: [],
-            bdlAltOverMap: new Map(),
             analytics: {
               teamPace: new Map(),
               dvpRanks: new Map(),
@@ -1613,12 +1590,7 @@ export function createCourtKingsSlateService({
 
     const mergedMap = new Map();
     const overAltPool = new Map();
-    if (ext.bdlAltOverMap instanceof Map) {
-      for (const [k, list] of ext.bdlAltOverMap.entries()) {
-        overAltPool.set(k, [...list]);
-      }
-    }
-    // Overlay live background-hydrated BALLDONTLIE alternate Over lines only when fresh and authorized (fail closed on stale/401)
+    // One inventory per game. A newer empty response must also remove offers from the cached slate.
     if (lastBdlOddsStatus !== 401 && lastBdlOddsStatus !== 403) {
       for (const [gKey, perGameMap] of bdlAltOverByGameKey.entries()) {
         const hydratedAt = bdlAltOverGameAt.get(gKey) || 0;
@@ -1633,6 +1605,7 @@ export function createCourtKingsSlateService({
       }
     }
     const pushAltPool = prop => {
+      if (prop?.oddsStale || prop?.stale || prop?.unauthorized) return;
       if (!prop || prop.side !== 'over' || !Number.isFinite(prop.line) || !prop.decimalOdds) return;
       const gKey = prop.gameKey || parseMatchupCode(prop.game || '')?.gameKey || prop.game || '';
       if (!prop.playerKey || !gKey || !prop.market) return;
@@ -1817,14 +1790,14 @@ export function createCourtKingsSlateService({
 
       const altPoolKey = `${row.playerKey}|${gameKey}|${row.market}`;
       const altCandidates = [
+        row.queenAltLine,
         ...(overAltPool.get(altPoolKey) || []),
         ...(Array.isArray(row.altLines) ? row.altLines : []),
       ];
       const regularL10 = computeExactLineLastTen(logs, row.line, row.side);
       const queenAltLine =
         row.side === 'over'
-          ? (row.queenAltLine ||
-             findClosestQueenAltLine(row.line, altCandidates, {
+          ? (findClosestQueenAltLine(row.line, altCandidates, {
                preferredVendor: row.bookmaker || null,
                market: row.market,
                logs,
@@ -1862,6 +1835,20 @@ export function createCourtKingsSlateService({
       if (queenAltLine && !preScored.queenAltLine) preScored.queenAltLine = queenAltLine;
       if (regularL10 && !preScored.regularL10) preScored.regularL10 = regularL10;
       enrichedProps.push(preScored);
+    }
+
+    retainQueenOffers(enrichedProps);
+    for (const p of enrichedProps) {
+      // A medium line is a card option only, never another Queen signal or result.
+      delete p.queenAltMedium;
+      if (!genuineQueenAlt(p)) continue;
+      const poolKey = `${p.playerKey}|${p.gameKey}|${p.market}`;
+      const bdl = lastBdlOddsStatus === 401 || lastBdlOddsStatus === 403 ? [] :
+        bdlAltOverByGameKey.get(p.gameKey)?.get(poolKey) || [];
+      const milestones = (p.altLines || []).filter(q => q.source === 'DraftKings Live Slate')
+        .map(q => ({ ...q, observedAt:ext.fetchedAt }));
+      const medium = chooseMedium(p, [...bdl, ...milestones], {nowMs, maxAgeMs:BDL_ALT_MAX_AGE_MS});
+      if (medium) p.queenAltMedium = medium;
     }
 
     const propCountByGame = new Map();
@@ -1917,4 +1904,14 @@ export function createCourtKingsSlateService({
   const cachedRosterRows = () => (cachedRosters?.byId instanceof Map ? [...cachedRosters.byId.values()] : []);
 
   return { buildSlate, getExternalSlate, cachedRosterRows };
+}
+
+export function retainQueenOffers(enrichedProps) {
+  // Preserve every regular quote, but attach only one alternate per game/player/stat.
+  for (const p of enrichedProps) {
+    if (Array.isArray(p.altLines)) p.altLines = p.altLines.filter(a => eligibleAltPrice(Number(a?.decimalOdds)));
+  }
+  const offers = enrichedProps.filter(p => p.queenAltLine);
+  const selected = closestQueenRows(offers.filter(p => !p.oddsStale && genuineQueenAlt(p)));
+  for (const p of offers) if (!selected.has(p)) p.queenAltLine = null;
 }

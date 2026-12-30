@@ -27,7 +27,8 @@
   paint(null);
   loadLeaderboard();
   window.CKLeaderboardPage = { refresh: loadLeaderboard };
-  const hookLive = () => { if (window.CKLiveRefresh) window.CKLiveRefresh.register(() => loadLeaderboard()); };
+  let hooked = false; // once: signed up twice, it loaded everything twice
+  const hookLive = () => { if (!hooked && window.CKLiveRefresh) { hooked = true; window.CKLiveRefresh.register(() => loadLeaderboard()); } };
   hookLive();
   document.addEventListener("DOMContentLoaded", hookLive);
 })();

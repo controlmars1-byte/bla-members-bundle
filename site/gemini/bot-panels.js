@@ -3,7 +3,7 @@ import { HISTORY_MAX, latest, memberLadder, memberPro, tally, tiffanyLadder } fr
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const LABEL = { hit: '✓ Hit', miss: '✕ Miss', pending: '◷ Pending', void: '– Void', unavailable: '? No result' };
-const state = { follow: 'own', tiffany: null, member: null, byHand: [], signedIn: false, memberError: '', nextLevel: null, reference: null };
+const state = { tiffany: null, member: null, byHand: [], signedIn: false, memberError: '', nextLevel: null, reference: null };
 
 // Read-only by design: these panels have no way to send anything to the server.
 async function read(path) {
@@ -12,19 +12,17 @@ async function read(path) {
   return res.json();
 }
 const niceDay = d => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : 'Date not recorded');
-const follows = s => state.follow === 'both' || state.follow === s.kind;
 
-function card(s, marked) {
+function card(s) {
   const a = el('article', `slip is-${s.status}`), head = el('div', 'slip-head');
   head.append(el('span', 'step', s.step), el('span', 'badge', LABEL[s.status]));
   const legs = el('ul'); for (const l of s.legs) legs.append(el('li', '', l));
   a.append(head, legs, el('p', 'meta', [niceDay(s.date), s.odds ? `Odds ${s.odds.toFixed(2)}` : 'Odds not recorded', s.coins != null ? `${s.coins.toLocaleString('en-AU')} play Coins` : ''].filter(Boolean).join(' · ')));
-  if (marked) a.append(el('p', 'marked', 'Following'));
   if (s.note) { const d = el('details'); d.append(el('summary', '', 'Result notes'), el('p', '', s.note)); a.append(d); }
   return a;
 }
-function cards(slips, mark) {
-  const { rows, finished, hidden } = latest(slips), out = rows.map(s => card(s, mark && follows(s)));
+function cards(slips) {
+  const { rows, finished, hidden } = latest(slips), out = rows.map(s => card(s));
   if (hidden) out.push(el('p', 'small', `Showing the latest ${HISTORY_MAX} of ${finished} results. The hit rate counts all of them.`));
   return out;
 }
@@ -39,11 +37,11 @@ function referenceCard(r) {
   a.append(head, legs, el('p', 'why', r.summary));
   return a;
 }
-function group(kind, slips, emptyText, mark) {
+function group(kind, slips, emptyText) {
   const g = el('section', 'group'), h = el('h3'), img = el('img');
   img.src = `/art/bot/${kind === 'ladder' ? 'ladder' : 'pro-bettor'}.webp`; img.alt = kind === 'ladder' ? 'Ladder' : 'Pro Bettor';
   h.append(img); g.append(h);
-  if (!slips.length) g.append(el('p', 'empty', emptyText)); else g.append(...cards(slips, mark));
+  if (!slips.length) g.append(el('p', 'empty', emptyText)); else g.append(...cards(slips));
   return g;
 }
 function score(node, slips) {
@@ -60,10 +58,10 @@ function paint() {
   if (state.tiffany) {
     score($('score-tiffany'), state.tiffany);
     if (state.reference) $('score-tiffany').append(el('p', 'small', 'Day 7 is not counted here: its published reference missed by one point, and the official ladder has not recorded it yet.'));
-    const ladder = group('ladder', state.tiffany.filter(s => s.kind === 'ladder'), 'No Ladder picks yet.', true);
+    const ladder = group('ladder', state.tiffany.filter(s => s.kind === 'ladder'), 'No Ladder picks yet.');
     if (state.reference) ladder.querySelector('h3').after(referenceCard(state.reference));
     else if (state.nextLevel) ladder.querySelector('h3').after(el('p', 'next', `Level ${state.nextLevel}: next pick not published yet.`));
-    $('list-tiffany').replaceChildren(ladder, group('pro', [], 'Tiffany has no published Pro Bettor results yet.', true));
+    $('list-tiffany').replaceChildren(ladder, group('pro', [], 'Tiffany has no published Pro Bettor results yet.'));
   }
   if (state.signedIn && state.member) {
     score($('score-member'), state.member);
@@ -84,9 +82,6 @@ for (const w of ['tiffany', 'member']) {
   $(`tab-${w}`).addEventListener('click', () => select(w));
   $(`tab-${w}`).addEventListener('keydown', e => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { e.preventDefault(); select(e.key === 'Home' ? 'tiffany' : e.key === 'End' ? 'member' : w === 'tiffany' ? 'member' : 'tiffany', true); } });
 }
-const KEY = 'ck.bot.mark';
-for (const r of document.querySelectorAll('[name=follow]')) r.addEventListener('change', () => { state.follow = r.value; try { localStorage.setItem(KEY, r.value); } catch {} paint(); });
-try { const saved = document.querySelector(`[name=follow][value="${localStorage.getItem(KEY)}"]`); if (saved) { saved.checked = true; state.follow = saved.value; } } catch {}
 
 select('tiffany');
 async function loadTiffany() {

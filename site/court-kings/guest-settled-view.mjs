@@ -12,9 +12,22 @@ const GUEST_SIGNALS = ['King', 'Queen'];
 function publicContext(r,cached=false) {
  const event=espnId(r.espnGameId), player=espnId(r.espnPlayerId), score=r.verifiedScore, q=r.quarterRecord;
  const result={espnGameId:event,espnPlayerId:player,gameKey:str(r.gameKey)};
- if(score?.source==='espn_scoreboard_and_boxscore' && event && score.eventId===event && score.gameKey===r.gameKey && Number.isSafeInteger(score.awayScore) && Number.isSafeInteger(score.homeScore) && score.finalMargin===Math.abs(score.homeScore-score.awayScore)) result.verifiedScore={finalMargin:score.finalMargin};
+ if(score?.source==='espn_scoreboard_and_boxscore' && event && score.eventId===event && score.gameKey===r.gameKey && Number.isSafeInteger(score.awayScore) && Number.isSafeInteger(score.homeScore) && score.finalMargin===Math.abs(score.homeScore-score.awayScore)) {
+   result.verifiedScore={finalMargin:score.finalMargin};
+   // Rebuild from verified numbers only. Never copy provider or member free text.
+   if (/^[A-Z]{2,3}-[A-Z]{2,3}$/.test(r.gameKey) &&
+       [score.awayScore,score.homeScore].every(n=>n>=0 && n<1000)) {
+     const [away,home]=r.gameKey.split('-');
+     result.finalScoreLabel=away+' '+score.awayScore+' · '+home+' '+score.homeScore+' (Final)';
+   }
+ }
  if(q?.source==='balldontlie_box_quarter' && event && player && q.gameId===event && q.playerId===player && Number.isSafeInteger(q.q1ToQ3Seconds) && q.q1ToQ3Seconds>=0 && Number.isSafeInteger(q.q4Seconds) && q.q4Seconds>=0 && q.q4Seconds<=720) result.quarterRecord={gameId:event,playerId:player,q1ToQ3Seconds:q.q1ToQ3Seconds,q4Seconds:q.q4Seconds,source:q.source};
  if(cached && !result.verifiedScore && Number.isSafeInteger(score?.finalMargin)&&score.finalMargin>=0) result.verifiedScore={finalMargin:score.finalMargin};
+ if(cached && !result.finalScoreLabel && event && result.verifiedScore) {
+   const parts=/^([A-Z]{2,3}) (\d{1,3}) · ([A-Z]{2,3}) (\d{1,3}) \(Final\)$/.exec(str(r.finalScoreLabel));
+   if(parts && parts[1]+'-'+parts[3]===r.gameKey && Math.abs(parts[2]-parts[4])===result.verifiedScore.finalMargin)
+     result.finalScoreLabel=parts[0];
+ }
  return result;
 }
 // A grade is only shown when the official final stat itself agrees with it.
@@ -24,6 +37,7 @@ function realResult(r) {
 }
 function publicSettledRows(value, cached=false, signalName='') {
   return rows(value)
+    .filter(r => r?.side === 'over' || (signalName !== 'King' && (signalName || !strings(r?.signals).includes('King'))))
     .filter(r => (cached ? /^public-result-(?:(?:king|queen)-)?\d+$/.test(r?.snapshotKey||'') : r?.publicSettledEligible === true) && realResult(r))
     .map((r, i) => {
       const prefix = signalName ? `public-result-${signalName.toLowerCase()}-` : 'public-result-';
@@ -71,12 +85,27 @@ function summarizeRows(allResults) {
     },
   };
 }
+// Old public snapshots store the graded alternate in line, without queenAltLine.
+function guestQueenRows(list) {
+  const distance = r => r.openingLine > 0
+    ? Math.round(Math.abs(10 * r.line - 7 * r.openingLine) * 1000) : Infinity;
+  const best = new Map();
+  for (const row of list) {
+    const game = row.gameKey || row.espnGameId || row.game;
+    const player = row.player?.trim().toLowerCase() || row.espnPlayerId;
+    const key = game && player && row.market ? JSON.stringify([game, player, row.market]) : row;
+    const old = best.get(key);
+    if (!old || distance(row) < distance(old) ||
+        (distance(row) === distance(old) && row.line < old.line)) best.set(key, row);
+  }
+  return [...best.values()];
+}
 function guestSignalBreakdown(doc, cached=false) {
   const out = {};
   for (const sig of GUEST_SIGNALS) {
     const raw = doc?.signalsBreakdown?.[sig];
     const list = publicSettledRows(raw?.allResults, cached, sig);
-    const b = summarizeRows(list);
+    const b = summarizeRows(sig === 'Queen' ? guestQueenRows(list) : list);
     b.available = Boolean(raw?.available || list.length);
     out[sig] = b;
   }
@@ -181,38 +210,52 @@ export async function newestCompletedGuestScorecard(kv,dates,readGraded,requeste
  }
  return {...guestSettledScorecard({slateDate:null,allResults:[]}),slateDate:null,unavailable:true,availableDates:[],archivedDates:[]};
 }
-export async function guestSignalRecords(kv,dates,readGraded){
- const totals={King:{hits:0,misses:0},Queen:{hits:0,misses:0}};
- const counted=[];
- for(const date of rows(dates)){
-  let sc=await readPublishedGuestScorecard(kv,{slateDate:date});
-  if(!sc && typeof readGraded==='function'){
-   const graded=await readGraded(date);
-   if(isSettledSlate(graded))sc=guestSettledScorecard(graded);
+export async function guestSignalRecords(kv, dates, readGraded, replay) {
+  const days = new Set();
+  const kingHistory = [];
+  const saved = [];
+  const queenHistory = [];
+  for (const date of new Set(rows(dates))) {
+    const published = await readPublishedGuestScorecard(kv, { slateDate: date });
+    const graded = (!published || replay) && readGraded ? await readGraded(date) : null;
+    const fresh = graded && (isSettledSlate(graded) || replay) ? guestSettledScorecard(graded) : null;
+    const kings = rows(graded?.signalsBreakdown?.King?.allResults);
+    for (const r of kings) if (r.side === 'over') saved.push({ ...r, date });
+    if (!published && !fresh) continue;
+    for (const sig of GUEST_SIGNALS) {
+      const unique = new Map();
+      for (const day of [published, fresh]) {
+        for (const row of rows(day?.signalsBreakdown?.[sig]?.allResults)) {
+          const key = [row.espnGameId || row.game, row.espnPlayerId || row.player, row.market, row.side, row.line, sig === 'Queen' ? row.openingLine : null].join('|');
+          unique.set(key, { ...row, date, snapshotKey: date + '-' + row.snapshotKey });
+        }
+      }
+      if (unique.size || published || isSettledSlate(graded)) days.add(date);
+      const target = sig === 'King' ? kingHistory : queenHistory;
+      target.push(...(sig === 'Queen' ? guestQueenRows(unique.values()) : unique.values()));
+    }
   }
-  if(!sc)continue;
-  counted.push(date);
-  for(const sig of GUEST_SIGNALS){
-   const b=sc.signalsBreakdown?.[sig];
-   if(!b)continue;
-   totals[sig].hits+=Number(b.summary?.hits)||0;
-   totals[sig].misses+=Number(b.summary?.misses)||0;
+  const additions = replay ? replay([...saved, ...kingHistory]) : [];
+  for (const row of additions) {
+    const [safe] = publicSettledRows([{ ...row, publicSettledEligible: true }], false, 'King');
+    if (!safe) continue;
+    days.add(row.date);
+    kingHistory.push({ ...safe, date: row.date, replay: true, snapshotKey: 'public-replay-' + kingHistory.length });
   }
- }
- const pack=t=>{
-  const decided=t.hits+t.misses;
-  return {hits:t.hits,misses:t.misses,decided,hitRatePct:decided?Math.round((100*t.hits)/decided):null};
- };
- const sorted=[...counted].sort();
- return {
-  ok:true,
-  guest:true,
-  slatesCounted:sorted.length,
-  from:sorted[0]||null,
-  to:sorted[sorted.length-1]||null,
-  king:pack(totals.King),
-  queen:pack(totals.Queen),
- };
+  queenHistory.sort((a,b) => b.date.localeCompare(a.date));
+  kingHistory.sort((a,b) => b.date.localeCompare(a.date));
+  const pack = entries => {
+    const decided = entries.length;
+    const hits = entries.filter(r => r.grade === 'hit').length;
+    return { hits, misses: decided - hits, decided, hitRatePct: decided ? Math.round(1000 * hits / decided) / 10 : null };
+  };
+  const sorted = [...days].sort();
+  const king = pack(kingHistory), queen = pack(queenHistory);
+  const result = { ok: true, guest: true, slatesCounted: sorted.length, from: sorted[0] || null,
+    to: sorted.at(-1) || null, king, queen };
+  if (replay) result.settledHistory = { guest: true, from: result.from, kingHistory, queenHistory,
+    kingReplay: kingHistory.some(r => r.replay), signals: { King: king, Queen: queen } };
+  return result;
 }
 const done = r => {
  const values=[r?.outcome,r?.statResult,r?.result].map(v=>String(v||'').toUpperCase());

@@ -179,6 +179,7 @@ async function openPage(cdp, url, cookieHeader) {
     mobile: false,
   }, sessionId);
   await cdp.send("Page.navigate", { url }, sessionId);
+  await cdp.send("Target.activateTarget", { targetId });
   const deadline = Date.now() + 15000;
   while (Date.now() < deadline) {
     const ready = await cdp.send("Runtime.evaluate", {
@@ -375,11 +376,14 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
     assert.equal(await evalJS('document.documentElement.getAttribute("data-ck-ui-theme")'),theme);
     assert.equal(await evalJS('localStorage.getItem("ck_ui_theme")'),theme);
     const color=theme==="green-black"?"green":"red";
-    await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
+    await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===384&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
     assert.equal(await evalJS('document.documentElement.getAttribute("data-theme")'),legacy);
    }
    await chooseTheme("red-black");
    await cdp.send("Page.reload",{},sessionId);
+   // Chrome can background a reloaded target. Settings mounts on an animation frame.
+   await cdp.send("Target.activateTarget",{targetId});
+   await waitFor('document.visibilityState==="visible"');
    await waitFor('document.readyState==="complete"&&document.documentElement.getAttribute("data-ck-ui-theme")==="red-black"');
    const shots=join(ROOT,"artifacts","foundations");mkdirSync(shots,{recursive:true});
    const snap=async name=>{const {data}=await cdp.send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false},sessionId);writeFileSync(join(shots,name+".png"),Buffer.from(data,"base64"));};
@@ -390,7 +394,7 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
       for(const theme of ["green-black","black-white","red-black"]){
         await chooseTheme(theme);
         const color=theme==="green-black"?"green":"red";
-        await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
+        await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===384&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
         await snap("neon-settings-"+theme+"-"+width);
       }
     }
@@ -406,7 +410,7 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
     await cdp.send("Input.dispatchMouseEvent",{type:"mousePressed",x:toggle.x,y:toggle.y,button:"left",clickCount:1},sessionId);
     await cdp.send("Input.dispatchMouseEvent",{type:"mouseReleased",x:toggle.x,y:toggle.y,button:"left",clickCount:1},sessionId);
     await waitFor('!!document.querySelector("[data-ck-nav-drawer].is-open")');
-    await waitFor('(()=>{const i=document.querySelector(".ck-nav-drawer.is-open .ck-nav-rail-brand img");return !!i&&i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-red-2k.webp")})()');
+    await waitFor('!!document.querySelector(".ck-nav-drawer.is-open .ck-nav-rail-brand .ck-brand-spin3d.is-drawer canvas")'); // the spinning crest since #722
     const menu=await evalJS('(()=>{const d=document.querySelector("[data-ck-nav-drawer].is-open");return {inert:d.inert,w:d.getBoundingClientRect().width,visibility:getComputedStyle(d).visibility,pointer:getComputedStyle(d).pointerEvents,focused:d.contains(document.activeElement),links:[...d.querySelectorAll("a")].map(a=>a.getAttribute("href"))}})()');
     assert.equal(menu.inert,false);assert.equal(menu.focused,true);assert.equal(menu.visibility,"visible");assert.notEqual(menu.pointer,"none");
     assert.ok(menu.w<=Math.min(width-16,320)+1);assert.ok(menu.links.includes("/dashboard#/?member=court-kings&view=scorecard"));

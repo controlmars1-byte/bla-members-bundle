@@ -30,6 +30,7 @@ test("unified single desktop top nav, widened layout, translucent deep-green Set
   assert.match(uiCss, /settings-hub/);
   assert.match(uiCss, /rgba\(3,9,6,\.30\)/);
   assert.match(uiCss, /\.ck-brand-spin3d/);
+  assert.match(uiCss, /@media \(min-width:1000px\) \{[^}]*\.ck-brand-spin3d \{\s*width:69px!important;\s*height:72px!important/, "desktop spinning logo is 1.5x (owner, 29 Dec 2026)");
   assert.match(uiCss, /overflow-x:\s*clip/);
   assert.match(uiCss, /\.cks-rail\s*\{\s*border-image:\s*none!important/);
   assert.match(uiCss, /\[data-filter="kingSignal"\]/);
@@ -77,7 +78,7 @@ test("all 5 /guide/* single-screen pages exist with required guidance and zero r
   }
 
   const shortOnTime = read("site/guide/short-on-time.html");
-  assert.match(shortOnTime, /This is the prompt/i);
+  assert.match(shortOnTime, /<ck-provider-picker>/);
   assert.match(shortOnTime, /Chrome Extension/i);
   assert.match(shortOnTime, /Built-In AI Browser|own built-in browser/i);
   assert.match(shortOnTime, /ChatGPT/);
@@ -94,6 +95,6 @@ test("all 5 /guide/* single-screen pages exist with required guidance and zero r
   assert.match(ladderPage, /Token-Only System/i);
   assert.match(ladderPage, /Grok Integration/i);
   assert.match(ladderPage, /Compounding/i);
-  assert.match(ladderPage, /VIP Browser-Extension Prompt/i);
+  assert.match(ladderPage, /<ck-provider-picker>/);
   assert.match(ladderPage, /\$1\.35/);
 });

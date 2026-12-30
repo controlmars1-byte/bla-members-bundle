@@ -173,14 +173,22 @@ a {
 
 .ck-wave-canvas {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: min(100%, 1080px);
   z-index: 0;
   pointer-events: none;
   display: block;
   will-change: transform;
   contain: layout paint;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
+}
+@media (max-width: 639.98px) {
+  .ck-wave-canvas {
+    height: min(100%, 920px);
+  }
 }
 
 /* ===========================
@@ -937,7 +945,7 @@ a {
 
 .ck-phone {
   position: relative;
-  width: min(296px, 84vw);
+  width: min(296px, 100%);
   padding: 12px 10px 14px;
   border-radius: 36px;
   border: 1.5px solid rgba(132, 255, 152, 0.4);
@@ -1528,7 +1536,10 @@ a {
   color: var(--ck-muted);
 }
 
-/* Plans Matrix (with luminous green Lifetime card) */
+/* Two plans with the verified Results link and existing disclosures below. */
+.ck-record-note { margin-block: 18px 8px; }
+.ck-record-note a { display: block; color: inherit; text-underline-offset: 3px; }
+
 .ck-plans-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1781,9 +1792,17 @@ a {
   .ck-way-card.is-span {
     grid-column: auto;
   }
-  .ck-stage-showcase {
-    grid-template-columns: minmax(0, 1fr) minmax(290px, 0.95fr);
-    gap: 28px;
+  #research-tools .ck-preview-col {
+    align-self: stretch;
+    justify-content: center;
+    container-type: size;
+    min-height: 510px;
+  }
+  #research-tools .ck-phone {
+    width: clamp(186px, calc((100cqh - 156px) * 390 / 844 + 22px), 296px);
+  }
+  #research-tools .ck-screen-btn {
+    padding-inline: 8px;
   }
   .ck-split-sec {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1804,7 +1823,7 @@ a {
     max-width: 660px;
   }
   .ck-plans-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ck-ai-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1834,9 +1853,12 @@ a {
 }
 
 /* Clean splatter-free static crest logo + linkable Way cards + scroll smoothness */
+/* Logo 1.5x (owner request, 29 Dec 2026): 64px to 96px, phones 54px to 81px. The art has empty space above and below it,
+   so the negative margins keep the bar the same height. */
 .ck-inst-brand-logo.is-clean-crest {
-  width: 64px;
-  height: 64px;
+  width: 96px;
+  height: 96px;
+  margin-block: -16px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -1846,8 +1868,14 @@ a {
 }
 @media (max-width: 420px) {
   .ck-inst-brand-logo.is-clean-crest {
-    width: 54px;
-    height: 54px;
+    width: 81px;
+    height: 81px;
+    margin-block: -13.5px;
+  }
+}
+@media (max-width: 350px) {
+  .ck-inst-brand-logo.is-clean-crest {
+    margin-inline: -12px -5px;
   }
 }
 .ck-inst-brand-group {
@@ -1881,4 +1909,35 @@ a.ck-way-card {
 .ck-sec {
   content-visibility: auto;
   contain-intrinsic-size: auto 600px;
+}
+
+.ck-hero-video {
+  margin-top: 24px;
+}
+
+.ck-hero-video .ck-pitch-video {
+  margin-bottom: 0;
+}
+
+@media (min-width: 900px) {
+  .ck-hero-open {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+    align-items: start;
+    column-gap: clamp(24px, 5vw, 70px);
+    padding-top: 20px;
+    padding-right: 32px;
+  }
+
+  .ck-hero-content {
+    padding-top: 38px;
+  }
+
+  .ck-hero-video {
+    margin-top: 0;
+  }
+
+  .ck-hero-video .ck-pitch-video {
+    left: var(--ck-menu-center-offset, 0px);
+  }
 }

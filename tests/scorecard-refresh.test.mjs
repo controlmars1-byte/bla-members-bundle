@@ -15,7 +15,7 @@ test("scorecard loading placeholder is reserved for the first paint", () => {
   const appJs = readFileSync(join(ROOT, "site/foundations/app.js"), "utf8");
   const scorecardJs = readFileSync(join(ROOT, "site/court-kings/scorecard.js"), "utf8");
 
-  assert.match(scorecardJs, /Loading frozen pregame snapshots &amp; official finals/);
+  assert.match(scorecardJs, /Loading King and Queen results/);
   assert.match(boardJs, /const initialLoad = !state\.scorecardData;/);
   assert.match(boardJs, /if \(initialLoad\) \{\s*state\.scorecardLoading = true;/);
   assert.doesNotMatch(
@@ -23,7 +23,7 @@ test("scorecard loading placeholder is reserved for the first paint", () => {
     /if \(dateParam && dateParam !== state\.scorecardData\?\.slateDate\) state\.scorecardData = null;\s*state\.scorecardLoading = true;\s*state\.scorecardError = '';\s*render\(\);/,
   );
   assert.match(boardJs, /if \(html !== lastScorecardHtml\)/);
-  assert.match(boardJs, /if \(state\.subPage === 'scorecard'\) void loadScorecardData\(state\.scorecardDate\);/);
+  assert.match(boardJs, /if \(state\.subPage === 'scorecard'\) void loadScorecardData\(state\.scorecardPinned \? state\.scorecardDate : ''\);/);
   assert.match(boardJs, /window\.addEventListener\('ck:live-refresh', onLiveRefresh\);/);
   assert.match(boardJs, /window\.removeEventListener\('ck:live-refresh', onLiveRefresh\);/);
   assert.match(appJs, /board\.js\?v=player-dp-2x-type-118-nowrap-5-live-refresh-1-scorecard-stable-1-search-filter-compact-1/);
@@ -64,7 +64,7 @@ test("rendered scorecard keeps results visible unless loading is explicitly requ
   assert.match(loaded, /Frozen Pre-Tip/);
   assert.match(loaded, /All \(1\)/);
   assert.match(loaded, /Jayson Tatum/);
-  assert.doesNotMatch(loaded, /Loading frozen pregame snapshots/);
+  assert.doesNotMatch(loaded, /Loading King and Queen results/);
 
   const refreshing = renderPropScorecardHtml({
     scorecardData,
@@ -80,7 +80,12 @@ test("rendered scorecard keeps results visible unless loading is explicitly requ
     loading: true,
     tab: "hits",
   });
-  assert.match(firstPaint, /Loading frozen pregame snapshots &amp; official finals/);
+  assert.match(firstPaint, /Loading King and Queen results/);
+  assert.doesNotMatch(firstPaint, /No results yet|No saved breakdown|Hits \(0\)|ck-sc-count-total/);
+  const failed = renderPropScorecardHtml({scorecardData:null, error:"Unavailable"});
+  assert.match(failed, /role="alert"/);
+  assert.match(failed, /refresh-scorecard/);
+  assert.doesNotMatch(failed, /No results yet|ck-sc-count-total/);
 });
 
 
@@ -134,4 +139,24 @@ test("a pending refresh does not restore stale scroll or navigation involving th
     assert.deepEqual(historyRestores, [], "a committed route change must not be undone");
     window.CKLiveRefresh.stop();
   }
+});
+
+test('parallel scorecard requests commit history and totals together, even on a date switch',async()=>{
+  const src=readFileSync(join(ROOT,'site/court-kings/board.js'),'utf8');
+  const requests=[], paints=[],state={scorecardDate:''};
+  const load=vm.runInNewContext(src.slice(src.indexOf('  let scorecardRequest ='),src.indexOf('  function setScorecardHash'))+'\nloadScorecardData',{
+    state,disposed:false,guestVisitor:()=>false,guestPreview:()=>false,
+    render:()=>paints.push([state.scorecardData?.slateDate,state.scorecardWeek?.ok]),
+    apiJson:url=>new Promise(resolve=>requests.push({url,resolve}))
+  });
+  const a=load('2026-12-26'),b=load('2026-12-27');
+  assert.equal(requests.filter(x=>x.url.endsWith('week-results')).length,1);
+  requests[2].resolve({slateDate:'2026-12-27'});
+  await Promise.resolve();
+  assert.equal(state.scorecardData,undefined);
+  requests[0].resolve({ok:true});
+  await b;
+  requests[1].resolve({slateDate:'2026-12-26'});
+  await a;
+  assert.deepEqual(paints.filter(p=>p[0]),[['2026-12-27',true]]);
 });

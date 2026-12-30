@@ -1,6 +1,6 @@
 /* Public Court Kingz pages: Prop Stats, Ladder Challenge, and Hub without a full sign-in wall. */
 (function () {
-  const PATH = (location.pathname.replace(/\/+$/, "") || "/");
+  const PATH = (location.pathname.replace(/\/+$/, "") || "/props");
   // Flip to true to restore The Hub tab after the Hub view is fixed.
   const CK_HUB_TAB_VISIBLE = false;
   const PUBLIC = {
@@ -52,7 +52,7 @@
   }
 
   if (!location.hash || location.hash === "#") {
-    history.replaceState(null, "", PATH + location.search + PUBLIC[PATH]);
+    history.replaceState(null, "", location.pathname + location.search + PUBLIC[PATH]);
   }
 
   const gate = "/sign-in";
@@ -109,6 +109,7 @@
         </a>
       </div>`;
     document.body.prepend(nav);
+    if (signedIn && PATH === "/dashboard") document.dispatchEvent(new Event("ck:member-nav-mounted"));
     const hash = location.hash || "";
     const current = PATH === "/challenge-center" ? "challenge" : PATH === "/leaderboard" ? "leaderboard" : PATH === "/bot" ? "bot" : PATH === "/hub" ? "hub" : PATH === "/dashboard" && /member=court-kings/.test(hash) ? "props" : AUTH ? "" : PATH === "/dashboard" || PATH === "/props" ? "props" : "home";
     nav.querySelector(`[data-nav="${current}"]`)?.classList.add("is-on");
@@ -144,10 +145,10 @@
     document.documentElement.classList.remove("ck-guest");
     document.documentElement.classList.add("ck-auth-on");
     if (PATH === "/challenge-center") {
-      document.documentElement.setAttribute("data-ck-ui-theme", "red-black");
-      document.documentElement.setAttribute("data-ck-page-look", "red-black");
+      document.documentElement.setAttribute("data-ck-ui-theme", "green-black");
+      document.documentElement.setAttribute("data-ck-page-look", "green-black");
       document.querySelectorAll("header .ck-page-brand img").forEach((img) => {
-        img.setAttribute("src", "/gemini/design-art/ck-logo-red-2k.webp");
+        img.setAttribute("src", "/gemini/design-art/ck-logo-green-2k.webp");
       });
     }
   }
@@ -333,22 +334,6 @@
       showMemberUi();
       document.documentElement.classList.add("ck-member-nav");
       document.documentElement.classList.remove("ck-public-page");
-      try {
-        const rawGuest = localStorage.getItem("ck_guest_free_tokens_v1");
-        if (rawGuest) {
-          const parsed = JSON.parse(rawGuest);
-          const events = Array.isArray(parsed && parsed.events) ? parsed.events.slice(-80) : [];
-          if (events.length) {
-            localStorage.removeItem("ck_guest_free_tokens_v1");
-            fetch("/api/ladder/tokens", {
-              method: "POST",
-              credentials: "same-origin",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ events }),
-            }).catch(() => {});
-          }
-        }
-      } catch (e) {}
     } else {
       document.documentElement.classList.add("ck-public-page");
       hideGuestUi();

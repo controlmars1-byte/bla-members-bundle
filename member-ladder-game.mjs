@@ -1,4 +1,6 @@
 // Member challenges track nonredeemable Coins. This module cannot post a wallet transaction: server.mjs does that.
+import { availableOffer, mediumFor, mediumId, pairIssue } from './site/court-kings/prop-choices.mjs';
+export { pairIssue };
 export const dayOf = t => new Intl.DateTimeFormat('en-CA', {timeZone:process.env.BLA_PLAY_DAY_TZ || 'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
 const round = n => Math.round(n * 100) / 100;
 function fail(message) { throw new Error(message); }
@@ -18,12 +20,18 @@ export const samePick = (a,b) => a.gameId===b.gameId && a.player===b.player && a
 // One published prop as a priced leg. The price, line and game always come from the current slate, never the browser.
 export function slateLeg(id, props, games, now, marketOf) {
   // An ALT line is saved as "<prop id>::alt-<line>". It must still be on that prop, at its own listed price.
-  const [base,altLine]=String(id).split('::alt-');
+  const [base,altLine,extra]=String(id).split('::alt-');
+  if (extra!==undefined) fail('Invalid ALT selection');
   const matches=props.filter(p=>p.id===base && coinsReady(p) && !p.stale && !p.oddsStale);
   if(matches.length!==1) fail('Choose a current Coins-ready prop');
   let p=matches[0];
-  if(altLine!==undefined) {
-    const alt=[p.queenAltLine,...(p.altLines||[])].find(a=>a && Number(a.line)===Number(altLine) && (a.side||'over')===p.side && !a.stale);
+  let medium = null;
+  if (altLine?.includes(':m:')) {
+    medium=mediumFor(p);
+    if (!medium || mediumId(base,medium)!==id) fail('The Medium offer changed. Choose the current line and price again.');
+    p={...p,line:medium.line,decimalOdds:medium.decimalOdds,bookmaker:medium.bookmaker};
+  } else if(altLine!==undefined) {
+    const alt=[p.queenAltLine,...(p.altLines||[])].find(a=>availableOffer(a) && Number(a.line)===Number(altLine) && (a.side||'over')===p.side);
     if(!alt || altLine==='') fail('That ALT line is no longer listed. Remove it and add it again.');
     p={...p,line:Number(alt.line),decimalOdds:alt.decimalOdds};
   }
@@ -31,7 +39,7 @@ export function slateLeg(id, props, games, now, marketOf) {
   const events=games.filter(g=>g.away===p.away && g.home===p.home && Date.parse(g.tipUTC)===tip && /^\d{10}$/.test(g.gameId));
   if(events.length!==1 || events[0].status!==1 || !(tip>+now)) fail('Game unavailable or past tip-off');
   if (!market || !['under','over'].includes(p.side) || !p.player || !Number.isFinite(p.decimalOdds) || p.decimalOdds<=1 || !Number.isFinite(p.line) || p.line<0) fail('Missing verified price or line');
-  return {id, gameId:events[0].gameId, tipUTC:events[0].tipUTC, player:p.player,...(p.espnPlayerId?{espnId:String(p.espnPlayerId)}:{}),market,side:p.side,lineNum:p.line,odds:p.decimalOdds};
+  return {id, ...(medium?{altTier:'medium',bookmaker:medium.bookmaker,quoteId:medium.quoteId}:{}), gameId:events[0].gameId, tipUTC:events[0].tipUTC, player:p.player,...(p.espnPlayerId?{espnId:String(p.espnPlayerId)}:{}),market,side:p.side,lineNum:p.line,odds:p.decimalOdds};
 }
 export function lockPick(run, ids, props, games, now, marketOf, shared=false) {
   if (!run || run.finished || run.pick?.status === 'PENDING') fail('No open ladder day');
@@ -40,6 +48,8 @@ export function lockPick(run, ids, props, games, now, marketOf, shared=false) {
   const day=dayOf(legs[0].tipUTC);
   if(legs.some(l=>dayOf(l.tipUTC)!==day) || (run.lastPickDay && day<=run.lastPickDay)) fail('One entry per game day');
   if(new Set(legs.map(l=>JSON.stringify([l.gameId,l.player,l.market]))).size!==legs.length) fail('Choose different player markets');
+  const issue = pairIssue(...legs);
+  if (issue) fail(issue);
   const alts=ids.filter(x=>x.includes('::alt-')).length;
   if(alts && alts!==2) fail('An ALT line needs a second ALT line');
   const odds=round(legs.reduce((n,l)=>n*l.odds,1));

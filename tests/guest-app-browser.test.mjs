@@ -72,7 +72,7 @@ test('guest pages show stats and finished results only; the member app keeps eve
     const guestRequests=[];
     p.on('request',r=>{const u=new URL(r.url());if(u.origin===origin)guestRequests.push(u.pathname);});
     await p.route('**/api/court-kings/slate*', r => r.fulfill({ json: slate }));
-    const guest = async label => { const { overflow, ...rest } = await seen(p); assert.deepEqual(rest, none, `${label} at ${width}`); assert.ok(overflow <= 0, `${label} fits ${width}`); };
+    const guest = async label => { const { overflow, ...rest } = await seen(p); assert.deepEqual(rest, label === 'results' ? { ...none, week: 1 } : none, `${label} at ${width}`); assert.ok(overflow <= 0, `${label} fits ${width}`); };
 
     await p.goto(origin + '/props#/?member=court-kings'); await p.locator('[data-act="view-details"]').first().waitFor({ state: 'attached' });
     await p.waitForTimeout(800); await guest('props');
@@ -95,11 +95,21 @@ test('guest pages show stats and finished results only; the member app keeps eve
     assert.match(await p.evaluate(()=>location.hash),/view=scorecard/);
     await p.locator('[data-testid="ck-scorecard-row"]').first().waitFor({ state: 'attached' });
     await p.locator('.cks-sc-market').evaluateAll(all => all.forEach(d => { d.open = true; }));
-    assert.deepEqual(await p.locator('[data-testid="ck-scorecard-row"]').evaluateAll(all => all.map(x => [x.dataset.grade, [...x.querySelectorAll('[data-stamp]')].map(i => i.dataset.stamp).join()])), [['hit', 'hit'], ['miss', 'blowout']]);
+    const { settledHistory } = await (await fetch(origin + '/api/court-kings/scorecard')).json();
+    const kingRows = p.getByTestId('ck-scorecard-row');
+    assert.ok(settledHistory.kingHistory.some(r => r.player === 'Sample Hit'));
+    assert.deepEqual((await kingRows.evaluateAll(rows => rows.map(r => r.dataset.grade))).sort(),
+      settledHistory.kingHistory.map(r => r.grade).sort());
+    assert.equal(await kingRows.filter({hasText:'Sample Hit'}).locator('[data-stamp="hit"]').count(), 1);
+    await p.getByTestId('ck-scorecard-signal-queen').click();
+    await p.locator('.cks-sc-market').evaluateAll(all => all.forEach(d => { d.open = true; }));
+    assert.equal(await kingRows.filter({hasText:'Sample Miss'}).count(), 1);
+    assert.deepEqual(await p.locator('[data-testid="ck-scorecard-row"]').evaluateAll(all => all.map(x => [x.dataset.grade, [...x.querySelectorAll('[data-stamp]')].map(i => i.dataset.stamp).join()])), [['miss', 'blowout']]);
     await guest('results');
-    assert.equal(await p.locator('[data-testid="ck-scorecard-row"]').count(),2);
+    assert.equal(await p.locator('[data-week=pending]').count(), 0, 'public history must exclude pending picks');
+    assert.equal(await p.locator('[data-testid="ck-scorecard-row"]').count(),1);
     assert.equal(await p.locator('[data-testid="ck-scorecard-signal-king"], [data-testid="ck-scorecard-signal-queen"]').filter({ visible: true }).count(), 2, 'guests see King Signal and Queen Alt cards only');
-    assert.equal(await p.locator('[data-testid="ck-scorecard-signal-rebound"], [data-testid="ck-scorecard-signal-steal"], [data-testid="ck-scorecard-signal-block"], [data-grade="pending"], [data-testid="ck-week-results"]').filter({ visible: true }).count(), 0);
+    assert.equal(await p.locator('[data-testid="ck-scorecard-signal-rebound"], [data-testid="ck-scorecard-signal-steal"], [data-testid="ck-scorecard-signal-block"], [data-grade="pending"]').filter({ visible: true }).count(), 0);
     if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/results-${width}.png` });
 
     const navToggle=p.locator('[data-ck-nav-toggle]').first();

@@ -24,11 +24,12 @@
     if (!root || !root.classList) return;
     root.classList.toggle("ck-guest", isGuest);
     root.classList.toggle("ck-auth-on", !isGuest);
-    const look = isGuest ? "green-black" : "red-black";
+    const look = "green-black";
     root.setAttribute("data-ck-ui-theme", look);
     root.setAttribute("data-ck-page-look", look);
-    const logo = isGuest ? "/gemini/design-art/ck-logo-green-2k.webp" : "/gemini/design-art/ck-logo-red-2k.webp";
+    const logo = "/gemini/design-art/ck-logo-green-2k.webp";
     document.querySelectorAll?.("header .ck-page-brand img")?.forEach((img) => {
+      img.setAttribute("data-ck-ui-logo", ""); // ck-ui-theme.js and its styles know the logo by this; without it the logo stays small when the session answer is quick
       if (img.getAttribute("src") !== logo) img.setAttribute("src", logo);
     });
   }

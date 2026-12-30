@@ -10,6 +10,7 @@ import { gzipSync } from 'node:zlib';
 import { pbkdf2Sync, randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
 import { chromium } from 'playwright';
+import { PROVIDER_PROMPT } from '../site/court-kings/provider-prompts.mjs';
 
 const TESTER='foundation-tester@example.com';
 const PASSWORD='foundation-browser-smoke-only';
@@ -153,7 +154,7 @@ try {
         if(url.href==='https://cdn.tailwindcss.com/' && route.request().resourceType()==='script') return route.fulfill({contentType:'text/javascript',body:'',headers});
         // The site font, and the street sign-in page's font (Inter plus Montserrat headings).
         if(['https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap','https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@800;900&display=swap'].includes(url.href) && route.request().resourceType()==='stylesheet') return route.fulfill({contentType:'text/css',body:'',headers});
-        if(url.href==='https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js' && route.request().resourceType()==='script') return route.fulfill({contentType:'text/javascript',body:threeSource,headers});
+        if(/^https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\/build\/three\.module(?:\.min)?\.js$/.test(url.href) && route.request().resourceType()==='script') return route.fulfill({contentType:'text/javascript',body:threeSource,headers});
       }
       if(url.origin==='https://site.api.espn.com' && url.pathname==='/apis/site/v2/sports/basketball/nba/scoreboard'){
         return route.fulfill({json:{events:[watchLive ? {...watchEvent,status:{...esportsStatus,period:1,type:{name:'STATUS_IN_PROGRESS',state:'in',completed:false,shortDetail:'In progress'}}} : watchEvent]},headers});
@@ -223,7 +224,10 @@ try {
       await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
       await liveFeed;
       await watched.waitFor({state:'detached'});
-      assert.equal(await activeWatch.getByTestId('daily-props').innerText(),propsBefore,'start only removes the active research card');
+      // Coming back to the page hides all of it until the server has said whose page it is (foundations/accounts.js). Hidden text reads as empty.
+      let propsAfter='';
+      for(let i=0;i<60&&propsAfter!==propsBefore;i++){if(i)await page.waitForTimeout(100);propsAfter=await activeWatch.getByTestId('daily-props').innerText();}
+      assert.equal(propsAfter,propsBefore,'start only removes the active research card');
       assert.ok(await page.evaluate(()=>fetch('/api/watchlist').then(r=>r.json()).then(j=>j.rows.some(row=>row.id==='example-watch-list-row'))),'the research record remains in its read-only source');
       assert.equal(await page.locator('.ck-shell,.ck-new-nav').count(),0);
       await settingsNav.click();
@@ -327,8 +331,8 @@ try {
       await page.locator('#virtual-unit-size').fill('10');
       await page.locator('#virtual-unit-count').fill('2');
       assert.equal(await page.locator('[data-unit-result]').textContent(),'20 virtual Coins planned','virtual-unit planning calculation');
-      assert.ok((await page.locator('#challenge-guide-prompt').inputValue()).includes('read-only explanation'),'copyable explanation prompt is present');
-      assert.equal(await page.getByRole('button',{name:'Copy explanation prompt'}).isVisible(),true);
+      assert.equal(await page.locator('#challenge-guide-prompt').inputValue(),PROVIDER_PROMPT,'Settings displays the complete shared NBA setup prompt');
+      assert.equal(await page.getByRole('button',{name:'Copy setup prompt',exact:true}).isVisible(),true);
       await assertNoOverflow(page,`${profile.name} Settings`);await capture(page,`${profile.name}-settings`);
 
       // Exercise the feed's unavailable-session state from inside the member shell.

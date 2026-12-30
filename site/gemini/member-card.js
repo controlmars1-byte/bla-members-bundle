@@ -1,6 +1,6 @@
 /* Profile stat card (owner, 26 Dec 2026): weekly P&L, hits and misses, total strike rates and total P&L since joining.
    Upgraded to a 3D holographic collectible trading card with Three.js r170 spinning PBR basketballs,
-   no-dash clean spheres, bigger Mega Crown Ball, and daily / bet-hit / ladder level-up interactive Token Spins.
+   no-dash clean spheres, bigger Mega Crown Ball, and token spins that are swiped by hand.
    /profile shows your own. /profile?member=<id> shows another member's. Play Coins only; no email, balance or open bets. */
 (function () {
   const main = document.querySelector("main.ck-profile-page-wrap");
@@ -10,12 +10,6 @@
   const money = (n) => (n > 0 ? "+" : n < 0 ? "\u2212" : "") + "$" + Math.abs(Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(Number(n) || 0) ? 0 : 2, maximumFractionDigits: 2 });
   const tone = (n) => (n > 0 ? " is-up" : n < 0 ? " is-down" : "");
   const tile = (label, value, cls) => `<div class="ckmc-tile${cls || ""}"><span>${label}</span><b>${value}</b></div>`;
-  const fmtHours = (ms) => {
-    const mins = Math.max(1, Math.ceil((Number(ms) || 0) / 60000));
-    const h = Math.floor(mins / 60), m = mins % 60;
-    return h > 0 ? `${h}h ${m}m` : `${m}m`;
-  };
-
   let spinAudioCtx = null;
   function playSpinSound(jackpot, isBig) {
     try {
@@ -66,7 +60,7 @@
     if (document.querySelector('script[src^="/gemini/ck-nav-ball3d.js"]')) return;
     const script = document.createElement("script");
     script.type = "module";
-    script.src = "/gemini/ck-nav-ball3d.js?v=4";
+    script.src = "/gemini/ck-nav-ball3d.js?v=5";
     document.head.appendChild(script);
   }
 
@@ -86,20 +80,13 @@
     const readyCls = mine && info ? (ready > 0 ? " is-spin-ready" : " is-spin-locked") : "";
     let spinCtlHtml = "";
     if (mine && info) {
-      if (ready > 0) {
-        const countTag = ready > 1 ? ` \u00d7${ready}` : "";
-        const range = isBig ? `+${info.min}\u2013${info.max}` : `+${info.min}\u2013${info.max}`;
-        const btnLabel = isBig ? `MEGA SPIN${countTag}` : `SPIN${countTag}`;
-        spinCtlHtml = `<button type="button" class="ckmc-spin-btn${isBig ? " is-mega" : ""}" data-ckmc-spin="${which}" data-testid="profile-spin-${which}"><strong>${btnLabel}</strong><em>${range} Tokens</em></button>`;
-      } else {
-        const lockMsg = isBig
-          ? "Level up on Ladder or 7-day streak"
-          : `Next daily in ${fmtHours(info.nextDailyMs)} \u00b7 Hit a bet for +1`;
-        spinCtlHtml = `<span class="ckmc-spin-lock" data-testid="profile-spin-lock-${which}">${esc(lockMsg)}</span>`;
-      }
+      const top = Number(info.max || 0).toLocaleString("en-US");
+      spinCtlHtml = ready > 0
+        ? `<button type="button" class="ckmc-spin-btn${isBig ? " is-mega" : ""}" data-ckmc-spin-btn="${which}" data-testid="profile-spin-${which}"><strong>${isBig ? "MEGA SPIN" : "SPIN"}${ready > 1 ? ` \u00d7${ready}` : ""}</strong><em>Up to ${top} tokens</em></button><span class="ckmc-swipe-tip" data-ckmc-say="${which}" role="status">Swipe the ball to spin it</span>`
+        : `<span class="ckmc-spin-lock" data-testid="profile-spin-lock-${which}">${isBig ? `Finish Level 10 of a ladder to spin for up to ${top} tokens` : `Get 10 hits in a row to spin for up to ${top} tokens`}</span>`;
     }
     return `<div class="ckmc-ball ${isBig ? "ckmc-ball-big" : "ckmc-ball-small"}${readyCls}" data-ckmc-ball-wrap="${which}" role="region" aria-label="${esc(label)}: ${pct == null ? "no results yet" : pct + " percent"}, ${esc(sub)}">
-      <div class="ckmc-ball-stage"${mine && ready > 0 ? ` data-ckmc-spin="${which}" role="button" tabindex="0" aria-label="Spin ${isBig ? "Mega Crown" : "Daily"} basketball for tokens"` : ""}>
+      <div class="ckmc-ball-stage"${mine && ready > 0 ? ` data-ckmc-spin="${which}"` : ""}>
         <span class="ckmc-ball-3d" data-ck-ball3d="card-${idx}" data-ball-style="classic" data-ball-accent="${accent}" data-ball-dir="${dir}" data-ball-speed="${speed}" aria-hidden="true"></span>
         <svg class="ckmc-ball-ring" viewBox="0 0 110 110" aria-hidden="true">
           <defs>
@@ -123,12 +110,10 @@
   function spinBarHtml(d) {
     if (!d.mine || !d.spin) return "";
     const sp = d.spin;
-    const streakLabel = sp.streak > 0
-      ? `\uD83D\uDD25 ${sp.streak}-day streak${sp.streakMult > 1 ? ` (${sp.streakMult}\u00d7)` : ""}`
-      : "Spin daily for streak bonus";
+    const n = (sp.small?.ready || 0) + (sp.big?.ready || 0);
     return `<div class="ckmc-token-bar" data-testid="member-card-tokens">
       <a href="/challenge-center" class="ckmc-token-pill" title="View Token Leaders">\uD83E\uDE99 <b data-ckmc-token-total>${Number(sp.tokens || 0).toLocaleString("en-US")}</b> Tokens</a>
-      <span class="ckmc-streak-pill" data-ckmc-streak>${esc(streakLabel)}</span>
+      <span class="ckmc-streak-pill" data-ckmc-waiting>${n ? `${n} ${n === 1 ? "spin" : "spins"} ready` : "No spins ready"}</span>
     </div>`;
   }
 
@@ -162,7 +147,7 @@
       face.style.setProperty("--sy", (ny * 100).toFixed(1) + "%");
     });
     card.addEventListener("pointerdown", (e) => {
-      if (!e.target.closest("[data-ckmc-spin]")) window.CKNavBall3D?.boostInside?.(card);
+      if (!e.target.closest("[data-ckmc-spin],[data-ckmc-spin-btn]")) window.CKNavBall3D?.boostInside?.(card);
     }, { passive: true });
     for (const ev of ["pointerleave", "pointercancel", "pointerup"]) {
       card.addEventListener(ev, () => {
@@ -182,68 +167,80 @@
     ensureBall3d();
   }
 
+  // One swipe of the ball is one spin. The button does the same for a keyboard or anyone who can't swipe.
   function bindSpins(box, state) {
-    let spinning = false;
-    async function triggerSpin(which) {
-      if (spinning || !state.card?.mine || !state.card?.spin) return;
-      if (!(state.card.spin[which]?.ready > 0)) return;
+    let spinning = false, drag = null;
+    const part = (name, which) => box.querySelector(`[data-ckmc-${name}="${which}"]`);
+    const say = (which, words) => { const p = part("say", which); if (p) p.textContent = words; };
+    async function spin(which, swipe, mouse) {
+      if (spinning || !(state.card?.spin?.[which]?.ready > 0)) return;
       spinning = true;
-      const wrap = box.querySelector(`[data-ckmc-ball-wrap="${which}"]`);
-      if (wrap) {
-        wrap.classList.add("is-spinning");
-        window.CKNavBall3D?.spinBurst?.(wrap);
-      }
-      try {
-        const res = await fetch("/api/account/profile-spin", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ball: which }),
-        });
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data?.ok) {
-          if (wrap) wrap.classList.remove("is-spinning");
-          spinning = false;
-          return;
-        }
-        playSpinSound(Boolean(data.jackpot), which === "big");
-        state.card = { ...state.card, spin: data.spin };
-        setTimeout(() => {
-          renderCard(box, state.card);
-          const nextWrap = box.querySelector(`[data-ckmc-ball-wrap="${which}"]`);
-          const pop = box.querySelector(`[data-ckmc-pop="${which}"]`);
-          if (nextWrap) {
-            nextWrap.classList.add("is-won");
-            window.CKNavBall3D?.spinBurst?.(nextWrap);
-            setTimeout(() => nextWrap.classList.remove("is-won"), 1600);
-          }
-          if (pop) {
-            const prefix = data.jackpot ? "\uD83D\uDC51 JACKPOT " : "";
-            const extra = data.unlockedBigFromStreak ? " \u00b7 MEGA UNLOCKED!" : "";
-            pop.textContent = `${prefix}+${Number(data.won || 0).toLocaleString("en-US")} TOKENS${extra}`;
-            pop.classList.add("is-show");
-            setTimeout(() => pop.classList.remove("is-show"), 2600);
-          }
-          spinning = false;
-        }, 560);
-      } catch (_) {
-        if (wrap) wrap.classList.remove("is-spinning");
+      const wrap = part("ball-wrap", which);
+      wrap?.classList.add("is-spinning");
+      window.CKNavBall3D?.spinBurst?.(wrap);
+      say(which, "Spinning\u2026");
+      box.querySelectorAll("[data-ckmc-spin-btn]").forEach((b) => { b.disabled = true; });
+      const [r] = await Promise.all([
+        fetch("/api/account/profile-spin", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ ball: which, ...(swipe ? { swipe, mouse } : {}) }) })
+          .then(async (x) => ({ ok: x.ok, d: await x.json().catch(() => null) })).catch(() => null),
+        new Promise((done) => setTimeout(done, 900)),
+      ]);
+      wrap?.classList.remove("is-spinning");
+      if (!r?.ok || !r.d?.ok) {
         spinning = false;
+        box.querySelectorAll("[data-ckmc-spin-btn]").forEach((b) => { b.disabled = false; });
+        say(which, r?.d?.error || "That didn't go through. Check your connection and try again.");
+        return;
       }
+      const won = Number(r.d.won) || 0;
+      playSpinSound(which === "big", which === "big");
+      state.card = { ...state.card, spin: r.d.spin };
+      renderCard(box, state.card);
+      const next = part("ball-wrap", which), pop = part("pop", which);
+      next?.classList.add("is-won");
+      setTimeout(() => next?.classList.remove("is-won"), 1600);
+      if (pop) { pop.textContent = `+${won.toLocaleString("en-US")} TOKENS`; pop.classList.add("is-show"); setTimeout(() => pop.classList.remove("is-show"), 2600); }
+      spinning = false;
     }
-    box.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-ckmc-spin]");
-      if (!btn) return;
+    box.addEventListener("pointerdown", (e) => {
+      const st = e.target.closest(".ckmc-ball-stage[data-ckmc-spin]");
+      if (!st || e.button > 0 || drag || spinning) return;
       e.preventDefault();
-      e.stopPropagation();
-      triggerSpin(btn.dataset.ckmcSpin);
+      try { st.setPointerCapture(e.pointerId); } catch (_) { /* the swipe still works */ }
+      drag = { id: e.pointerId, which: st.dataset.ckmcSpin, at: [[e.clientX, e.clientY, e.timeStamp]] };
     });
-    box.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      const btn = e.target.closest("[data-ckmc-spin]");
-      if (!btn || btn.tagName === "BUTTON") return;
-      e.preventDefault();
-      triggerSpin(btn.dataset.ckmcSpin);
+    box.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const list = e.getCoalescedEvents?.();
+      for (const p of list && list.length ? list : [e]) drag.at.push([p.clientX, p.clientY, p.timeStamp]);
+      if (drag.at.length > 400) drag.at.splice(0, 200);
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const { which, at } = drag;
+      drag = null;
+      if (e.type === "pointercancel") return;
+      // The quickest stretch of the swipe, over at least 40 thousandths of a second so one jumpy reading doesn't count.
+      let best = null, top = 0;
+      for (let i = 0; i < at.length; i++) {
+        let path = 0;
+        for (let j = i + 1; j < at.length; j++) {
+          path += Math.hypot(at[j][0] - at[j - 1][0], at[j][1] - at[j - 1][1]);
+          const ms = at[j][2] - at[i][2];
+          if (ms < 40) continue;
+          const d = Math.hypot(at[j][0] - at[i][0], at[j][1] - at[i][1]);
+          if (d >= 12 && d / ms > top) { top = d / ms; best = { d: Math.round(d), path: Math.round(path), ms: Math.round(ms) }; }
+          if (ms > 160) break;
+        }
+      }
+      if (!best) { say(which, "Swipe across the ball, then let go"); return; }
+      spin(which, best, e.pointerType === "mouse");
+    };
+    box.addEventListener("pointerup", end);
+    box.addEventListener("pointercancel", end);
+    box.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ckmc-spin-btn]");
+      if (btn) spin(btn.dataset.ckmcSpinBtn);
     });
   }
 

@@ -11,7 +11,7 @@
     { href: "/hub", label: "The Hub", match: (path) => path === "/hub" },
   ];
 
-  const pathOf = () => (location.pathname.replace(/\/+$/, "") || "/");
+  const pathOf = () => (location.pathname.replace(/\/+$/, "") || "/props");
   let memberSignedIn = Boolean(window.CK_SESSION);
   let sessionReady = Boolean(window.CK_SESSION);
 
@@ -454,7 +454,7 @@
     if (document.querySelector('script[src^="/gemini/ck-nav-ball3d.js"]')) return;
     const script = document.createElement("script");
     script.type = "module";
-    script.src = "/gemini/ck-nav-ball3d.js?v=4";
+    script.src = "/gemini/ck-nav-ball3d.js?v=5";
     document.head.appendChild(script);
   }
 
@@ -587,6 +587,8 @@
   window.addEventListener("hashchange",()=>{
     headers().forEach(header=>{closeDrawer(header);syncDesktopActive(header);const drawer=header.querySelector("[data-ck-nav-drawer]");if(drawer)drawer.innerHTML=drawerHtml();});
   });
+  // Initial member header needs the existing enhanced menu and spinning brand before first paint.
+  document.addEventListener("ck:member-nav-mounted", boot);
   let bootTimer = 0;
   function scheduleBoot() {
     if (bootTimer) return;

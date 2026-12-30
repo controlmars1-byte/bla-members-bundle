@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { guestSettledScorecard, publishGuestScorecard, readPublishedGuestScorecard, newestCompletedGuestScorecard, guestSignalRecords, guestSettledTiffany, guestLadderOfficial, guestAggregateLeaderboards } from '../site/court-kings/guest-settled-view.mjs';
 import { renderPropScorecardHtml } from '../site/court-kings/scorecard.js';
-const hit={publicSettledEligible:true,grade:'hit',player:'Public example',market:'pts',marketLabel:'Points',line:17.5,finalStat:18,secret:'no'};
+const hit={side:'over',publicSettledEligible:true,grade:'hit',player:'Public example',market:'pts',marketLabel:'Points',line:17.5,finalStat:18,secret:'no'};
 const miss={publicSettledEligible:true,grade:'miss',player:'Public example 2',market:'pts',marketLabel:'Points',line:19.5,finalStat:17,isQueenAltLine:true,openingLine:26.5};
 const other={publicSettledEligible:true,grade:'hit',player:'Rebound Only Player',market:'reb',marketLabel:'Rebounds',line:8.5,finalStat:11};
 const pending={publicSettledEligible:true,grade:'pending',player:'must not disclose',market:'pts',marketLabel:'Points',line:21.5};
@@ -145,4 +145,58 @@ test('guestSignalRecords sums settled King and Queen records across completed sl
  assert.equal(empty.slatesCounted,0);
  assert.deepEqual(empty.king,{hits:0,misses:0,decided:0,hitRatePct:null});
  assert.deepEqual(empty.queen,{hits:0,misses:0,decided:0,hitRatePct:null});
+});
+
+test('public King replay and saved grade count once, including misses, without pending picks', async () => {
+ const {replayAdditions}=await import('../king-prop-replay.mjs');
+ const replay=saved=>replayAdditions(saved,'2026-12-29');
+ const saved={...replay([])[0], publicSettledEligible:true};
+ const queens=Array.from({length:13},(_,i)=>({...hit,player:'Fixture '+i,isQueenAltLine:true,openingLine:24.5}));
+ const day={slateDate:saved.date,allResults:[saved,pending],signalsBreakdown:{King:{available:true,allResults:[saved,pending]},Queen:{available:true,allResults:queens}}};
+ const result=await guestSignalRecords({get:async()=>null},[saved.date],async()=>day,replay);
+ assert.deepEqual(result.king,{hits:10,misses:2,decided:12,hitRatePct:83.3});
+ assert.equal(result.settledHistory.kingHistory.length,12);
+ assert.deepEqual(result.queen,{hits:13,misses:0,decided:13,hitRatePct:100});
+ const {alignWeek,freeWeek}=await import('../weekly-access.mjs');
+ const now=Date.parse('2026-12-29T20:00:00Z');
+ const paid=alignWeek({kingHistory:[],queenHistory:[],signals:{}},result.settledHistory,now);
+ for(const week of [result.settledHistory,paid,await freeWeek(paid,now)]){
+   const html=renderPropScorecardHtml({scorecardData:{guest:!!week.guest,settledHistory:week},week,selectedSignal:'King'});
+   assert.ok(html.includes('83.3%') && html.includes('10 hits · 2 misses'));
+   assert.ok(!html.includes('Includes historical replays'));
+   assert.ok(html.includes('13 hits · 0 misses'));
+   for(const name of ['Daniss Jenkins','Anthony Davis'])assert.ok(html.includes(name),name);
+   assert.deepEqual(week.signals.Queen,result.queen);
+ }
+ assert.doesNotMatch(JSON.stringify(result),/must not disclose/);
+});
+
+test('guest King and Queen tabs show the settled history used for totals, without a full slate', async()=>{
+ const queen={...miss,side:'over',player:'Queen miss',game:'A @ B'};
+ const day={signalsBreakdown:{King:{available:true,allResults:[hit,{...hit,side:'under',player:'Invalid Under'}]},Queen:{available:true,allResults:[queen,pending]}}};
+ const records=await guestSignalRecords({get:async()=>null},['2026-12-28'],async()=>day,()=>[]);
+ const scorecardData={...guestSettledScorecard(day),settledHistory:records.settledHistory};
+ assert.equal(records.settledHistory.queenHistory.length,1);
+ assert.equal(records.queen.misses,1);
+ assert.equal(records.king.hits,1);
+ for(const selectedSignal of ['','King','Queen']){
+   const html=renderPropScorecardHtml({scorecardData,selectedSignal});
+   assert.doesNotMatch(html,/Full slate|Invalid Under|must not disclose|Previous slate/i);
+   assert.ok(html.includes(selectedSignal==='Queen'?'Queen miss':'Public example'));
+   assert.ok(!html.includes(selectedSignal==='Queen'?'Public example':'Queen miss'));
+ }
+});
+
+test('guest weeks begin Monday and end Sunday across New Year on both tabs',()=>{
+ const make=(date,player)=>({...hit,side:'over',date,player, snapshotKey:player});
+ const list=[make('2026-12-27','Prior Sunday'),make('2026-12-28','Monday pick'),make('2027-01-03','Sunday pick'),make('2027-01-04','Following week')];
+ const scorecardData={guest:true,slateDate:'2027-01-04',settledHistory:{guest:true,kingHistory:list,queenHistory:list,signals:{}}};
+ for(const selectedSignal of ['King','Queen']){
+  const html=renderPropScorecardHtml({scorecardData,selectedSignal,selectedWeek:'2026-12-28'});
+  assert.match(html,/Monday pick/);
+  assert.match(html,/Sunday pick/);
+  assert.doesNotMatch(html,/Prior Sunday|Following week|Choose a results day|Previous slate/);
+  assert.match(html,/data-week-start="2026-12-21"/);
+  assert.match(html,/data-week-start="2027-01-04"/);
+ }
 });

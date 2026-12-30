@@ -2,7 +2,7 @@
 // clock. The real Render server exposes no test clock, accounts, or debug API.
 import http from "node:http";
 import { readFile } from "node:fs/promises";
-import { blockLolnbaInternals, createLolnbaRoute } from "../../../lolnba-route.mjs";
+import { blockLolnbaInternals, createLolnbaRoute } from "./retired-http.mjs";
 import { createPilot } from "../tournament/pilot.js";
 
 export async function onlinePilotFixture(now) {

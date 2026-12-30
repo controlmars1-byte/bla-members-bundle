@@ -58,14 +58,22 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
   assert.match(html, /rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png"/);
   assert.match(html, /data-testid="approved-app-preview"/);
-  assert.match(html, /class="ck-3d-line ck-3d-white"[^>]*>Our Court\.<\/span>/);
-  assert.match(html, /class="ck-3d-line ck-3d-green"[^>]*>Your Ladder\.<\/span>/);
+  assert.match(html, /class="ck-3d-line ck-3d-white"[^>]*>Every Court<\/span>/);
+  assert.match(html, /class="ck-3d-line ck-3d-green"[^>]*>Has A King<\/span>/);
   assert.match(html, /id="ck-wave-canvas"/);
   assert.doesNotMatch(html, /id="ck-wave-toggle"|Pause wave/i);
   assert.match(html, /class="ck-glass-stage"/);
   assert.match(html, /We are NOT selling AI picks\./);
   assert.doesNotMatch(html, /id="king-and-queen"|data-testid="king-queen-section"/);
-  assert.match(html, /He Does the Research and <span>Gets the Props Ready for You<\/span>/);
+  assert.match(html, /We Do the Research and <span>Get the Props Ready for You<\/span>/);
+  assert.equal((html.match(/class="ck-way-card/g)||[]).length,5);
+  assert.equal((html.match(/data-plan-slot=/g)||[]).length,2);
+  assert.doesNotMatch(html,/class="ck-promo-strip"|regular Queen Signals|5 full minutes|five full minutes/i);
+  for(const key of ["king","queen"]) {
+    assert.ok(html.includes('data-live-record="'+key+'"'));
+    assert.ok(html.includes('data-record-link="'+key+'"'));
+  }
+  assert.match(html,/data-live-record-terms/);
   assert.match(html, /5 Ways to Use <span>COURT KINGZ<\/span>/);
   assert.match(html, /The Exact Tools <span>the Owner Uses<\/span>/);
   assert.match(html, /Search the Leaderboard\. <span>Copy What Fits You\.<\/span>/);
@@ -90,7 +98,7 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(css, /\.ck-header-kicker/);
   assert.doesNotMatch(html, /ck-inst-signin-pill|data-auth-cta/);
   assert.doesNotMatch(html, /king[’']s signals/i);
-  assert.match(html, /\/props#\/\?member=court-kings&amp;view=scorecard/);
+  assert.match(html, /\/#\/\?member=court-kings&amp;view=scorecard/);
   for (const slug of [
     "follow-the-kings-props",
     "do-your-own-research",
@@ -107,7 +115,7 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(js, /beforeinstallprompt/);
   assert.match(js, /display-mode:\s*standalone/);
   assert.match(js, /IntersectionObserver/);
-  assert.match(js, /ck_guest_free_tokens_v1/);
+  assert.doesNotMatch(js, /ck_guest_free_tokens_v1/);
   assert.equal(existsSync(join(ROOT, "site/redblack-landing.html")), false, "old landing page removed");
 
   const showcaseImages = [
@@ -130,7 +138,7 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.doesNotMatch(read("site/public-shell.js"), /install\.(css|js)/);
 });
 
-test("My Progress neon boxes, Free Guest Token carry-over, and 3D Neon TV Mode Ladder Court are wired cleanly", () => {
+test("My Progress neon boxes, member-only tokens, and 3D Neon TV Mode Ladder Court are wired cleanly", () => {
   const progJs = read("site/gemini/progress-coins.js");
   const progCss = read("site/gemini/progress-coins.css");
   const tokenJs = read("site/gemini/token-board.js");
@@ -161,9 +169,9 @@ test("My Progress neon boxes, Free Guest Token carry-over, and 3D Neon TV Mode L
   assert.match(progCss, /\.ck-prog3d-extras/);
   assert.match(progCss, /grid-column:\s*auto\s*!important/);
 
-  // Free guest Straight Shot token carry-over
-  assert.match(tokenJs, /ck_guest_free_tokens_v1/);
-  assert.match(publicShell, /ck_guest_free_tokens_v1/);
+  // No automatic guest token carry-over
+  assert.doesNotMatch(tokenJs, /ck_guest_free_tokens_v1/);
+  assert.doesNotMatch(publicShell, /ck_guest_free_tokens_v1/);
 
   // 3D Neon TV Mode & 3D Ladder Challenge Court View (with Swoosh + Coin alerts)
   assert.match(tvJs, /tv3d-ladder-court/);
@@ -206,7 +214,7 @@ test("live /, /install, /install/qr.svg, and /m PWA start_url routes work for bo
     assert.equal(guestInstall.status, 200, path);
     assert.match(guestInstall.headers.get("content-type") || "", /text\/html/);
     const guestHtml = await guestInstall.text();
-    assert.match(guestHtml, /Our Court\.<\/span>[\s\S]*Your Ladder\.<\/span>/);
+    assert.match(guestHtml, /Every Court<\/span>[\s\S]*Has A King<\/span>/);
   }
 
   const qrRes = await fetch(s.origin + "/install/qr.svg");

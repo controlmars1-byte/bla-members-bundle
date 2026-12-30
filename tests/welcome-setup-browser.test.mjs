@@ -1,3 +1,4 @@
+import { PROVIDER_PROMPT } from '../site/court-kings/provider-prompts.mjs';
 // Browser: transparent post-sign-in setup overlay validates and saves username, AI prompt, Play Coins, and 1-5%.
 // Run: node --test tests/welcome-setup-browser.test.mjs
 import { test } from "node:test";
@@ -67,6 +68,8 @@ async function signup(origin, email, displayName, password) {
 async function openSignedIn(browser, origin, cookies, viewport) {
   const context = await browser.newContext({ viewport, extraHTTPHeaders: { origin } });
   await context.addCookies(cookies.map((c) => ({ ...c, url: origin })));
+  // Do not send mock member activity to external analytics or wait on third-party CDNs.
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   const page = await context.newPage();
   return { context, page };
 }
@@ -87,6 +90,7 @@ test("browser: transparent setup overlay appears after sign-in, saves 4 fields, 
     assert.match(String(blur), /blur\(/);
     assert.equal(await overlay.getByTestId("ck-welcome-username").count(), 1);
     assert.equal(await overlay.getByTestId("ck-welcome-prompt").count(), 1);
+    assert.equal(await overlay.getByTestId("ck-welcome-prompt").inputValue(), PROVIDER_PROMPT);
     assert.equal(await overlay.getByTestId("ck-welcome-coins").count(), 1);
     for (const p of [1, 2, 3, 4, 5]) assert.equal(await overlay.getByTestId("ck-welcome-pct-" + p).count(), 1);
     assert.match(await overlay.innerText(), /Play Coins/);
@@ -139,8 +143,8 @@ test("browser: transparent setup overlay appears after sign-in, saves 4 fields, 
     assert.equal(await page.locator("[data-bankroll-pct='4']").getAttribute("aria-pressed"), "true");
 
     await page.goto(s.origin + "/dashboard#/?member=bot", { waitUntil: "domcontentloaded" });
-    await page.getByTestId("ckai-saved-prompt").waitFor({ timeout: 15000 });
-    await page.waitForFunction((want) => document.querySelector("[data-testid=ckai-saved-prompt]")?.value === want, prompt);
+    await page.getByTestId("ckai-grok-textarea").waitFor({ timeout: 15000 });
+    await page.waitForFunction((want) => document.querySelector("[data-testid=ckai-grok-textarea]")?.value === want, PROVIDER_PROMPT);
     await context.close();
 
     const mobileCookies = await signup(s.origin, "overlay2@example.com", "Overlay Two", password);

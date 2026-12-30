@@ -268,7 +268,7 @@ html body .ckmc h2 {
   width: min(100%, 154px);
   filter: drop-shadow(0 11px 14px rgba(0, 0, 0, .68)) drop-shadow(0 0 14px rgba(255, 198, 62, .32));
 }
-.ckmc-ball.is-spin-ready .ckmc-ball-stage { cursor: pointer; }
+.ckmc-ball.is-spin-ready .ckmc-ball-stage { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .ckmc-ball-3d {
   position: relative;
   z-index: 1;
@@ -423,3 +423,7 @@ html body .ckmc h2 {
 @media (prefers-reduced-motion: reduce) {
   .ckmc-face { transition: none; transform: none; }
 }
+
+.ckmc-swipe-tip { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; line-height: 1.35; text-align: center; }
+.ckmc-spin-btn:disabled { opacity: .55; }
+.ckmc-spin-btn { min-height: 44px; }
