@@ -5658,7 +5658,12 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     const {settledHistory,records,dates,readDay,newestCompletedGuestScorecard}=await readSignalHistory(kv2,now);
     if (route === "public/signal-records") return json2(200, records);
     const day = await newestCompletedGuestScorecard(kv2, dates, readDay, str(url.searchParams.get("date"), 16) || "");
-    return json2(200, { ...day, settledHistory });
+    const response = json2(200, { ...day, settledHistory });
+    // Version of the running pregame policy, independent of the historical date.
+    // No private settings, source rows or unsettled results leave the server.
+    const policy = await import("./king-followup.mjs").catch(() => null);
+    if (policy) response.headers.set("X-CK-Pregame-Policy", policy.followupVersion());
+    return response;
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
