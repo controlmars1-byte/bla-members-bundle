@@ -29,7 +29,8 @@ test('real Props chart toggles exact Over lines, excludes push/void/unavailable,
  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,headless:true,args:['--no-sandbox']});
  try{
-  for(const width of [390,1440]){
+  for(const width of [320,390,1440]){
+   delete prop.queenAltMedium;
    prop.logs=logs;prop.queenAltLine.line=17.5;
    const page=await browser.newPage({viewport:{width,height:900}});
    await page.addInitScript(()=>{localStorage.setItem('ck.experience.mode.v1','pro');localStorage.setItem('ck.experience.onboarding.v1','1');localStorage.setItem('ck.welcome.popup.v1','1');});
@@ -63,6 +64,47 @@ test('real Props chart toggles exact Over lines, excludes push/void/unavailable,
    await page.waitForFunction(()=>document.querySelector('.cks-grid > .cks-drawer [data-testid="ck-l10-active-hitrate"]')?.textContent.includes('Awaiting game logs'));
    await trigger.click();await drawer.waitFor();
    assert.equal(await rate.innerText(),'Awaiting game logs');
+   // Independent Medium quote. A later withdrawal must require an explicit fresh choice.
+   await drawer.locator('[data-act="close-drawer"]').first().click();
+   await drawer.waitFor({state:'hidden'});
+   prop.logs=logs;
+   prop.queenAltLine.line=17.5;
+   prop.queenAltMedium={line:21.5,side:'over',market:'pts',lowLine:17.5,regularLine:25.5,decimalOdds:1.45,
+     americanOdds:'-222',bookmaker:'Second sportsbook',quoteId:'medium-35',source:'Fixture'};
+   await page.evaluate(()=>window.dispatchEvent(new Event('ck:live-refresh')));
+   await page.waitForFunction(()=>document.querySelector('.cks-grid > .cks-drawer [data-mode="medium"]'));
+   await trigger.click();await drawer.waitFor();
+   const tiers=drawer.getByTestId('ck-line-tiers');
+   const medium=tiers.locator('[data-mode="medium"]');
+   assert.deepEqual(await tiers.locator('button small').allTextContents(),['Low','Medium','Regular']);
+   assert.deepEqual(await tiers.locator('button strong').allTextContents(),['17.5','21.5','25.5']);
+   assert.match(await medium.getAttribute('aria-label'),/21\.5.*1\.45.*Second sportsbook/);
+   await medium.click();
+   assert.equal(await medium.getAttribute('aria-pressed'),'true');
+   assert.equal(await rate.innerText(),'2/4 hit (50%)');
+   assert.equal(await drawer.locator('.cks-l10-line.is-medium').count(),1);
+   assert.ok(await tiers.evaluate(e=>e.scrollWidth<=e.clientWidth+1 && [...e.querySelectorAll('button')].every(b=>b.scrollWidth<=b.clientWidth+1)));
+   const add=drawer.locator('.cks-breakdown-chart-slip-row [data-act="toggle-list"]');
+   assert.equal(await add.getAttribute('data-line-mode'),'medium');
+   if (process.env.CK_CARD_SCREENSHOTS) await tiers.screenshot({path:resolve(process.env.CK_CARD_SCREENSHOTS,'tiers-'+width+'.png')});
+   for(const repriced of [true,false]){
+     await drawer.locator('[data-act="close-drawer"]').first().click();
+     await drawer.waitFor({state:'hidden'});
+     if (repriced) prop.queenAltMedium.decimalOdds=1.53;
+     else delete prop.queenAltMedium;
+     await page.evaluate(()=>window.dispatchEvent(new Event('ck:live-refresh')));
+     await page.waitForFunction(()=>document.querySelector('.cks-grid > .cks-drawer')?.textContent.includes('Medium changed'));
+     await trigger.click();await drawer.waitFor();
+     assert.equal(await add.isDisabled(),true);
+     if(repriced){
+       await medium.click();
+       assert.equal(await add.isEnabled(),true);
+     }else{
+       assert.equal(await tiers.count(),0);
+       await drawer.locator('.cks-l10-line.is-main').click();
+       assert.equal(await add.isEnabled(),true);
+     }
+   }
    await page.close();
   }
  }finally{await browser.close();srv.close();}

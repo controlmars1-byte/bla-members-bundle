@@ -110,13 +110,19 @@ export function renderPropScorecardHtml({
   if (isGuest) week = data.settledHistory;
   const shiftDay = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
   const monday = day => shiftDay(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));
-  const weeks = linked && isGuest ? [...new Set([...(week.kingHistory || []), ...week.queenHistory]
+  const weeks = linked ? [...new Set([...(week.kingHistory || []), ...week.queenHistory]
     .filter(r => ['hit','miss'].includes(r.grade) && r.side === 'over' && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && Number.isFinite(Date.parse(r.date)))
     .map(r => monday(r.date)))].sort().reverse() : [];
   const chosen = weeks.includes(selectedWeek) ? selectedWeek : '';
   const inWeek = r => !chosen || (r.date >= chosen && r.date < shiftDay(chosen,7));
   const weekLabel = d => dayText(d,{day:'numeric',month:'short'}) + ' – ' + dayText(shiftDay(d,6),{day:'numeric',month:'short',year:'numeric'});
   const weekIndex = weeks.indexOf(chosen);
+  const settledTo = /^\d{4}-\d{2}-\d{2}$/.test(week?.to || '') && Number.isFinite(Date.parse(week.to))
+    ? dayText(week.to,{day:'numeric',month:'short',year:'numeric'}) : '';
+  const summaryStamp = linked && settledTo ? `<div class="cks-results-through" data-testid="ck-results-through">
+    <span>Settled through <time datetime="${esc(week.to)}">${esc(settledTo)}</time></span>
+    ${week.kingPolicy === 'v2' ? '<span>King’s Court v2 applies to new picks</span>' : ''}
+  </div>` : '';
   const weekPicker = weeks.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:100%">
     <button type="button" class="cks-btn cks-btn-sm" data-act="results-week" data-week-start="${weeks[weekIndex+1] || ''}" aria-label="Previous week" ${weekIndex+1 >= weeks.length ? 'disabled' : ''}>‹</button>
     <select class="cks-btn cks-btn-sm" aria-label="Results week" data-act="results-week-picker">
@@ -378,6 +384,7 @@ export function renderPropScorecardHtml({
         <img src="/court-kings/scorecard-art/Top-Prop-Results-Masthead.webp?v=signal-results-2" alt="" width="1344" height="756" fetchpriority="high">
       </div>
       ${isGuest && !week ? '' : renderWeekBoxes(week)}
+      ${summaryStamp}
       <header class="cks-sc-top">
         <div class="cks-sc-top-left">
           <button type="button" class="cks-btn cks-btn-sm" data-act="close-scorecard" data-testid="ck-back-to-board">

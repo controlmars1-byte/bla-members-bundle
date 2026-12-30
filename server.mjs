@@ -1676,15 +1676,17 @@ async function ckProPick(kv2, user, now, b, fetchJson) {
   const saved = (await kv2.get(BK.slips(user.id)) || []).find((x) => x.pro && x.pro.key === key);
   let legs = null, games = [];
   if (!saved) {
-    const { slateLeg, samePick } = await ckGameRules(), svc = await getCkSlateService();
+    const { slateLeg, samePick, pairIssue } = await ckGameRules(), svc = await getCkSlateService();
     try {
       const [slate, sched] = await Promise.all([svc.buildSlate({ kv: kv2, testerCards: await ckResearchCards(kv2, now), forceRefresh: false }), ckCoinGames(fetchJson, now.getTime())]);
       games = sched;
       legs = ids.map((one) => {
         const s = slateLeg(one, slate.props || [], games, now, bltMarket), g = games.find((x) => x.gameId === s.gameId);
-        return { player: s.player, ...(s.espnId ? { espnId: s.espnId } : {}), market: s.market, side: s.side, lineNum: s.lineNum, odds: r22(s.odds), gameId: s.gameId, game: `${g.away} @ ${g.home}`, tipUTC: s.tipUTC, propId: one, result: null, stat: null };
+        return { player: s.player, ...(s.espnId ? { espnId: s.espnId } : {}), market: s.market, side: s.side, lineNum: s.lineNum, odds: r22(s.odds), gameId: s.gameId, game: `${g.away} @ ${g.home}`, tipUTC: s.tipUTC, propId: one, ...(s.altTier === "medium" ? {altTier:s.altTier,bookmaker:s.bookmaker,quoteId:s.quoteId} : {}), result: null, stat: null };
       });
       if (legs.length > 1 && samePick(legs[0], legs[1])) return deny(409, "Choose different player markets");
+      const issue = pairIssue(...legs);
+      if (issue) return deny(409, issue);
     } catch (e) {
       return deny(409, e.message || "That prop can't be checked right now. Try again shortly.");
     }
@@ -2749,7 +2751,7 @@ async function ckServeHeadshot(rawId) {
 }
 function sanitizeCkListItem(raw, now) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const id = ckCardText(raw.id, 140), player = ckCardText(raw.player, 80), game = ckCardText(raw.game, 60);
+  const id = ckCardText(raw.id, 250), player = ckCardText(raw.player, 80), game = ckCardText(raw.game, 60);
   const market = ckCardText(raw.market, 30), marketLabel = ckCardText(raw.marketLabel, 50) || market;
   const side = raw.side === "under" ? "under" : raw.side === "over" ? "over" : null;
   const line = num2(raw.line);
@@ -5602,6 +5604,9 @@ async function readSignalHistory(kv2, now) {
   }
   records.kingIncludesReplay = settledHistory.kingReplay;
   settledHistory.to = records.to;
+  // Keep the current rule separate from the historical grades.
+  const policy = await import("./king-followup.mjs").catch(() => null);
+  if (policy) settledHistory.kingPolicy = policy.followupVersion();
   return {settledHistory,records,dates,readDay,newestCompletedGuestScorecard};
 }
 async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest = true) {
@@ -5661,8 +5666,8 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     const response = json2(200, { ...day, settledHistory });
     // Version of the running pregame policy, independent of the historical date.
     // No private settings, source rows or unsettled results leave the server.
-    const policy = await import("./king-followup.mjs").catch(() => null);
-    if (policy) response.headers.set("X-CK-Pregame-Policy", policy.followupVersion());
+    if (settledHistory.kingPolicy) response.headers.set("X-CK-Pregame-Policy", settledHistory.kingPolicy);
+    response.headers.set("X-CK-Top-Results", "tiers-v1");
     return response;
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
@@ -6209,7 +6214,7 @@ async function handle(req, deps) {
             await kv2.set(listKey, { items: [] });
             return json2(200, { ok: true, items: [] });
           }
-          const targetId = str(b.id, 140);
+          const targetId = str(b.id, 250);
           if (!targetId) return deny(400, "id required");
           const next = cur.filter(x => x.id !== targetId);
           await kv2.set(listKey, { items: next });

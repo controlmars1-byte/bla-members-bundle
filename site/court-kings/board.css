@@ -8102,6 +8102,36 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
 
 /* Selectable chart thresholds only; keep decorative lines noninteractive. */
 html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal button.cks-l10-line[data-act="pick-chart-line"] { pointer-events: auto; }
+.cks-scorecard .cks-results-through {
+  display:flex; flex-wrap:wrap; justify-content:center; column-gap:18px; row-gap:4px;
+  margin:-3px 0 14px; font:600 12px/1.45 system-ui,sans-serif; color:#c2d6e8; text-align:center;
+}
+.cks-scorecard .cks-results-through time {color:#ffdb98}
+/* Three offers share a scale, with full-size targets above even on a narrow chart. */
+:is(.cks-root,.cks-filters-portal) .cks-tier-options {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0;
+}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice {
+  --line-accent:#7dd3fc;display:grid;gap:3px;align-content:start;min-width:0;
+  padding:7px 3px;border-radius:9px;border:1px solid #536377;cursor:pointer;
+  background:#101923;color:#f8fafc;text-align:center;
+  font:600 12px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice[data-mode="alt"] {--line-accent:#86efac}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice[data-mode="medium"] {--line-accent:#ffcf71}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice[aria-pressed="true"] {
+  background:#1f2d3c;border-color:var(--line-accent);box-shadow:inset 0 0 0 1px var(--line-accent)
+}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice small {color:var(--line-accent);font-size:11px;font-weight:750}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice strong {font-size:17px;line-height:1.05}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice span:last-child {font-size:10px;color:#cdd7e5;overflow-wrap:anywhere;white-space:normal}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice:focus-visible {outline:2px solid #fff;outline-offset:2px}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-medium {justify-content:center}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-medium::before {border-top:2px dashed #ffcf71}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-medium.is-selected::before {border-top:3px solid #ffcf71}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-medium .cks-l10-line-tag {background:#ffcf71;color:#211705;box-shadow:0 1px 4px #0009}
+:is(.cks-root,.cks-filters-portal) .cks-mid-caption {display:block;color:#ffcf71;overflow-wrap:anywhere;white-space:normal}
+
 /* Approved Props toolbar: compact desktop search, full-width phone input, three adjacent actions. */
 .cks-search-filter-row {display:flex; min-width:0; flex:0 1 320px;}
 .cks-search-filter-row > .cks-search-wrap {position:relative; inset:auto; transform:none; width:100%; max-width:320px; min-width:0;}

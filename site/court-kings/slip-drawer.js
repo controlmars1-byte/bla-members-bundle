@@ -2,10 +2,12 @@
 // Review-only research slip: no bookmaker connection, login, deposits, or wager submission.
 // Keeps filters, selections, and scroll position untouched across opening, closing, and tab navigation.
 
+import { pairIssue, mediumFor, mediumId } from './prop-choices.mjs';
 import { beginnerMarketLabel, getExperienceMode } from '../foundations/experience-mode.js';
 import {
   ensureFableAltAndFollowUi,
   getRegisteredSlateProp,
+  registerSlatePropsPayload,
   isRegisteredSlateStale,
 } from './fable-alt-ui.mjs';
 
@@ -47,7 +49,9 @@ export function normalizeSlipItem(raw) {
 
   const isQueenAltLine = Boolean(raw.isQueenAltLine === true || raw.selectionKind === 'alt');
   const regProp = getRegisteredSlateProp(raw.id);
-  const regAlt = isQueenAltLine ? regProp?.queenAltLine : null;
+  const isMedium = isQueenAltLine && (raw.altTier === 'medium' || String(raw.id || '').includes(':m:'));
+  const regAlt = isMedium ? mediumFor(regProp) : isQueenAltLine ? regProp?.queenAltLine : null;
+  const changed = isMedium && (!regAlt || mediumId(regProp.id,regAlt) !== raw.id);
 
   const rawDec = raw.decimalOdds ?? raw.odds ?? regAlt?.decimalOdds ?? null;
   const decNum = rawDec !== null && rawDec !== '' ? Number(rawDec) : NaN;
@@ -60,7 +64,7 @@ export function normalizeSlipItem(raw) {
     americanOdds = us > 0 ? `+${us}` : String(us);
   }
 
-  const oddsStale = Boolean(raw.oddsStale === true || raw.stale === true || regAlt?.stale === true || isRegisteredSlateStale());
+  const oddsStale = Boolean(changed || raw.oddsStale === true || raw.stale === true || regAlt?.stale === true || isRegisteredSlateStale());
   const oddsStatus = decimalOdds === null ? 'missing' : oddsStale ? 'stale' : 'verified';
 
   const probNum = Number(raw.calibratedProb);
@@ -104,6 +108,9 @@ export function normalizeSlipItem(raw) {
     l10,
     tipISO,
     isQueenAltLine,
+    ...(isMedium ? {altTier:'medium'} : {}),
+    ...(raw.espnPlayerId ? {espnPlayerId:raw.espnPlayerId} : {}),
+    ...(raw.espnGameId ? {espnGameId:raw.espnGameId} : {}),
     selectionKind: isQueenAltLine ? 'alt' : 'regular',
     calibratedProb: hasVerifiedCalibratedProb ? probNum : null,
     calibratedProbVerified: hasVerifiedCalibratedProb,
@@ -136,6 +143,10 @@ export function applySlipSelectionRule(existingItems, incomingItem) {
     return { items: list, added: false, replaced: false, reason: "Can't add an ALT line on top of a regular line. An ALT line needs another ALT line. Press Clear to start again." };
   }
 
+  if (incomingKind === 'alt' && others.length === 1) {
+    const reason = pairIssue(others[0],incomingItem);
+    if (reason) return { items:list, added:false, replaced:false, reason };
+  }
   if (sameBaseIdx >= 0) {
     if (incomingKind === 'regular') {
       return { items: [incomingItem], added: true, replaced: true, reason: 'Replaced with regular line (1 selection max).' };
@@ -254,7 +265,10 @@ export function slipShape(items) {
   const list = Array.isArray(items) ? items : [];
   const alts = list.filter(i => i.isQueenAltLine).length;
   if (list.length === 1 && !alts) return { kind: 'single', maxUnits: MAX_UNITS.single, reason: null };
-  if (list.length === 2 && alts === 2) return { kind: 'pair', maxUnits: MAX_UNITS.pair, reason: null };
+  if (list.length === 2 && alts === 2) {
+    const reason = pairIssue(...list);
+    return reason ? {kind:'invalid',maxUnits:0,reason} : { kind: 'pair', maxUnits: MAX_UNITS.pair, reason: null };
+  }
   if (list.length === 1) return { kind: 'invalid', maxUnits: MAX_UNITS.pair, reason: 'You need to add one more leg (ALT leg).' };
   return { kind: 'invalid', maxUnits: 0, reason: list.length ? 'Pick one regular line, or two altered lines.' : 'Your slip is empty.' };
 }
@@ -272,6 +286,7 @@ export function kellySizes(items) {
 export function slipMissing({ items, destination, units, startCoins, ladderRunning = false }) {
   const shape = slipShape(items);
   if (shape.reason) return shape.reason;
+  if (items.some(i => i.altTier === 'medium' && i.oddsStatus !== 'verified')) return 'Medium changed. Remove the old selection and pick an available line again.';
   if (destination !== 'pro' && !ladderRunning && !LADDER_START_COINS.includes(Number(startCoins))) return 'Choose 50, 100 or 200 coins for the Ladder.';
   if (destination !== 'ladder') {
     const price = buildProPick(items, units);
@@ -501,13 +516,28 @@ export function getCourtKingsSlipController() {
 
   const controller = {
     getState: () => state,
+    reconcileSlate(slate) {
+      if (!Array.isArray(slate?.props)) return;
+      registerSlatePropsPayload(slate);
+      let changed = false;
+      state.items = state.items.map(i => {
+        if (i.altTier !== 'medium') return i;
+        const current = normalizeSlipItem({...i, oddsStale:false, stale:false});
+        if (!current || i.oddsStatus === current.oddsStatus) return i;
+        changed = true;
+        return current;
+      });
+      if (changed) emit();
+    },
     has(rawOrKey) {
       const k = typeof rawOrKey === 'string' ? rawOrKey : buildSlipSelectionKey(rawOrKey);
+      if (rawOrKey?.altTier === 'medium') return state.items.some(i => i.id === rawOrKey.id);
       return state.items.some(i => i.slipKey === k || i.id === rawOrKey);
     },
     add(raw, { autoOpen = true } = {}) {
       const item = normalizeSlipItem(raw);
       if (!item) return false;
+      if (item.altTier === 'medium' && item.oddsStatus !== 'verified') return refuse('Medium changed. Pick the current offer again.');
       const result = applySlipSelectionRule(state.items, item);
       if (!result.added) return refuse(result.reason);
       state.warning = null;
@@ -519,12 +549,13 @@ export function getCourtKingsSlipController() {
     toggle(raw, { autoOpen = true } = {}) {
       const item = normalizeSlipItem(raw);
       if (!item) return false;
-      if (state.items.some(i => i.slipKey === item.slipKey)) {
+      if (state.items.some(i => i.slipKey === item.slipKey && (item.altTier !== 'medium' || i.id === item.id))) {
         state.items = state.items.filter(i => i.slipKey !== item.slipKey);
         state.warning = null;
         emit();
         return false;
       }
+      if (item.altTier === 'medium' && item.oddsStatus !== 'verified') return refuse('Medium changed. Pick the current offer again.');
       const result = applySlipSelectionRule(state.items, item);
       if (!result.added) return refuse(result.reason);
       state.warning = null;
