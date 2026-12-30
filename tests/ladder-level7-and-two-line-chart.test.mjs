@@ -146,20 +146,23 @@ test('existing #449 pipeline provider selects nearest ~30% DraftKings alt Over l
   assert.equal(noAlt.queenAltLine, null, 'missing priced alt line stays null with 401 BDL');
 });
 
-test('Prop Breakdown chart renders strictly 2 straight selectable horizontal lines (BLUE regular, GREEN ~30% alt) inside chart only with regular-only card defaults', () => {
+test('Prop Breakdown defaults to regular and keeps Low plus an optional quoted Medium selectable on the chart', () => {
   const board = readFileSync(new URL('../site/court-kings/board.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../site/court-kings/board.css', import.meta.url), 'utf8');
 
-  // No alternate line button menu outside .cks-l10-chart
+  // The old secondary menu stays retired. The new three-option chooser requires a Medium offer.
   assert.doesNotMatch(board, /class="cks-breakdown-line-modes"/);
 
   // Regular-only default on player cards and initial Prop Breakdown open
   assert.doesNotMatch(board, /r\.queenAltLine \? queenResearchLabel\(r\)/);
-  assert.match(board, /const activeLineMode = altObj && savedChartMode === 'alt' \? 'alt' : 'main';/);
+  assert.match(board, /const tier = medium && !mediumChanged && savedChartMode === 'medium' \? 'medium' :\s*low && savedChartMode === 'alt' \? 'alt' : 'main';/);
+  assert.match(board, /const activeLineMode = tier === 'main' \? 'main' : 'alt';/);
+  assert.match(board, /const lineChoices = medium \?/);
 
-  // Both selectable horizontal lines live inside .cks-l10-chart with aria-pressed
+  // Each selectable line has its own pressed state. A selected Medium never selects Low.
   assert.match(board, /class="cks-l10-line is-main[^"]*"[^>]*data-act="pick-chart-line"[^>]*data-mode="main"[^>]*aria-pressed="\$\{activeLineMode === 'main'\}"/);
-  assert.match(board, /class="cks-l10-line is-alt[^"]*"[^>]*data-act="pick-chart-line"[^>]*data-mode="alt"[^>]*aria-pressed="\$\{activeLineMode === 'alt'\}"/);
+  assert.match(board, /class="cks-l10-line is-alt[^"]*"[^>]*data-act="pick-chart-line"[^>]*data-mode="alt"[^>]*aria-pressed="\$\{tier === 'alt'\}"/);
+  assert.match(board, /class="cks-l10-line is-medium[^"]*"[^>]*data-act="pick-chart-line"[^>]*data-mode="medium"[^>]*aria-pressed="\$\{tier==='medium'\}"/);
 
   // Genuine push/void/missing outcome handling
   assert.match(board, /if \(g\?\.void === true \|\| g\?\.didNotPlay === true/);

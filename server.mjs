@@ -1,7 +1,7 @@
 // Enable the membership transition on the hosted web service. Keep an explicit rollback override.
 if (process.env.RENDER === 'true' && process.env.NODE_ENV !== 'test') process.env.CK_WEEKLY_DRAFT ??= '1';
 const weeklyDraft = () => process.env.CK_WEEKLY_DRAFT === "1";
-const { premiumAccess, standardSlate, freeResults, freeWeek, alignWeek, accountView } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
+const { premiumAccess, standardSlateInParts, freeResults, freeWeek, alignWeek, accountView } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
 const { evaluatePreTipSignalSets: weeklySignals } = weeklyDraft() ? await import('./king-signal.mjs') : {};
 import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);
 
@@ -214,9 +214,10 @@ function getStore(_o) {
   return {
     get: async (k, _opts) => mem.has(k) ? structuredClone(mem.get(k)) : null,
     setJSON: async (k, v) => {
+      const topic = ckLiveTopicForKey(k), same = topic && onlyNewTime(mem.get(k), v);
       mem.set(k, structuredClone(v));
-      const topic = ckLiveTopicForKey(k);
-      if (topic) ckBumpLive(topic);
+      if (/^(?:research\/|blt\/markets$|court-kings\/nba-traditional\/)/.test(k)) lists.changed(); // the prop list is made from these
+      if (topic && !same) ckBumpLive(topic);
       if (blaDiskOn) {
         blaWritten.set(k, structuredClone(v));
         blaSaveSoon();
@@ -1675,15 +1676,17 @@ async function ckProPick(kv2, user, now, b, fetchJson) {
   const saved = (await kv2.get(BK.slips(user.id)) || []).find((x) => x.pro && x.pro.key === key);
   let legs = null, games = [];
   if (!saved) {
-    const { slateLeg, samePick } = await ckGameRules(), svc = await getCkSlateService();
+    const { slateLeg, samePick, pairIssue } = await ckGameRules(), svc = await getCkSlateService();
     try {
       const [slate, sched] = await Promise.all([svc.buildSlate({ kv: kv2, testerCards: await ckResearchCards(kv2, now), forceRefresh: false }), ckCoinGames(fetchJson, now.getTime())]);
       games = sched;
       legs = ids.map((one) => {
         const s = slateLeg(one, slate.props || [], games, now, bltMarket), g = games.find((x) => x.gameId === s.gameId);
-        return { player: s.player, ...(s.espnId ? { espnId: s.espnId } : {}), market: s.market, side: s.side, lineNum: s.lineNum, odds: r22(s.odds), gameId: s.gameId, game: `${g.away} @ ${g.home}`, tipUTC: s.tipUTC, propId: one, result: null, stat: null };
+        return { player: s.player, ...(s.espnId ? { espnId: s.espnId } : {}), market: s.market, side: s.side, lineNum: s.lineNum, odds: r22(s.odds), gameId: s.gameId, game: `${g.away} @ ${g.home}`, tipUTC: s.tipUTC, propId: one, ...(s.altTier === "medium" ? {altTier:s.altTier,bookmaker:s.bookmaker,quoteId:s.quoteId} : {}), result: null, stat: null };
       });
       if (legs.length > 1 && samePick(legs[0], legs[1])) return deny(409, "Choose different player markets");
+      const issue = pairIssue(...legs);
+      if (issue) return deny(409, issue);
     } catch (e) {
       return deny(409, e.message || "That prop can't be checked right now. Try again shortly.");
     }
@@ -2648,7 +2651,7 @@ async function ckKingTick() {
     const signature = JSON.stringify(member?.kingProps?.ids || []);
     if (signature !== lastKingSignature) {
       lastKingSignature = signature;
-      ckSlateMemo.delete("member");
+      lists.changed("member");
       ckBumpLive("props");
     }
     if (!member?.kingProps?.ids?.length) return;
@@ -2661,30 +2664,20 @@ let ckSlateServicePromise = null;
 // Finished-game stats, kept across restarts (public box-score data only).
 const CK_GAMES_KEY = "court-kings/finished-games";
 const ckGzip = (buf, level = 6) => new Promise((ok, no) => gzip(buf, { level }, (e, out) => e ? no(e) : ok(out)));
-// The built prop list is the same for everyone who may see it, so it is built once and shared for a few seconds.
-const ckSlateMemo = new Map();
+// The built prop list is the same for everyone who may see it, so it is built once and shared (site/site-speed.mjs).
 const ckSharedAnswers = new WeakMap(); // answer -> its bytes, and those bytes squeezed once for everybody
-async function ckSharedSlate(kind, build) {
-  if (process.env.NODE_ENV === "test") return { bytes: Buffer.from(JSON.stringify(await build())) };
-  const hit = ckSlateMemo.get(kind), now = Date.now();
-  if (hit && hit.body && now - hit.at < 10_000) return hit.body;
-  // A list of the last two minutes goes out at once. The new one is made a moment later, so that it does not hold up the page that is just opening.
-  const ready = Boolean(hit && hit.body && now - hit.at < 120_000);
-  const run = hit?.run || (ready ? new Promise((go) => setTimeout(go, 1500)).then(build) : build()).then((slate) => {
-    const bytes = Buffer.from(JSON.stringify(slate)), body = { bytes, br: squeeze(bytes, "br", 5) }; body.br.catch(() => { delete body.br; });
-    ckSlateMemo.set(kind, { at: Date.now(), body }); return body;
-  }).catch((e) => { ckSlateMemo.delete(kind); throw e; });
-  ckSlateMemo.set(kind, { ...hit, run });
-  if (ready) { run.catch(() => {}); return hit.body; }
-  return run;
-}
-const ckJsonBody = (shared) => { const answer = new Response(shared.bytes, { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } }); ckSharedAnswers.set(answer, shared); return answer; };
+const ckSharedSlate = async (kind, build) => process.env.NODE_ENV === "test" ? namedList(await build(() => {})) : lists.get(kind, build);
+const ckJsonBody = (shared, req) => {
+  const headers = { "cache-control": "no-store", etag: shared.name, ...(shared.until ? { "x-ck-until": String(shared.until) } : {}) };
+  if (hasList(req?.headers.get("if-none-match"), shared.name)) return new Response(null, { status: 304, headers }); // this page has the list already
+  const answer = new Response(shared.bytes, { status: 200, headers: { "content-type": "application/json", ...headers } }); ckSharedAnswers.set(answer, shared); return answer;
+};
 async function getCkSlateService() {
   if (!ckSlateServicePromise) {
     ckSlateServicePromise = import("./site/court-kings/pipeline.mjs").then(m =>
       m.createCourtKingsSlateService({
         onAltLinesUpdated: () => {
-          ckSlateMemo.clear();
+          lists.changed();
           try { ckBumpLive("props"); } catch {}
         },
         async loadGames() {
@@ -2758,7 +2751,7 @@ async function ckServeHeadshot(rawId) {
 }
 function sanitizeCkListItem(raw, now) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const id = ckCardText(raw.id, 140), player = ckCardText(raw.player, 80), game = ckCardText(raw.game, 60);
+  const id = ckCardText(raw.id, 250), player = ckCardText(raw.player, 80), game = ckCardText(raw.game, 60);
   const market = ckCardText(raw.market, 30), marketLabel = ckCardText(raw.marketLabel, 50) || market;
   const side = raw.side === "under" ? "under" : raw.side === "over" ? "over" : null;
   const line = num2(raw.line);
@@ -3302,9 +3295,14 @@ async function mhRoute(req, route, m, user, admin, kv2, deps, now, url) {
       const list = await kv2.get(PSK(uid)) ?? [];
       return json2(200, { slips: list.filter((x) => x.status === "pending").reverse() });
     }
-    if (route === "mh/admin/stats" || route === "mh/admin/config" && m === "GET") {
+    if (route === "mh/admin/stats") {
+      if (m !== "GET") return deny(405, "GET only");
       if (!admin) return deny(403, "Admins only");
-      return json2(200, route === "mh/admin/stats" ? await mhStats(kv2, nowMs) : await mhCfg(kv2));
+      return json2(200, await mhStats(kv2, nowMs));
+    }
+    if (route === "mh/admin/config" && m === "GET") {
+      if (!admin) return deny(403, "Admins only");
+      return json2(200, await mhCfg(kv2));
     }
     if (m !== "POST" && m !== "PUT") return deny(405, "POST only");
     const b = await body(req);
@@ -4552,11 +4550,19 @@ function ckPersonalLadderView(row, bankroll, currency, official) {
     neverPlacesBets: true,
   };
 }
+// Finding the next tip-off takes the whole prop list. Every member on a ladder needs it once a minute, so it is found once for all of them. It used to
+// be found again for each: with 15 members nobody got an answer from the site for two seconds, every minute.
+let ckNextTip = null;
 async function ckNextSlateTip(kv2, now) {
   if (process.env.BLA_TEST_NEXT_SLATE_TIP) {
     const tip = Date.parse(process.env.BLA_TEST_NEXT_SLATE_TIP);
     if (Number.isFinite(tip)) return { tipUTC: new Date(tip).toISOString(), source: "test-slate", label: "Test slate", games: [{ label: "Test slate", tipUTC: new Date(tip).toISOString() }] };
   }
+  const age = ckNextTip ? Math.abs(+now - ckNextTip.at) : Infinity, known = age < 50_000 ? await ckNextTip.found : null;
+  if (known && process.env.NODE_ENV !== "test" && (known.tipUTC ? Date.parse(known.tipUTC) > +now : age < 10_000)) return known; // no game found: asked again soon
+  return (ckNextTip = { at: +now, found: ckFindNextTip(kv2, now) }).found;
+}
+async function ckFindNextTip(kv2, now) {
   try {
     const svc = await getCkSlateService();
     const slate = await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false });
@@ -5597,21 +5603,15 @@ async function readSignalHistory(kv2, now) {
   };
   const { settledHistory, ...records } = await guestSignalRecords(kv2, dates, readDay,
     saved => replayAdditions(saved, formatEtSlateDate(now)));
+  // All surfaces use the same deduplicated settled history, including labelled replays.
   if (weeklyDraft()) {
-    for (const label of ["king","queen"]) {
-      const rows=settledHistory[label+"History"].filter(r=>!r.replay);
-      const hits=rows.filter(r=>r.grade==="hit").length;
-      const record={hits,misses:rows.length-hits,decided:rows.length,hitRatePct:rows.length?Math.round(hits*1000/rows.length)/10:null,voids:null,pushes:null};
-      records[label]=record;
-      settledHistory.signals[label==="king"?"King":"Queen"]=record;
-    }
-    settledHistory.kingReplay=false;
-    settledHistory.liveOnly=true;
-    const dates=[...settledHistory.queenHistory,...settledHistory.kingHistory].filter(r=>!r.replay).map(r=>r.date).sort();
-    records.from=settledHistory.from=dates[0]||null;
-    records.to=settledHistory.to=dates.at(-1)||null;
-    records.slatesCounted=new Set(dates).size;
+    for (const record of [records.king, records.queen]) Object.assign(record, {voids:null, pushes:null});
   }
+  records.kingIncludesReplay = settledHistory.kingReplay;
+  settledHistory.to = records.to;
+  // Keep the current rule separate from the historical grades.
+  const policy = await import("./king-followup.mjs").catch(() => null);
+  if (policy) settledHistory.kingPolicy = policy.followupVersion();
   return {settledHistory,records,dates,readDay,newestCompletedGuestScorecard};
 }
 async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest = true) {
@@ -5653,10 +5653,12 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
   if (route === "court-kings/slate") {
     // Visitors get the same player cards as members (owner, 26 Dec 2026), without any private research cards.
     const svc = await getCkSlateService();
-    return ckJsonBody(await ckSharedSlate("public", async () => {
+    return ckJsonBody(await ckSharedSlate("public", async (again) => {
       const safe = ckPublicSlate(await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }));
-      return weeklyDraft() ? standardSlate(safe) : safe;
-    }));
+      if (!safe.props.length || (await svc.getExternalSlate(Date.now())).analytics?.weak) again(); // ESPN did not really answer: look again in a minute
+      await breathe();
+      return weeklyDraft() ? standardSlateInParts(safe,[],breathe) : safe;
+    }), req);
   }
   if (route === "court-kings/player-stats") {
     const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
@@ -5666,7 +5668,12 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     const {settledHistory,records,dates,readDay,newestCompletedGuestScorecard}=await readSignalHistory(kv2,now);
     if (route === "public/signal-records") return json2(200, records);
     const day = await newestCompletedGuestScorecard(kv2, dates, readDay, str(url.searchParams.get("date"), 16) || "");
-    return json2(200, { ...day, settledHistory });
+    const response = json2(200, { ...day, settledHistory });
+    // Version of the running pregame policy, independent of the historical date.
+    // No private settings, source rows or unsettled results leave the server.
+    if (settledHistory.kingPolicy) response.headers.set("X-CK-Pregame-Policy", settledHistory.kingPolicy);
+    response.headers.set("X-CK-Top-Results", "tiers-v1");
+    return response;
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
@@ -6132,9 +6139,11 @@ async function handle(req, deps) {
       const testerCards = await ckResearchCards(kv2, now);
       const make = async () => {
         const base = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
+        await breathe();
         const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
         const stats = await getPlayerStats(kv2).catch(() => null);
         const slate = await ckMemberKingSlate(kv2,base,now,stats).catch(() => base);
+        await breathe();
         if (force || now - (globalThis.__ckLastScorecardSyncAt || 0) >= 90_000) {
           globalThis.__ckLastScorecardSyncAt = now;
           void Promise.all([
@@ -6148,12 +6157,12 @@ async function handle(req, deps) {
         }
         if (weeklyDraft() && !premium) {
           const signals=weeklySignals({slate,statsData:stats,nowMs:Number(now)});
-          return standardSlate(slate,signals.idsBySignal?.get("Queen"));
+          return standardSlateInParts(slate,signals.idsBySignal?.get("Queen"),breathe);
         }
         return weeklyDraft() ? {...slate,premiumSignals:true} : slate;
       };
-      if (!force) return ckJsonBody(await ckSharedSlate(premium ? "member" : "standard", make));
-      ckSlateMemo.clear();
+      if (!force) return ckJsonBody(await ckSharedSlate(premium ? "member" : "standard", make), req);
+      lists.changed();
       return json2(200, await make());
     }
     case "court-kings/scorecard": {
@@ -6210,7 +6219,7 @@ async function handle(req, deps) {
             await kv2.set(listKey, { items: [] });
             return json2(200, { ok: true, items: [] });
           }
-          const targetId = str(b.id, 140);
+          const targetId = str(b.id, 250);
           if (!targetId) return deny(400, "id required");
           const next = cur.filter(x => x.id !== targetId);
           await kv2.set(listKey, { items: next });
@@ -9452,7 +9461,8 @@ async function servePublicPage(req, res, head) {
       const html=(await accountShell("guest"))
         .replace('class="ck-ground"', 'class="ck-ground ck-guest ck-public-page"')
         .replace('<div id="root"></div>', '<div id="root"><noscript><h1>COURT KINGZ NBA Player Props</h1><p>Explore public NBA statistics and settled King Props and Queen Alt results. Enable JavaScript for player breakdowns and filters.</p><a href="/nba/players">NBA player statistics</a> · <a href="/signup">Membership options</a> · <a href="/sign-in">Sign in</a></noscript></div>')
-        .replace('<meta name="robots" content="noindex" />','<link rel="canonical" href="https://court-kingz.com/" />');
+        .replace('<meta name="robots" content="noindex" />','<link rel="canonical" href="https://court-kingz.com/" /><meta property="og:url" content="https://court-kingz.com/" />')
+        .replace(/<meta name="description" content="([^"]*)" \/>/, '$&<meta property="og:description" content="$1" />');
       res.writeHead(200,{...SEC,"content-type":"text/html; charset=utf-8","cache-control":"private, no-store","vary":"Cookie"});
       return res.end(head?undefined:html);
     }
@@ -9647,8 +9657,8 @@ function ckPublicHoldCopy(html,kind){
 const ckHeldPages = { "/home.html": "home", "/landing.html": "landing", "/public-shell.js": "public-shell", "/foundations/accounts.js": "accounts" };
 const siteSpeed = createSiteSpeed({ root: ROOT, transform: Object.fromEntries(Object.entries(ckHeldPages).map(([address, kind]) => [address, (text) => ckPublicHoldCopy(text, kind)])), pages: {
   "/index.html": { soon: ["/court-kings/board.js"], inline: "/gemini/props-early.js", fonts: [["/fonts/CKMatchup.woff2", '1em "CK Matchup"'], ["/fonts/CKMatchupPlain.woff2", '1em "CK Matchup Plain"'], ["/fonts/barlow-condensed-latin-800-normal.woff2", '800 1em "CK Street"'], ["/assets/orbitron-latin-700-normal-4jsRXGGJ.woff2", '700 1em Orbitron']] },
-  "/challenge-center.html": { fonts: [["/fonts/CKMatchup.woff2"], ["/fonts/CKMatchupPlain.woff2"], ["/fonts/montserrat-latin-800-900.woff2"]] },
-  "/leaderboard.html": { fonts: [["/fonts/CKMatchupPlain.woff2"]] },
+  "/challenge-center.html": { inline: "/gemini/props-early.js", fonts: [["/fonts/CKMatchup.woff2"], ["/fonts/CKMatchupPlain.woff2"], ["/fonts/montserrat-latin-800-900.woff2"]] },
+  "/leaderboard.html": { inline: "/gemini/props-early.js", fonts: [["/fonts/CKMatchupPlain.woff2"]] },
   "/sign-in.html": { fonts: [["/fonts/montserrat-latin-800-900.woff2"]] },
   } });
 async function serveStatic(pathname, req, res, head) {
@@ -9660,6 +9670,8 @@ async function serveStatic(pathname, req, res, head) {
   }
   const memberRace = /^game(?:\/|$)/i.test(p.replace(/^\/+/, ""));
   if (memberRace) {
+    // Identify the race protocol on the entry response, including a guest redirect.
+    if (p === '/game/index.html') res.setHeader('X-CK-Race-Items', 'v2');
     const uid = await raceMember(req);
     if (!uid) {
       // Signed in but not paid (a free trial, a failed payment): say it is for paid members, rather than sending them round the sign-in page.
@@ -9784,7 +9796,7 @@ function ckPacked(file, etag, enc) {
   ckPackedFiles.set(key, { etag, body });
   return body;
 }
-import { createSiteSpeed, squeeze } from "./site/site-speed.mjs";
+import { breathe, createSiteSpeed, hasList, lists, namedList, onlyNewTime, squeeze } from "./site/site-speed.mjs";
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
 import { assignStarter, cleanPlayerDp, nextAvatar, topListPlayers } from "./site/member-starter-dp.mjs";
 // ---- LOL NBA and its poker: paid members only (owner, 29 Dec 2026) ----
@@ -10055,7 +10067,7 @@ blaBoot().then(async () => {
   if (seedLoaded() && process.env.NODE_ENV !== "test" && !process.env.BLA_BLT_NO_TIMER) {
     const warmCkSlate = () => getCkSlateService()
       .then(svc => svc.getExternalSlate(Date.now(), true))
-      .then(() => { ckBumpLive("props"); void keepVisitorSlate(); })
+      .then(() => { lists.changed(); ckBumpLive("props"); void keepVisitorSlate(); })
       .catch(() => {});
     // The visitors' list is always ready. Making it takes this server seconds, and the first visitor after a quiet spell had to wait for that.
     const keepVisitorSlate = () => handleGuestApi(null, "court-kings/slate", "GET", kv(), {}, new Date(), new URL("http://localhost/api/court-kings/slate")).catch(() => {});

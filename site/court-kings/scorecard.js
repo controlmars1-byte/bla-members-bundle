@@ -60,15 +60,16 @@ export function renderRemovedNote(r) {
 const MIN_SIGNAL_RESULTS = 5;
 // All-time boxes in place of My Progress: one for each signal with King Signal on top, then best signal and pending. Score, hits/misses and alt-line boxes were taken out (owner, 28 Dec 2026). A box with no finished results shows a dash.
 export function renderWeekBoxes(week) {
-  const rate = t => (t && t.hits + t.misses ? `${week?.liveOnly ? (100*t.hits/(t.hits+t.misses)).toFixed(1) : Math.round((100*t.hits)/(t.hits+t.misses))}%` : '—');
+  const rate = t => (t && t.hits + t.misses ? `${Math.round(1000 * t.hits / (t.hits + t.misses)) / 10}%` : '—');
   const of = t => (t && t.hits + t.misses ? `${t.hits} of ${t.hits + t.misses} hit` : 'No results yet');
+  const hm = t => (t && t.hits + t.misses ? `${t.hits} ${t.hits === 1 ? 'hit' : 'hits'} · ${t.misses} ${t.misses === 1 ? 'miss' : 'misses'}` : 'No results yet');
   const best = Object.entries(week?.signals || {})
     .filter(([k, t]) => SIGNAL_CODES.includes(k) && t.hits + t.misses >= MIN_SIGNAL_RESULTS)
     .sort(([, a], [, b]) => b.hits / (b.hits + b.misses) - a.hits / (a.hits + a.misses) || b.hits - a.hits)[0];
   const boxes = [
     ...SIGNAL_CODES.map(k => [`signal-${k.toLowerCase()}`, esc(k === 'King' ? 'Court-Kingz Props' : SIGNAL_DISPLAY_NAMES[k]),
-      k === 'King' && week?.kingReplay ? summarizeScorecard(week.kingHistory).hitRatePct.toFixed(1) + '%' : rate(week?.signals?.[k]),
-      k === 'King' && week?.kingReplay ? `${week.signals.King.hits} hits · ${week.signals.King.misses} misses · Includes Dec 20–26 replay` : of(week?.signals?.[k])]),
+      rate(week?.signals?.[k]),
+      (k === 'King' || k === 'Queen') ? hm(week?.signals?.[k]) : of(week?.signals?.[k])]),
     ['best', 'Best signal', best ? esc(SIGNAL_DISPLAY_NAMES[best[0]] || best[0]) : '—', best ? `${rate(best[1])} · ${of(best[1])}` : 'Needs 5 results'],
     ...(week?.guest ? [] : [['pending', 'Pending today', week ? String(Number(week.pendingToday) || 0) : '—', 'Waiting for finals']]),
   ];
@@ -90,6 +91,20 @@ export function renderPropScorecardHtml({
   isBeginner = false,
   week = null,
 } = {}) {
+  // Never print zero results or empty history while the first finals are loading.
+  if (!scorecardData && (loading || error)) return `
+    <section class="cks-scorecard cks-neon-scorecard" data-testid="prop-scorecard-page" aria-labelledby="cks-sc-heading">
+      <div class="cks-top-prop-results-heading cks-neon-mast">
+        <h2 id="cks-sc-heading" class="cks-neon-sr">top-prop results</h2>
+        <img src="/court-kings/scorecard-art/Top-Prop-Results-Masthead.webp?v=signal-results-2" alt="" width="1344" height="756" fetchpriority="high">
+      </div>
+      ${week && !error ? renderWeekBoxes(week) : ''}
+      <div class="cks-card-box cks-sc-loading" aria-busy="${Boolean(loading)}">
+        <p role="${error ? 'alert' : 'status'}">${error ? esc(error) : 'Loading King and Queen results…'}</p>
+        <button type="button" class="cks-btn cks-btn-sm" data-act="close-scorecard" data-testid="ck-back-to-board">← Back to Court Kings</button>
+        ${error ? '<button type="button" class="cks-btn cks-btn-sm" data-act="refresh-scorecard" data-testid="ck-refresh-finals">Refresh Finals</button>' : ''}
+      </div>
+    </section>`;
   const data = scorecardData || {
     slateDate: selectedDate || '',
     availableDates: [],
@@ -109,13 +124,19 @@ export function renderPropScorecardHtml({
   if (isGuest) week = data.settledHistory;
   const shiftDay = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
   const monday = day => shiftDay(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));
-  const weeks = linked && isGuest ? [...new Set([...(week.kingHistory || []), ...week.queenHistory]
+  const weeks = linked ? [...new Set([...(week.kingHistory || []), ...week.queenHistory]
     .filter(r => ['hit','miss'].includes(r.grade) && r.side === 'over' && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && Number.isFinite(Date.parse(r.date)))
     .map(r => monday(r.date)))].sort().reverse() : [];
   const chosen = weeks.includes(selectedWeek) ? selectedWeek : '';
   const inWeek = r => !chosen || (r.date >= chosen && r.date < shiftDay(chosen,7));
   const weekLabel = d => dayText(d,{day:'numeric',month:'short'}) + ' – ' + dayText(shiftDay(d,6),{day:'numeric',month:'short',year:'numeric'});
   const weekIndex = weeks.indexOf(chosen);
+  const settledTo = /^\d{4}-\d{2}-\d{2}$/.test(week?.to || '') && Number.isFinite(Date.parse(week.to))
+    ? dayText(week.to,{day:'numeric',month:'short',year:'numeric'}) : '';
+  const summaryStamp = linked && settledTo ? `<div class="cks-results-through" data-testid="ck-results-through">
+    <span>Settled through <time datetime="${esc(week.to)}">${esc(settledTo)}</time></span>
+    ${week.kingPolicy === 'v2' ? '<span>King’s Court v2 applies to new picks</span>' : ''}
+  </div>` : '';
   const weekPicker = weeks.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:100%">
     <button type="button" class="cks-btn cks-btn-sm" data-act="results-week" data-week-start="${weeks[weekIndex+1] || ''}" aria-label="Previous week" ${weekIndex+1 >= weeks.length ? 'disabled' : ''}>‹</button>
     <select class="cks-btn cks-btn-sm" aria-label="Results week" data-act="results-week-picker">
@@ -377,6 +398,7 @@ export function renderPropScorecardHtml({
         <img src="/court-kings/scorecard-art/Top-Prop-Results-Masthead.webp?v=signal-results-2" alt="" width="1344" height="756" fetchpriority="high">
       </div>
       ${isGuest && !week ? '' : renderWeekBoxes(week)}
+      ${summaryStamp}
       <header class="cks-sc-top">
         <div class="cks-sc-top-left">
           <button type="button" class="cks-btn cks-btn-sm" data-act="close-scorecard" data-testid="ck-back-to-board">

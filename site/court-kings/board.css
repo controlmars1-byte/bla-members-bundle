@@ -362,7 +362,7 @@
 /* ─── 3-Column Desktop Grid ─── */
 .cks-grid {
   display: grid;
-  grid-template-columns: 305.9px minmax(0, 1fr) 314px;
+  grid-template-columns: var(--ck-rail-width, 305.9px) minmax(0, 1fr) 314px;
   gap: 12px;
   align-items: start;
 }
@@ -6520,7 +6520,7 @@ html .cks-table .cks-prop-line,
     container: ck-pro-board / inline-size;
   }
   @container ck-pro-board (max-width: 84rem) {
-    html:is(.ck-auth-on,[data-ck-owner="guest"])[data-ck-mode="pro"] .cks-grid { grid-template-columns: minmax(225.4px, 276px) minmax(0, 1fr); }
+    html:is(.ck-auth-on,[data-ck-owner="guest"])[data-ck-mode="pro"] .cks-grid { grid-template-columns: minmax(225.4px, var(--ck-compact-rail-width, 276px)) minmax(0, 1fr); }
     html:is(.ck-auth-on,[data-ck-owner="guest"])[data-ck-mode="pro"] .cks-grid > .cks-drawer { display: none; }
   }
 
@@ -8102,6 +8102,36 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
 
 /* Selectable chart thresholds only; keep decorative lines noninteractive. */
 html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal button.cks-l10-line[data-act="pick-chart-line"] { pointer-events: auto; }
+.cks-scorecard .cks-results-through {
+  display:flex; flex-wrap:wrap; justify-content:center; column-gap:18px; row-gap:4px;
+  margin:-3px 0 14px; font:600 12px/1.45 system-ui,sans-serif; color:#c2d6e8; text-align:center;
+}
+.cks-scorecard .cks-results-through time {color:#ffdb98}
+/* Three offers share a scale, with full-size targets above even on a narrow chart. */
+:is(.cks-root,.cks-filters-portal) .cks-tier-options {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0;
+}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice {
+  --line-accent:#7dd3fc;display:grid;gap:3px;align-content:start;min-width:0;
+  padding:7px 3px;border-radius:9px;border:1px solid #536377;cursor:pointer;
+  background:#101923;color:#f8fafc;text-align:center;
+  font:600 12px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice[data-mode="alt"] {--line-accent:#86efac}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice[data-mode="medium"] {--line-accent:#ffcf71}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice[aria-pressed="true"] {
+  background:#1f2d3c;border-color:var(--line-accent);box-shadow:inset 0 0 0 1px var(--line-accent)
+}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice small {color:var(--line-accent);font-size:11px;font-weight:750}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice strong {font-size:17px;line-height:1.05}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice span:last-child {font-size:10px;color:#cdd7e5;overflow-wrap:anywhere;white-space:normal}
+:is(.cks-root,.cks-filters-portal) .cks-tier-choice:focus-visible {outline:2px solid #fff;outline-offset:2px}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-medium {justify-content:center}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-medium::before {border-top:2px dashed #ffcf71}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-medium.is-selected::before {border-top:3px solid #ffcf71}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-medium .cks-l10-line-tag {background:#ffcf71;color:#211705;box-shadow:0 1px 4px #0009}
+:is(.cks-root,.cks-filters-portal) .cks-mid-caption {display:block;color:#ffcf71;overflow-wrap:anywhere;white-space:normal}
+
 /* Approved Props toolbar: compact desktop search, full-width phone input, three adjacent actions. */
 .cks-search-filter-row {display:flex; min-width:0; flex:0 1 320px;}
 .cks-search-filter-row > .cks-search-wrap {position:relative; inset:auto; transform:none; width:100%; max-width:320px; min-width:0;}
@@ -8231,7 +8261,7 @@ html body .cks-root article.cks-b3 .cks-bcard-meta, html body .cks-root article.
 .cks-b3 .cks-b3-tiles span { font-size: .7rem; color: var(--cks-muted); }
 .cks-b3 .cks-compact-slip { width: 100%; min-height: 40px; }
 .cks-b3 .cks-queen-research { margin: 0; font-size: .75rem; }
-@media (min-width: 1161px) { .cks-grid.is-beginner { grid-template-columns: 305.9px minmax(0, 1fr); } }
+@media (min-width: 1161px) { .cks-grid.is-beginner { grid-template-columns: var(--ck-rail-width, 305.9px) minmax(0, 1fr); } }
 .cks-b3 .cks-b3-line b { white-space: nowrap; }
 
 /* Last Ten as real 3D columns: a front, a lit top and a shaded side. Heights still come only from the real stat. */
@@ -9286,3 +9316,83 @@ html[data-mb-style="d"] .cks-prop-line .cks-alt-odds .cks-alt-hot {
    Nothing sticks out of a card, so nothing is cut off. These heights are a first guess: props-early.js learns the real ones and keeps them. */
 html[data-ck-cards-wait] .cks-root article[data-id]:is(.cks-mcard, .cks-bcard) { content-visibility: auto; contain-intrinsic-size: auto 420px; }
 @media (max-width: 1160px) { html[data-ck-cards-wait] .cks-root article[data-id]:is(.cks-mcard, .cks-bcard) { contain-intrinsic-size: auto 600px; } }
+
+/* Only the signed-out Props shell has the guest account owner. */
+html[data-ck-owner="guest"] .cks-grid {
+  --ck-rail-width: calc(305.9px * 1.2);
+  --ck-compact-rail-width: calc(276px * 1.2);
+}
+@media (max-width: 760px) {
+  html[data-ck-owner="guest"] .cks-root { overflow-x: visible; }
+  html[data-ck-owner="guest"] body .cks-topbar .cks-top-right-tools {
+    width: min(120%, 100% + 44px, 100vw - 56px);
+    max-width: none;
+    justify-self: center;
+    align-self: center;
+  }
+}
+
+/* Player-card parity v01: green names, score at the meter end, aligned Add and Zones, uniform Things to know. */
+html:not(#ck-a):not(#ck-b) body .cks-root .cks-player-name .cks-prop-player-label {
+  color: #74f7ae !important;
+  font-family: Inter, system-ui, sans-serif !important;
+  font-weight: 850 !important;
+  letter-spacing: -.025em !important;
+  text-shadow: 0 1px 0 #177349, 0 2px 0 #083b27, 0 3px 5px #001a10 !important;
+}
+.cks-card-score { --score-color: #a9bdb3; display: flex; gap: 8px; align-items: center; width: 100%; min-width: 78px; color: var(--score-color); }
+.cks-card-score.is-green { --score-color: #4dffa6; }
+.cks-card-score.is-orange { --score-color: #ffb04a; }
+.cks-card-score.is-red { --score-color: #ff7a80; }
+.cks-card-score-track { flex: 1; min-width: 24px; height: 8px; overflow: hidden; border-radius: 8px; background: rgba(173, 206, 190, .24); }
+.cks-card-score-track > span { display: block; height: 100%; border-radius: inherit; background: var(--score-color); }
+.cks-card-score > strong { min-width: 4ch; text-align: end; font-variant-numeric: tabular-nums; }
+html body .cks-root .cks-card-actions { display: flex; justify-content: center; gap: 8px; margin-block-start: auto; }
+.cks-card-actions:empty { display: none !important; }
+.cks-card-actions > .cks-btn { flex: 0 1 auto; width: auto; }
+.cks-card-know .cks-bcard-consider { display: grid; grid-template-rows: repeat(3, 2.8em); font-size: 13px; }
+.cks-card-know .cks-bcard-consider li { align-items: start; min-width: 0; }
+.cks-card-know .cks-bcard-consider li > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .cks-grid.is-beginner .cks-bcard-grid { grid-template-columns: minmax(0, 1fr); }
+}
+html.ck-auth-on[data-ck-mode="pro"] .cks-table th:nth-child(2),
+html.ck-auth-on[data-ck-mode="pro"] .cks-table td:nth-child(2) { width: 32%; }
+html.ck-auth-on[data-ck-mode="pro"] .cks-table th:nth-child(7) { width: 6.25rem; }
+html.ck-auth-on[data-ck-mode="pro"] .cks-table th.cks-table-card-actions { width: 6rem; text-align: center; }
+html.ck-auth-on[data-ck-mode="pro"] .cks-table .cks-table-card-actions .cks-card-actions { flex-direction: column; align-items: center; gap: 4px; }
+html:not(#ck-a):not(#ck-b) body .cks-root .cks-table .cks-table-card-actions .cks-btn.cks-zones-action { font-size: 15px !important; min-height: 44px; min-width: 44px; padding: 0 8px; transform: none; }
+html:not(#ck-a):not(#ck-b) body .cks-root .cks-table .cks-table-card-actions .cks-btn.cks-compact-slip { font-size: 12px; min-height: 44px; min-width: 44px; padding: 0 8px; white-space: nowrap; }
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones .cks-graffiti-sz-pts.cks-sz-context { font-size: 1rem !important; white-space: nowrap; }
+/* The existing premium renderer emits these two exact controls only after authorization.
+   Ordinary Queen Signals keeps its original style. No geometry, markup or handler changes. */
+:is(.cks-root,.cks-filters-portal) .cks-king-filter[title="King Props"] {
+  --ck-metal-edge:#95600c; --ck-metal-light:#fff7c7; --ck-metal-mid:#edb438;
+}
+:is(.cks-root,.cks-filters-portal) .cks-queen-filter[title="Queen Alt Lines"] {
+  --ck-metal-edge:#606f81; --ck-metal-light:#fff; --ck-metal-mid:#c0cbd7;
+}
+:is(.cks-root,.cks-filters-portal) :is(.cks-king-filter[title="King Props"],.cks-queen-filter[title="Queen Alt Lines"]) {
+  background:linear-gradient(115deg,transparent 35%,#fff9 48%,transparent 60%) 100% 0/260% 100%,
+    linear-gradient(165deg,var(--ck-metal-edge),var(--ck-metal-light) 23%,var(--ck-metal-mid) 46%,var(--ck-metal-edge) 55%,var(--ck-metal-mid) 83%,var(--ck-metal-light)) !important;
+  border-color:var(--ck-metal-light) !important;
+  color:#60ff96 !important;
+  text-shadow:0 1px 2px #001807,1px 0 2px #001807,-1px 0 2px #001807,0 -1px 2px #001807,0 0 7px #00f566;
+  box-shadow:inset 0 1px 1px #fff9,0 2px var(--ck-metal-edge);
+  transition:background-position .4s ease;
+}
+:is(.cks-root,.cks-filters-portal) :is(.cks-king-filter[title="King Props"],.cks-queen-filter[title="Queen Alt Lines"]):hover {
+  background-position:0 0,0 0 !important;
+}
+:is(.cks-root,.cks-filters-portal) :is(.cks-king-filter[title="King Props"],.cks-queen-filter[title="Queen Alt Lines"])[aria-pressed="true"] {
+  box-shadow:inset 0 0 0 2px #00351a,inset 0 0 0 4px #34fc91;
+}
+:is(.cks-root,.cks-filters-portal) :is(.cks-king-filter[title="King Props"],.cks-queen-filter[title="Queen Alt Lines"]):focus-visible {
+  outline:2px solid #34fc91; outline-offset:2px;
+}
+@media (prefers-reduced-motion:reduce) {
+  :is(.cks-root,.cks-filters-portal) :is(.cks-king-filter[title="King Props"],.cks-queen-filter[title="Queen Alt Lines"]) {transition:none}
+}
+@media (forced-colors:active) {
+  :is(.cks-root,.cks-filters-portal) :is(.cks-king-filter[title="King Props"],.cks-queen-filter[title="Queen Alt Lines"]) {color:ButtonText!important;background:ButtonFace!important;text-shadow:none;box-shadow:none}
+}

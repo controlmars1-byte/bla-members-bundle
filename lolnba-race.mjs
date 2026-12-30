@@ -140,6 +140,7 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
     clock, advance,
     get heat() { return round; },
     get id() { return raceId; },
+    get resting() { return !round && !level && deadline == null; }, // nothing is running and nothing is about to start
     drain() { return result.splice(0); },
     startWhen(fn) { gate = fn; },
     refused() { return refused.splice(0); },

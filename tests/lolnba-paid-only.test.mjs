@@ -17,7 +17,7 @@ test('LOL NBA and its poker open for paid members only; a free trial keeps the r
 test('switching the site-wide membership check off does not open the game', { timeout: 60000 }, async (t) => {
   const s = await site(t, [{ id: 'mem_1', user_id: 'user_1', mail: 'trialwhop@race.example.com', status: 'trialing', plan_id: MONTHLY }], { WHOP_MEMBERSHIP_GATE: '0' }), cookie = await s.account('trialwhop@race.example.com');
   assert.deepEqual([await s.door(cookie), await s.door(null)], [OUT, OUT]);
-  const page = await fetch(`${s.origin}/game/index.html`, { headers: { cookie }, redirect: 'manual' }); assert.equal(page.status, 200, 'signed in but not paid: told so, not sent back to sign in'); assert.match(await page.text(), /LOL NBA is for paid members/);
+  const page = await fetch(`${s.origin}/game/index.html`, { headers: { cookie }, redirect: 'manual' }); assert.equal(page.status, 200, 'signed in but not paid: told so, not sent back to sign in'); assert.match(await page.text(), /LOLBAN is for paid members/);
 });
 
 test('a Whop membership counts only when it is really paid: trials and failed payments on any plan stay out', { timeout: 60000 }, async (t) => {

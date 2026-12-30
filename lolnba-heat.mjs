@@ -18,7 +18,8 @@ export const HEAT_MS = 240000;
 // A phone's controls arrive a moment after they were pressed. Each racer is therefore driven on their own clock, step for step with their phone, and
 // may run this many steps (half a second) behind the server. A racer who goes quiet for longer is driven on without them.
 export const LATE = 30;
-// Three rockets a race, one at each of these seconds (owner, 29 December 2026). Whoever is in first when one lands goes back to the start.
+// Three rockets per race. The leading opponent at launch stays locked during flight.
+const ROCKET_HOLD_TICKS = Math.round(3 / SIM.dt);
 export const ROCKET_SECONDS = Object.freeze([60, 120, 180]);
 // Every racer's last second, step by step. Bumps are worked out at the same step for both racers, and one of them may already be further on.
 const KEEP = 64, KEEP_MASK = KEEP - 1;
@@ -55,7 +56,7 @@ const bodyA = { seat: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, grounded: true, hit: fa
 const bodyB = { seat: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, grounded: true, hit: false };
 const xBandOf = x => { const b = Math.floor((x + 16) * 0.25); return b < 0 ? 0 : b > 7 ? 7 : b; };
 
-export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
+export function makeHeat(entries, startedAt, seed = randomInt(0x100000000), { turtleRoll = () => randomInt(10) } = {}) {
   let tick = 0;
   const N = entries.length, crowd = N > 1, bumps = [], shaken = new Set(), rocketsOut = [], ballHits = [], balls = makeBallPlay();
   const WORDS = (N + 31) >> 5;
@@ -110,7 +111,7 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
     } else p.log = [];
     shaken.add(p.uid);
   }
-  const items = makeRaceItems({ finishZ: FINISH_Z, sites: pads, bench:impact, takes:reaches, aimed:true,
+  const items = makeRaceItems({ finishZ: FINISH_Z, sites: pads, bench:impact, takes:reaches, aimed:true, turtleRoll,
     slow(target, until, shooter) { if (target.tick >= target.impactUntil) { target.slowUntil = target.tick + until - tick; hit(shooter); } } });
   const rockets = makeLeaderPickupRound({ bench:impact, always:true });
 
@@ -166,7 +167,7 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
     if (s.grounded && !rockets.has(p.id) && !items.held(p.id) && !items.collect(p, z0, tick)) {
       for (let i = 0; i < rocketsOut.length; i++) {
         const r = rocketsOut[i];
-        if (rockets.available(r.id) && reaches(r, z0, s)) { rockets.collect(p, r.id); break; }
+        if (rockets.available(r.id) && reaches(r, z0, s)) { rockets.collect(p, r.id, tick + 1 + ROCKET_HOLD_TICKS); break; }
       }
     }
     if (s.y < 1.5) {
@@ -328,9 +329,9 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
       rockets: rocketsOut.filter(r => rockets.available(r.id)).map(r => [r.id, r.x, r.z]),
       // Balls that were knocked away in the last second. Each phone keeps them going from there.
       balls: balls.flights.filter(f => f.told > tick - 60).map(f => f.row),
-      shots: [...visible.turtles.map(b => [0, cm(b.x), cm(b.z), cm(b.dx * 10), cm(b.dz * 10)]),
+      shots: [...visible.turtles.map(b => [0, cm(b.x), cm(b.z), cm(b.dx * 10), cm(b.dz * 10), cm(b.y), cm(b.dy * 10), b.remaining]),
         // A rocket in the air: where and when it was fired, and at whom. Each phone draws the flight to where it sees that racer.
-        ...rockets.flying().map(b => [1, cm(b.from.x), cm(b.from.z), cm(b.startY), b.firedAt, Number(b.target)]),
+        ...rockets.flying().map(b => [1, cm(b.from.x), cm(b.from.z), cm(b.startY), b.firedAt, Number(b.target), Number(b.shooter)]),
         ...visible.beams.map(b => [2, cm(b.x), cm(b.z), cm(b.toX), cm(b.toZ)])],
     };
   }
@@ -341,7 +342,9 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000)) {
     shaken() { const list = [...shaken]; shaken.clear(); return list; },
     self(p) {
       const rocket = rockets.has(p.id), { n, sim } = settled(p);
-      return { tick: n, now: tick, seat: p.seat, seq: p.seq, held: rocket ? 'rocket' : items.held(p.id), ...(rocket ? { aim: rockets.canFire(p, racers) } : {}),
+      return { tick: n, now: tick, seat: p.seat, seq: p.seq, held: rocket ? 'rocket' : items.held(p.id), ...(rocket ? {
+          aim: rockets.canFire(p, racers), rocketSeconds: Math.ceil((rockets.deadline(p.id)-tick)*SIM.dt)
+        } : {}),
         marks: [...p.collected], tokens: p.hits + p.collected.size, slowUntil: p.slowUntil, impactUntil: p.impactUntil, bumpedAt: p.bumpedAt, blastedAt: p.blastedAt, sim };
     },
     advance(now) {

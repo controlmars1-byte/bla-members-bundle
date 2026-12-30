@@ -23,7 +23,7 @@ test("scorecard loading placeholder is reserved for the first paint", () => {
     /if \(dateParam && dateParam !== state\.scorecardData\?\.slateDate\) state\.scorecardData = null;\s*state\.scorecardLoading = true;\s*state\.scorecardError = '';\s*render\(\);/,
   );
   assert.match(boardJs, /if \(html !== lastScorecardHtml\)/);
-  assert.match(boardJs, /if \(state\.subPage === 'scorecard'\) void loadScorecardData\(state\.scorecardDate\);/);
+  assert.match(boardJs, /if \(state\.subPage === 'scorecard'\) void loadScorecardData\(state\.scorecardPinned \? state\.scorecardDate : ''\);/);
   assert.match(boardJs, /window\.addEventListener\('ck:live-refresh', onLiveRefresh\);/);
   assert.match(boardJs, /window\.removeEventListener\('ck:live-refresh', onLiveRefresh\);/);
   assert.match(appJs, /board\.js\?v=player-dp-2x-type-118-nowrap-5-live-refresh-1-scorecard-stable-1-search-filter-compact-1/);
@@ -81,6 +81,11 @@ test("rendered scorecard keeps results visible unless loading is explicitly requ
     tab: "hits",
   });
   assert.match(firstPaint, /Loading King and Queen results/);
+  assert.doesNotMatch(firstPaint, /No results yet|No saved breakdown|Hits \(0\)|ck-sc-count-total/);
+  const failed = renderPropScorecardHtml({scorecardData:null, error:"Unavailable"});
+  assert.match(failed, /role="alert"/);
+  assert.match(failed, /refresh-scorecard/);
+  assert.doesNotMatch(failed, /No results yet|ck-sc-count-total/);
 });
 
 
@@ -140,7 +145,7 @@ test('parallel scorecard requests commit history and totals together, even on a 
   const src=readFileSync(join(ROOT,'site/court-kings/board.js'),'utf8');
   const requests=[], paints=[],state={scorecardDate:''};
   const load=vm.runInNewContext(src.slice(src.indexOf('  let scorecardRequest ='),src.indexOf('  function setScorecardHash'))+'\nloadScorecardData',{
-    state,disposed:false,guestVisitor:()=>false,
+    state,disposed:false,guestVisitor:()=>false,guestPreview:()=>false,
     render:()=>paints.push([state.scorecardData?.slateDate,state.scorecardWeek?.ok]),
     apiJson:url=>new Promise(resolve=>requests.push({url,resolve}))
   });

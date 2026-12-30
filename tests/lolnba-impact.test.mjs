@@ -16,7 +16,7 @@ test('limited rocket climbs, passes field and drops only on front racer, once',(
 test('synth cue is silent when muted and stops and disconnects all three voices before 0.9 s',()=>{const stopped=[],nodes=[];const param={setValueAtTime(){},exponentialRampToValueAtTime(){}};const base=()=>({connect(){},disconnect(){this.done=true}});const ctx={state:'running',currentTime:5,createOscillator(){const o={...base(),frequency:param,start(){},stop(t){stopped.push(t);this.onended();}};nodes.push(o);return o;},createGain(){const g={...base(),gain:param};nodes.push(g);return g;}};playHitSound(ctx,{},0);assert.equal(nodes.length,0);playHitSound(ctx,{},.1);assert.equal(stopped.length,3);assert.ok(Math.max(...stopped)-5<.9);assert.ok(nodes.every(n=>n.done));});
 import {makeHeat,track} from '../lolnba-heat.mjs';
 test('actual server turtle hit reaches both packets without a bench or second award',()=>{
- const h=makeHeat([{uid:'one',seat:1,avatar:'bloop'},{uid:'two',seat:2,avatar:'bloop'}],0,42);
+ const h=makeHeat([{uid:'one',seat:1,avatar:'bloop'},{uid:'two',seat:2,avatar:'bloop'}],0,42,{turtleRoll:()=>0});
  assert.equal(track.items.filter(x=>x.kind==='turtle').length,50);
  const [shooter,target]=h.racers, pad=track.items.find(p=>p.kind==='turtle');
  Object.assign(shooter.sim,{x:pad.x,z:pad.z-.02,vz:13});Object.assign(target.sim,{x:pad.x,z:pad.z+4,vz:13});

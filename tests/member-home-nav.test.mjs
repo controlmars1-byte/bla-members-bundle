@@ -179,6 +179,7 @@ async function openPage(cdp, url, cookieHeader) {
     mobile: false,
   }, sessionId);
   await cdp.send("Page.navigate", { url }, sessionId);
+  await cdp.send("Target.activateTarget", { targetId });
   const deadline = Date.now() + 15000;
   while (Date.now() < deadline) {
     const ready = await cdp.send("Runtime.evaluate", {
@@ -380,6 +381,9 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
    }
    await chooseTheme("red-black");
    await cdp.send("Page.reload",{},sessionId);
+   // Chrome can background a reloaded target. Settings mounts on an animation frame.
+   await cdp.send("Target.activateTarget",{targetId});
+   await waitFor('document.visibilityState==="visible"');
    await waitFor('document.readyState==="complete"&&document.documentElement.getAttribute("data-ck-ui-theme")==="red-black"');
    const shots=join(ROOT,"artifacts","foundations");mkdirSync(shots,{recursive:true});
    const snap=async name=>{const {data}=await cdp.send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false},sessionId);writeFileSync(join(shots,name+".png"),Buffer.from(data,"base64"));};

@@ -7,7 +7,8 @@ const loader = new GLTFLoader(), kept = new Map();
 const get = (name) => { if (!kept.has(name)) { const job = loader.loadAsync(`/art/poker/${name}.glb`).then((g) => { g.scene.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshLambertMaterial({ map: o.material.map, side: o.material.side }); }); return g.scene; }); job.catch(() => kept.delete(name)); kept.set(name, job); } return kept.get(name); }; // one that failed is asked for again next time
 
 export async function makeStage(tableId = 0) {
-  const parts = await Promise.all([get("table"), get(`dealer-${DEALERS[Math.abs(tableId) % DEALERS.length]}`), get("chips")]);
+  const dealerId = DEALERS[Math.abs(tableId) % DEALERS.length];
+  const parts = await Promise.all([get("table"), get(`dealer-${dealerId}`), get("chips")]);
   const canvas = document.createElement("canvas"); canvas.className = "pk-stage"; canvas.setAttribute("aria-hidden", "true");
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" }); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100), still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -25,7 +26,8 @@ export async function makeStage(tableId = 0) {
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); // measured below, before anything has been drawn
     const at = (y) => { let a = -30, b = 12; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (down(m) > y) a = m; else b = m; } return (a + b) / 2; };
     const far = at(top), near = at(bottom), mid = (far + near) / 2, wide = v.set(1, TOP, mid).project(camera).x;
-    turn.scale.set(0.97 / wide / 3, 1, (near - far) / 10); turn.position.set(0, 0, mid);
+    // Leave room for the Emerald rail at the near corners in perspective.
+    turn.scale.set(0.94 / wide / 3, 1, (near - far) / 10); turn.position.set(0, 0, mid);
     let s = Math.min(1.5, 0.41 / wide);
     // Hats, hair and antennae all differ, so shrink each dealer until the whole head shows.
     const head = () => { dealer.scale.setScalar(s); dealer.position.set(0, TOP - 0.9 * s, far - 0.35 * s); return v.set(0, dealer.position.y + tall * s, dealer.position.z).project(camera).y; };
@@ -39,5 +41,6 @@ export async function makeStage(tableId = 0) {
     dealer.rotation.set(reach * 0.16, still.matches ? 0 : Math.sin(t * 0.7) * 0.14 + Math.sin(t * 13) * reach * 0.1, still.matches ? 0 : Math.sin(t * 1.3) * 0.02);
     renderer.render(scene, camera); if (shown) { const tell = shown; shown = null; tell(); }
   }
-  return { canvas, first(fn) { shown = fn; }, wake() { if (!raf) raf = requestAnimationFrame(draw); }, deal() { dealt = performance.now() / 1000; }, free() { cancelAnimationFrame(raf); raf = 0; renderer.dispose(); renderer.forceContextLoss(); } };
+  const theme = dealerId === "nix-orbit" ? "orbit" : dealerId === "zest-puffer" ? "kitchen" : null;
+  return { canvas, theme, first(fn) { shown = fn; }, wake() { if (!raf) raf = requestAnimationFrame(draw); }, deal() { dealt = performance.now() / 1000; }, free() { cancelAnimationFrame(raf); raf = 0; renderer.dispose(); renderer.forceContextLoss(); } };
 }
