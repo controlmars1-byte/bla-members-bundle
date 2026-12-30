@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
-import { blockLolnbaInternals, createLolnbaRoute, GAME_ONLINE } from "../../../lolnba-route.mjs";
+import { blockLolnbaInternals, createLolnbaRoute, GAME_ONLINE } from "./retired-http.mjs";
 import { createPilot } from "../tournament/pilot.js";
 import { AVATAR_WINDOW_MS } from "../tournament/rooms.js";
 
-test("production route uses only verified races and member-bound sessions, with AI fill after lock", async () => {
+test("retired fixture keeps the historical pilot session protection without a live entry", async () => {
   let base;
   let t = 0;
   const pilot = createPilot({now: () => t, minionsEnabled: true, fillMultiplayerSeats: true, capacity: 3});
@@ -30,7 +30,8 @@ test("production route uses only verified races and member-bound sessions, with 
   });
   try {
     const source = await readFile(new URL("../index.html", import.meta.url), "utf8");
-    assert.match(source, /href="\.\/online"/);
+    assert.doesNotMatch(source, /href="\.\/(?:online|guest)"/);
+    assert.match(source, /id="btn-race"/);
     const page = await fetch(base + GAME_ONLINE);
     assert.equal(page.status, 200);
     const html = await page.text();

@@ -50,7 +50,7 @@ test('25 Dec: under-27 players come out, hits as well as misses, and the page sa
   const html = renderPropScorecardHtml({ scorecardData: g, week: w });
   assert.match(html, /2 picks were taken out after the games\. Before that: 2 of 3 hit\./); assert.doesNotMatch(html, /27\+? ?min|minutes rule|under 27/i);
   assert.doesNotMatch(html, /Players averaging 27\+ minutes only/); assert.doesNotMatch(html, /earlier results \(.*\) were taken out after the games/);
-  assert.equal(html.split('data-week=').length - 1, 11);
+  assert.equal(html.split('data-week=').length - 1, 4);
 });
 
 test('days saved under the rule need no note', () => {
@@ -58,9 +58,9 @@ test('days saved under the rule need no note', () => {
   assert.equal(renderRemovedNote(undefined), '');
 });
 
-test('All Results always counts the whole day and clears a signal or grade filter', () => {
+test('the way back from a signal always counts the whole day', () => {
   const rows = [{ player: 'A', market: 'pts', side: 'over', line: 1, grade: 'hit', signals: ['King'] }, { player: 'B', market: 'pts', side: 'over', line: 1, grade: 'miss', signals: [] }];
   const html = renderPropScorecardHtml({ selectedSignal: 'King', scorecardData: { slateDate: '2026-12-25', availableDates: ['2026-12-25'], allResults: rows, signalsAvailable: true, signalsBreakdown: { King: { available: true, allResults: [rows[0]], summary: {} } } } });
-  assert.match(html, /All Results \(2\)/);
+  assert.match(html, /data-act="scorecard-signal"\s+data-signal="King"[^>]*aria-pressed="true"/); // tapping the active card again goes back to all
   assert.match(readFileSync(new URL('../site/court-kings/board.js', import.meta.url), 'utf8'), /if \(state\.scorecardTab === 'all'\) \{ state\.scorecardSignal = ''; state\.scorecardGrade = 'all'; \}/);
 });

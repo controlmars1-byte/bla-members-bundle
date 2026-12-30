@@ -17,6 +17,14 @@ test('bottom nav colour patch: four distinct destinations only, desktop sidebar 
   // Guest view: two guards that only act for a guest. Taking exactly those two out must give back the reviewed app byte for byte,
   // so navigation and everything signed-in is untouched. tests/guest-app-browser.test.mjs checks the same in a real browser.
   let bundle = readFileSync(join(ROOT, 'site/assets/index-e710ec1d32.js'), 'utf8');
+  // Restore only the lobby link text before checking the original navigation bundle.
+  const gameLabel = 'children:"LOLBAN 3D Game"';
+  assert.equal(bundle.split(gameLabel).length, 2, 'the display name occurs once');
+  bundle = bundle.replace(gameLabel, 'children:"lolNBA 3D Game"');
+  // The new guest root is the same Props entry. Reverse only that pathname check.
+  const home = 'if(p==="/"||p==="/props"||p==="/dashboard"';
+  assert.equal(bundle.split(home).length, 2);
+  bundle = bundle.replace(home, 'if(p==="/props"||p==="/dashboard"');
   for (const guard of [
     'if((e.guest||e.roles?.includes("guest")||i.guest||i.role==="guest")&&["slip","mybets","multi-builder","bankroll","progress"].includes(B))return null;',
     '.filter(B=>!(e.guest||e.roles?.includes("guest")||i?.guest||i?.role==="guest")||!["slip","mybets","multi-builder","bankroll","progress"].includes(B))',
@@ -24,6 +32,15 @@ test('bottom nav colour patch: four distinct destinations only, desktop sidebar 
     assert.equal(bundle.split(guard).length, 2, 'each guest guard appears exactly once');
     bundle = bundle.replace(guard, () => '');
   }
+  // Owner removed the admin eye note under My Progress, 28 Dec 2026. Putting exactly that note back must also give the reviewed app byte for byte.
+  const note = 'k?a.jsx("p",{className:"mb-small",style:{marginBottom:12},children:"Admin: use the eye on each box to hide it from members. Hidden boxes (and their data) are removed by the server for members."}):null,';
+  const spot = 'a.jsx(blaSettingsHub,{ids:[...C,...k?';
+  assert.equal(bundle.includes(note), false, 'the note stays out');
+  assert.equal(bundle.split(spot).length, 2, 'the note had one place');
+  bundle = bundle.replace(spot, () => note + spot);
+  // Owner renamed the My Progress button from Charts & Bets to Bets, 28 Dec 2026. Only those words changed.
+  assert.equal(bundle.split('"Hide ▴":"Bets ▾"').length, 2, 'the Bets button appears once');
+  bundle = bundle.replace('"Hide ▴":"Bets ▾"', '"Hide ▴":"Charts & Bets ▾"');
   assert.equal(createHash('sha256').update(bundle).digest('hex'), '7889d06e981dfcab3d09f34ac0fe1d0a349bb4707bccec5be7edf3a6fb987a2b');
 
   const patchStart = css.indexOf('/* Phone bottom nav (.mb-tabbar)');
@@ -95,7 +112,7 @@ test(
     );
     const server = await serveSiteRoot();
     const { port } = server.address();
-    const browser = await chromium.launch();
+    const browser = await chromium.launch({executablePath:process.env.CHROME_BIN||undefined});
     try {
       const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
       await page.goto(`http://127.0.0.1:${port}/__ci_test_bottom_nav_fixture.html`);

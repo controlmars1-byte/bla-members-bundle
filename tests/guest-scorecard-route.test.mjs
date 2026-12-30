@@ -68,6 +68,8 @@ const settle = ms => new Promise(r => setTimeout(r, ms));
 test('guest scorecard: settled public hits and misses only, no writes or lookups by guests, and it survives a cold restart', { timeout: 90000 }, async t => {
   const h = harness(t);
   let origin = await h.start();
+  const version = async () => (await fetch(origin + '/api/court-kings/scorecard?date=' + DATE)).headers.get('x-ck-pregame-policy');
+  assert.equal(await version(), 'v2');
   const card = async (date, cookie) => (await fetch(`${origin}/api/court-kings/scorecard?date=${date}`, cookie ? { headers: { cookie } } : {})).json();
   await settle(400);
 
@@ -104,13 +106,14 @@ test('guest scorecard: settled public hits and misses only, no writes or lookups
   assert.equal(member.summary.hits, 3);
   assert.equal((await card(PARTIAL, cookie)).summary.pending, 1);
   await settle(700);
-  assert.equal(h.kv()[PUBLIC_KEY + DATE]?.schema,2,'official complete slate saves trusted guest-safe copy');
+  assert.equal(h.kv()[PUBLIC_KEY + DATE]?.schema,3,'official complete slate saves trusted guest-safe copy');
   assert.equal(h.kv()[PUBLIC_KEY + PARTIAL], undefined, 'an unfinished day is never saved');
 
   const check = guest => {
     assert.deepEqual(guest.allResults.map(r => [r.player, r.grade, r.finalStat]).sort(), [['Hit Man', 'hit', 20], ['Miss Man', 'miss', 9]]);
     assert.deepEqual([guest.summary.hits, guest.summary.misses, guest.summary.pending, guest.summary.hitRatePct], [1, 1, 0, 50]);
-    assert.deepEqual(guest.signalsBreakdown, {});
+    assert.deepEqual(Object.keys(guest.signalsBreakdown).sort(), ['King', 'Queen']);
+    assert.equal(guest.signalsBreakdown.King.allResults.length, 2);
     assert.equal(guest.allResults[0].verifiedScore.finalMargin, 46, 'blowout is context');
     assert.doesNotMatch(JSON.stringify(guest), /Private Card|Unknown History|publicSettledEligible|bookmaker|frozenAt/);
   };
@@ -120,7 +123,8 @@ test('guest scorecard: settled public hits and misses only, no writes or lookups
   assert.deepEqual((await card(DATE, cookie)).allResults, member.allResults, 'the member answer did not move');
 
   // Cold restart with every outside site down: the saved copy still serves, still without a write or a lookup.
-  await h.stop(); origin = await h.start({ FEED_DOWN: '1' }); await settle(400);
+  await h.stop(); origin = await h.start({ FEED_DOWN: '1', CK_KP_FOLLOWUP_VERSION: 'v1' }); await settle(400);
+  assert.equal(await version(), 'v1');
   const coldCalls = h.calls().length, coldSaved = h.raw();
   check(await card(DATE));
   await settle(500);

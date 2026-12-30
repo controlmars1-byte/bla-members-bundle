@@ -1,7 +1,11 @@
+html[data-ck-owner] .mb-top,
+html[data-ck-owner] .mb-side,
+html[data-ck-owner] #root [aria-label="Sign out"],
 html.ck-public-page .mb-top,
 html.ck-public-page .mb-tabbar,
 html.ck-public-page .mb-side,
-html.ck-member-nav .mb-top {
+html.ck-member-nav .mb-top,
+html.ck-member-nav .mb-side {
   display: none !important;
 }
 html.ck-ground .mb-top,
@@ -13,8 +17,16 @@ html.ck-public-page .mb-top {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+html.ck-member-nav .mb-layout {
+  display: block !important;
+  width: calc(100% - 16px) !important;
+  max-width: none !important;
+  margin: 12px auto 24px !important;
+}
 html.ck-member-nav .mb-main {
   padding-top: 12px;
+  width: 100% !important;
+  max-width: none !important;
 }
 /* A body-level picks card sits behind the fixed page background and leaves
    an empty gap above My Progress. Keep that orphaned spacer out of the flow. */

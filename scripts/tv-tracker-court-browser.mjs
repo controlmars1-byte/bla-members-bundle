@@ -158,7 +158,7 @@ try {
  await pa.getByText('No personal entries yet.',{exact:true}).waitFor();
  await pa.emulateMedia({reducedMotion:'reduce'});
  await pa.goto(origin+'/dashboard');
- await pa.locator('.mb-side').getByRole('button',{name:'Challenge Center',exact:true}).click();
+ await pa.locator('#ck-public-nav nav:not(.ck-nav-drawer) a[href="/challenge-center"]:visible, .mb-side button:visible').filter({hasText:/^Challenge Center$/i}).first().click();
  await pa.waitForURL(url=>url.origin===origin&&url.pathname==='/challenge-center');
  await pa.locator('[data-rocket-ladder-board]').waitFor();
  const cards=pa.locator('#tiffany-last-three');

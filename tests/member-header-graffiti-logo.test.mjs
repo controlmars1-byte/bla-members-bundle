@@ -108,7 +108,7 @@ test(
       await page.locator('.mb-top .ck-logo[data-ck-ui-logo]').waitFor();
       await page.waitForFunction(() => {
         const logo=document.querySelector('.mb-top .ck-logo[data-ck-ui-logo]');
-        return logo?.complete && logo.naturalWidth===2048 && logo.naturalHeight===2048;
+        return logo?.complete && logo.naturalWidth===384 && logo.naturalHeight===384;
       });
 
       const viewports = [
@@ -178,18 +178,25 @@ test(
         // 1. Owner-approved green Concept 2 art in default theme; original legacy PNG
         // is still independently checked unmodified above. Preserve the new square asset ratio.
         assert.equal(m.logoSrc, '/gemini/design-art/ck-logo-green-2k.webp');
-        assert.deepEqual(m.logoNatural, { w: 2048, h: 2048 });
+        assert.deepEqual(m.logoNatural, { w: 384, h: 384 });
         const expectedRatio = 1;
         assert.ok(
           Math.abs(m.logoRect.width / m.logoRect.height - expectedRatio) < 0.035,
           `Viewport ${vp.width}px aspect ratio mismatch: ${m.logoRect.width}x${m.logoRect.height}`
         );
 
-        // 2. Enlarged ~21–25% over baseline 38px height (38 * 1.20 = 45.6px .. 38 * 1.25 = 47.5px)
-        assert.ok(
-          m.logoRect.height >= 45.5 && m.logoRect.height <= 47.6,
-          `Viewport ${vp.width}px logo height ${m.logoRect.height}px outside 20–25% target range`
-        );
+        // 2. Mobile enlarged to 58–64px; desktop stays ~21–25% over baseline 38px (45.5–47.6px)
+        if (vp.mobile) {
+          assert.ok(
+            m.logoRect.height >= 57.5 && m.logoRect.height <= 64.6,
+            `Mobile viewport ${vp.width}px logo height ${m.logoRect.height}px outside 58–64px target range`
+          );
+        } else {
+          assert.ok(
+            m.logoRect.height >= 45.5 && m.logoRect.height <= 47.6,
+            `Desktop viewport ${vp.width}px logo height ${m.logoRect.height}px outside 45.5–47.6px target range`
+          );
+        }
 
         // 3. Accessible name retained on all viewports; visual title hidden with accessible text retained at every tested width
         assert.match(m.nameText, /COURT KINGZ/i);
@@ -209,7 +216,14 @@ test(
         assert.ok(m.logoRect.left >= 0 && m.logoRect.right <= vp.width, `Viewport ${vp.width}px logo clipped`);
         assert.ok(m.controls.length >= 2, `Viewport ${vp.width}px expected header action controls (alerts/sign-out)`);
 
+        const minMobileBtn = vp.width <= 359 ? 43.5 : 47.5;
         for (const ctrl of m.controls) {
+          if (vp.mobile) {
+            assert.ok(
+              ctrl.width >= minMobileBtn && ctrl.height >= minMobileBtn,
+              `Mobile ${vp.width}px control "${ctrl.label}" smaller than ${minMobileBtn}px: ${ctrl.width}x${ctrl.height}`
+            );
+          }
           assert.ok(
             ctrl.left >= 0 && ctrl.right <= vp.width + 1,
             `Viewport ${vp.width}px control "${ctrl.label}" clipped off-screen: [${ctrl.left}, ${ctrl.right}]`

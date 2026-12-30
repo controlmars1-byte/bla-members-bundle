@@ -1,29 +1,70 @@
 <!doctype html>
-<html lang="en-AU">
+<html lang="en-AU" data-ck-game>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#090d17">
-  <title>LOLNBA — Streetball City</title>
-  <link rel="stylesheet" href="./style.css">
+  <title>LOLBAN · Race lobby | COURT KINGZ</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/gemini/street-arena.css">
+  <link rel="stylesheet" href="./lobby.css">
+  <script defer src="/gemini/street-hoop.js"></script>
+  <script defer src="/gemini/street-arena.js"></script>
+  <link rel="stylesheet" href="./style.css?v=2">
   <link rel="stylesheet" href="/theme/ck-prism.css">
+  <link rel="stylesheet" href="./race-lobby.css">
+  <link rel="stylesheet" href="/gemini/lobby-poker.css">
+  <script defer src="/gemini/lobby-poker.js"></script>
+  <!-- The old game let phones keep its files for a day, so the first visit after 29 December 2026 could mix old files with this page.
+       The files both games have are asked for under a new address here. Members' files are never kept any more, so this can go in January. -->
   <script type="importmap">
   {
     "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "./arena.js": "./arena.js?v=2",
+      "./ghost-practice.js": "./ghost-practice.js?v=2",
+      "./heads.js": "./heads.js?v=2",
+      "./input.js": "./input.js?v=2",
+      "./presentation.js": "./presentation.js?v=2",
+      "./smooth.js": "./smooth.js?v=2",
+      "./steering.js": "./steering.js?v=2",
+      "./graphics/court-kart.js": "./graphics/court-kart.js?v=2",
+      "./graphics/head-assets.js": "./graphics/head-assets.js?v=2",
+      "./graphics/head-slots.js": "./graphics/head-slots.js?v=2",
+      "./graphics/hoop-fire.js": "./graphics/hoop-fire.js?v=2",
+      "./graphics/kart-style.js": "./graphics/kart-style.js?v=2",
+      "./graphics/lava-tiles.js": "./graphics/lava-tiles.js?v=2",
+      "./graphics/loop-map.js": "./graphics/loop-map.js?v=2",
+      "./graphics/loop-track.js": "./graphics/loop-track.js?v=2",
+      "./graphics/night-court-art.js": "./graphics/night-court-art.js?v=2",
+      "./graphics/race-audio.js": "./graphics/race-audio.js?v=2",
+      "./graphics/rocket-visuals.js": "./graphics/rocket-visuals.js?v=2",
+      "./graphics/shot-clock-half-court.js": "./graphics/shot-clock-half-court.js?v=2",
+      "./graphics/track-life.js": "./graphics/track-life.js?v=2",
+      "./graphics/trackside.js": "./graphics/trackside.js?v=2",
+      "./shared/characters.js": "./shared/characters.js?v=2",
+      "./shared/constants.js": "./shared/constants.js?v=2",
+      "./shared/course.js": "./shared/course.js?v=2",
+      "./shared/purple-bank.js": "./shared/purple-bank.js?v=2",
+      "./shared/race-countdown.js": "./shared/race-countdown.js?v=2",
+      "./shared/race-ghost.js": "./shared/race-ghost.js?v=2",
+      "./shared/rocket-mode.js": "./shared/rocket-mode.js?v=2",
+      "./shared/sim.js": "./shared/sim.js?v=2",
+      "./shared/spring-pad-roles.js": "./shared/spring-pad-roles.js?v=2",
+      "./shared/spring-shortcut.js": "./shared/spring-shortcut.js?v=2"
     }
   }
   </script>
 </head>
 <body>
   <div id="app">
-    <canvas id="gl" aria-label="LOLNBA Streetball City 3D race"></canvas>
+    <canvas id="gl" aria-label="LOLBAN Streetball City 3D race"></canvas>
 
     <!-- HUD (always on top of the canvas) -->
     <div id="hud" class="hud">
       <div class="hud-top">
-        <div class="brand"><span class="brand-ball"></span><div><strong>LOLNBA</strong><small>COURT KINGZ · EVERY GAME HAS A KING</small></div></div>
+        <div class="brand"><span class="brand-ball"></span><div><strong>LOLBAN</strong><small>COURT KINGZ · EVERY GAME HAS A KING</small></div></div>
         <div class="hud-clock">
           <span id="timer">00:00.00</span>
           <span id="status" class="status">READY</span>
@@ -35,7 +76,7 @@
         <div id="progress" class="progress"><div id="progress-fill"></div></div>
         <div id="obstacle-label" class="obstacle-label"></div>
       </div>
-      <div id="perf" class="perf" hidden></div>
+
     </div>
 
     <!-- Touch controls -->
@@ -56,34 +97,81 @@
     <span id="benched-status" class="benched-sr" role="status" aria-live="polite" aria-atomic="true"></span>
 
     <!-- Start / results overlay -->
-    <div id="overlay" class="overlay">
+    <div id="overlay" class="overlay rl">
+      <div class="rl-hero" id="racer-stage">
+        <p class="eyebrow" id="ov-kicker">COURT KINGZ</p>
+        <h1 id="ov-title">LOLBAN</h1>
+        <p class="copy" id="ov-copy">100 racers. Four rounds. One king.</p>
+        <button id="racer-prev" class="rl-turn" type="button" aria-label="Previous racer"></button>
+        <button id="racer-next" class="rl-turn" type="button" aria-label="Next racer"></button>
+        <p class="rl-name" role="status"><b id="racer-name"></b><span id="racer-team"></span></p>
+      </div>
+      <section id="race-result" class="rl-result" hidden aria-labelledby="res-title">
+        <p id="res-level" class="rl-res-level"></p>
+        <h2 id="res-title"></h2>
+        <p class="rl-res-line"><b id="res-place"></b><span id="res-time"></span><span id="res-tokens" role="status"></span></p>
+        <ol id="res-top" class="rl-res-top"></ol>
+        <p id="res-note" class="rl-res-note"></p>
+        <div class="rl-res-go"><button id="res-go" class="primary" type="button"></button><button id="res-lobby" class="secondary" type="button">LOBBY</button></div>
+      </section>
       <div class="card">
-        <p class="eyebrow" id="ov-kicker">LEVEL 1 · STREETBALL CITY · 3.84 KM</p>
-        <h1 id="ov-title">Pick your head</h1>
-        <p class="copy" id="ov-copy">You run automatically. One thumb: tap to jump, slide left/right to steer, flick down to dive.</p>
         <div id="characters" class="characters"></div>
         <ol id="results" class="results" hidden></ol>
+        <p id="queue" role="status">Connecting to the race…</p>
+        <p id="classification" hidden></p>
         <div class="buttons">
-          <button id="btn-start" class="primary" type="button">START RUN →</button>
-          <button id="btn-perf" class="secondary" type="button">PERF LOG</button>
-          <a class="secondary" href="./kingz-city/index.html">KINGZ CITY MENU</a>
-          <a class="secondary" href="./online">ONLINE RACE</a>
-          <a class="secondary" href="./guest">FREE CASUAL RACE</a>
+          <button id="btn-race" class="primary" type="button" disabled>JOIN RACE</button>
+          <button id="btn-hoops" class="secondary" type="button" disabled>SHOOT HOOPS</button>
+          <button id="lobby-poker" class="secondary" type="button" hidden disabled>POKER</button>
+          <button id="btn-full" class="secondary" type="button" hidden>FULL SCREEN</button>
+          <a class="secondary" href="/challenge-center">LADDER CHALLENGE</a>
+          <button id="btn-start" class="secondary" type="button" disabled>PRACTICE</button>
         </div>
+        <section id="hoops" class="sa-arena" hidden>
+          <div class="canvas-shell"></div>
+        </section>
+        <details id="game-chat" hidden>
+          <summary>Lobby chat</summary>
+          <ol id="messages" aria-live="polite"></ol>
+          <form><input maxlength="300" aria-label="Message" autocomplete="off" required>
+            <button type="submit">Send</button></form>
+          <p role="status" id="chat-status"></p>
+          <div id="reports"></div>
+        </details>
         <div class="control-settings" id="game-settings" role="group" aria-label="Game settings">
+          <label for="quality">Graphics</label>
+          <select id="quality">
+            <option value="auto">Auto</option><option value="light">Light Mode</option>
+            <option value="full">Full</option>
+          </select>
           <label for="steering-mode">Steering</label>
           <select id="steering-mode" aria-describedby="steering-hint">
             <option value="standard" selected>Standard</option>
             <option value="inverted">Inverted</option>
           </select>
+          <label class="item-hand" for="item-hand">Item controls
+            <select id="item-hand">
+              <option value="right" selected>Right-handed</option>
+              <option value="left">Left-handed</option>
+            </select>
+          </label>
           <p id="steering-hint">Standard follows the screen direction. Inverted reverses left and right.</p>
         </div>
-        <p class="hint">You run automatically. Steer left/right (A/D or arrows) · SPACE jump · SHIFT dive · R restart</p>
+        <p class="hint">You run automatically. Steer left/right (A/D or arrows) · SPACE jump · SHIFT dive · F fire</p>
         <p class="legal">Parody characters. Not affiliated with or endorsed by the NBA or any player.</p>
       </div>
     </div>
   </div>
   <div id="race-countdown" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-  <script type="module" src="./main.js"></script>
+  <button id="hud-full" class="hud-full" type="button" hidden aria-label="Full screen">⛶</button>
+  <p id="race-pos" class="race-pos" hidden aria-hidden="true"><b></b><span></span></p>
+  <p id="finish-note" class="finish-note" role="status" hidden><b></b><span></span></p>
+  <button type="button" id="fire" aria-label="Use item" hidden></button>
+  <button type="button" id="end-practice" hidden>LOBBY</button>
+  <dialog id="spam-warning"><p>Please stop sending repeated messages. Further spam will block game access pending review.</p>
+    <form method="dialog"><button>OK</button></form>
+  </dialog>
+  <script type="module" src="./main.js?v=2"></script>
+  <script src="./full-screen.js?v=2" defer></script>
 </body>
 </html>

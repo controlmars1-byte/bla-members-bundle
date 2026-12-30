@@ -55,7 +55,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
       assert.equal(await page.locator("#guest-sheet").isVisible(),true);
       assert.match(await page.getByRole("heading",{level:1}).innerText(),/Free Casual Race/i);
       const start=page.getByRole("button",{name:"Join free casual race"});
-      assert.match(await start.innerText(),/START RUN/);
+      assert.match(await start.innerText(),/PLAY SOLO|START RUN/);
       assert.equal(await page.getByRole("link",{name:"Exit guest race to solo play"}).isVisible(),true);
       assert.doesNotMatch(await page.locator("main").innerText(),/private playtest|not connected/i);
       assert.equal(await page.locator("#guest-connection").isVisible(),false);

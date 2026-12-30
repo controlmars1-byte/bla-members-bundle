@@ -17,6 +17,7 @@ const work = mkdtempSync(join(tmpdir(), "bla-redblack-"));
 writeFileSync(join(work, "server.mjs"), readFileSync(join(ROOT, "server.mjs"), "utf8"));
 symlinkSync(join(ROOT, "site"), join(work, "site"));
 symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
+symlinkSync(join(ROOT, "king-prop-replay.mjs"), join(work, "king-prop-replay.mjs"));
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   SESSION_SECRET: randomBytes(36).toString("base64url"),
@@ -92,22 +93,28 @@ test("the finished Gemini webp set is committed and served", async () => {
   }
 });
 
-test("guest / uses the red and black landing, main CTAs go to /signup, free CTA goes to /join", async () => {
-  const html = readFileSync(join(ROOT, "site/redblack-landing.html"), "utf8");
-  assert.match(html, /ck-ui-cta-backplate-red\.webp/);
-  assert.match(html, /id="ck-live-top20"/);
-  assert.doesNotMatch(html, /guaranteed|sure win|proven/i);
-  const main = [...html.matchAll(/<a\b[^>]*data-main-cta[^>]*>/g)].map((m) => m[0]);
-  assert.ok(main.length >= 4);
-  for (const tag of main) assert.match(tag, /href="\/signup"/);
+test("guest / uses the King & Queen black-and-green landing page and removes the old landing page", async () => {
+  const html = readFileSync(join(ROOT, "site/install.html"), "utf8");
+  const css = readFileSync(join(ROOT, "site/install.css"), "utf8");
+  assert.match(css, /--ck-bg:\s*#06090b/);
+  assert.match(css, /--ck-green:\s*#00ff88/);
+  assert.match(html, /Every Court<\/span>[\s\S]*Has A King<\/span>/);
+  assert.match(html, /We are NOT selling AI picks\./);
+  assert.match(html, /data-testid="approved-app-preview"/);
+  assert.match(html, /href="#join-and-faq"[^>]*data-testid="landing-main-cta"/);
   assert.match(html, /href="\/join"[^>]*data-testid="landing-free-cta"/);
   assert.match(html, /href="\/sign-in"/);
+  assert.doesNotMatch(html, /guaranteed|sure win|proven|\bfilters?\b/i);
 
   const s = await startServer();
   try {
     const landing = await (await fetch(s.origin + "/")).text();
-    assert.match(landing, /SEE ALL PLANS/);
-    assert.match(landing, /START FREE, NO CARD/);
+    assert.match(landing, /Every Court<\/span>[\s\S]*Has A King<\/span>/);
+    assert.match(landing, /See All Plans/i);
+    assert.match(landing, /Start Free, No Card/i);
+    assert.match(landing, /Already a member\? <a href="\/sign-in">Sign in<\/a>/);
+    const oldLanding = await fetch(s.origin + "/redblack-landing.html", { redirect: "manual" });
+    assert.equal(oldLanding.status, 404, "old redblack-landing.html is removed");
     const signup = await (await fetch(s.origin + "/signup")).text();
     assert.match(signup, /KNOW THE GAME/);
     assert.match(signup, /30 Day Free Ladder Trial/);
@@ -116,15 +123,13 @@ test("guest / uses the red and black landing, main CTAs go to /signup, free CTA 
     assert.match(signup, /href="\/membership\/checkout\/lifetime"/);
     const boards = await fetch(s.origin + "/api/public/leaderboards");
     assert.equal(boards.status, 200);
+    const sigRes = await fetch(s.origin + "/api/public/signal-records");
+    assert.equal(sigRes.status, 200);
+    const sig = await sigRes.json();
+    assert.equal(sig.guest, true);
+    assert.ok(sig.king && typeof sig.king.decided === "number");
+    assert.ok(sig.queen && typeof sig.queen.decided === "number");
   } finally {
     await s.stop();
   }
-});
-
-test("the landing page has no header: the hero is the first thing on it and keeps its buttons and sign-in link", () => {
-  const html = readFileSync(new URL("../site/redblack-landing.html", import.meta.url), "utf8");
-  assert.doesNotMatch(html, /ck-nav|ck-logo-navbar-redblack/);
-  assert.match(html, /<main id="main-content">\s*<section class="ck-hero"/);
-  assert.match(html, /landing-main-cta/); assert.match(html, /landing-free-cta/);
-  assert.match(html, /Already a member\? <a href="\/sign-in">Sign in<\/a>/);
 });

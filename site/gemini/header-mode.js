@@ -17,6 +17,7 @@ function sync() {
 }
 
 function place() {
+  html.toggleAttribute("data-ck-results", Boolean(document.querySelector(".cks-neon-scorecard"))); // Top Prop Results is open (scorecard-stamps.css)
   const actions = document.querySelector("header .ck-public-actions, header.ck-public-actions, #ck-public-nav .ck-public-actions");
   const slot = document.querySelector(".cks-top-mode-tools");
   const inSlot = slot?.querySelector(SWITCH);
@@ -24,6 +25,7 @@ function place() {
   if (!slot) { inHeader?.remove(); return; } // The props board has closed, so its switch goes too.
   if (!signedIn()) { if (inHeader && !inSlot) slot.append(inHeader); return; }
   if (inSlot && actions) { inHeader?.remove(); actions.prepend(inSlot); sync(); }
+  if (!slot.firstElementChild && slot.firstChild) slot.replaceChildren(); // Really empty, so its style (:empty) hides it.
 }
 
 document.addEventListener("click", ev => {

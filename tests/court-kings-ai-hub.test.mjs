@@ -1,3 +1,4 @@
+import { PROVIDER_PROMPT } from '../site/court-kings/provider-prompts.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -49,7 +50,7 @@ test('Steps 2–4 Virtual Coins & 2%–5% Unit Math match $10,000 bankroll examp
   assert.equal(tooHigh.realMoneyApprovedIntegration, false);
 });
 
-test('Step 6 Personalised Grok Prompt includes member settings, Challenge Center, and password-free safety guardrails', () => {
+test('Step 6 copies only the shared setup without personal data', () => {
   const profile = normalizeAiProfile({
     sportsbookId: 'ladbrokes',
     supportsAltLines: false,
@@ -66,14 +67,9 @@ test('Step 6 Personalised Grok Prompt includes member settings, Challenge Center
     topProps: [{ player: 'Stephen Curry', team: 'GSW', side: 'over', line: 4.5, marketLabel: '3PM', score: 78.4, topGroup: { l5HitPct: 80 } }],
   });
 
-  assert.match(prompt, /COURT KINGZ AI/);
-  assert.match(prompt, /AI Single-Leg Bets/);
-  assert.match(prompt, /3% \(300 virtual coins per unit\)/);
-  assert.doesNotMatch(prompt, /Live 3PM Challenge/);
-  assert.match(prompt, /Ladder Challenge/);
-  assert.match(prompt, /NEVER ask for, accept, or store my sportsbook password/);
-  assert.match(prompt, /approved sportsbook integration/);
-  assert.match(prompt, /Stephen Curry/);
+  assert.equal(prompt, PROVIDER_PROMPT);
+  assert.doesNotMatch(prompt, /Stephen Curry|Tiffany|ladbrokes|Every hour/i);
+  assert.match(prompt, /Never collect, store or repeat credentials/);
 });
 
 test('Step 7 Performance Summary tracks virtual coins, pending/confirmed decisions, hit rate, and Challenge counts', () => {

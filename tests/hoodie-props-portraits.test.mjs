@@ -6,14 +6,16 @@ import { createRequire } from 'node:module';
 import { HOODIE_ROWS, hoodiePropsPortraitFor } from '../site/court-kings/hoodie-props-portraits.mjs';
 import { jokicPropsPortraitFor } from '../site/court-kings/jokic-props-portrait.mjs';
 
-const manifest = JSON.parse(readFileSync(new URL('./fixtures/hoodie-portraits-200.json', import.meta.url), 'utf8'));
+const originalManifest = JSON.parse(readFileSync(new URL('./fixtures/hoodie-portraits-200.json', import.meta.url), 'utf8'));
+const reviewManifest = JSON.parse(readFileSync(new URL('./fixtures/hoodie-portraits-review-batches.json', import.meta.url), 'utf8'));
+const manifest = [...originalManifest, ...reviewManifest];
 const surfaces = ['beginner-card', 'pro-mobile-card', 'pro-desktop-row', 'props-top50', 'props-drawer'];
 const bytes = f => readFileSync(new URL('../site/court-kings/heads/' + f, import.meta.url));
 
-test('exactly 200 different players: 199 new files plus the live Jokić pilot', () => {
-  assert.equal(manifest.length, 200);
-  assert.equal(HOODIE_ROWS.length, 199);
-  for (const key of ['nba', 'espn', 'originalSha256']) assert.equal(new Set(manifest.map(m => m[key])).size, 200, key);
+test('preserve the 200 original players plus every reviewed addition', () => {
+  assert.equal(originalManifest.length, 200);
+  assert.equal(HOODIE_ROWS.length, 199 + reviewManifest.length);
+  for (const key of ['nba', 'espn', 'originalSha256']) assert.equal(new Set(manifest.map(m => m[key])).size, manifest.length, key);
   assert.deepEqual(manifest.filter(m => m.pilot).map(m => m.nba), ['203999']);
   assert.ok(jokicPropsPortraitFor({ team: 'DEN', nbaPlayerId: '203999' }, 'beginner-card'));
   for (const id of ['201939', '1630559', '203999']) assert.ok(!HOODIE_ROWS.some(r => r[0] === id), id + ' keeps its own file');
@@ -43,7 +45,7 @@ test('every player resolves by exact ID on Props only; anything doubtful falls b
 
 let chromium;
 try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch (e) { if (process.env.CI || e.code !== 'MODULE_NOT_FOUND') throw e; }
-test('a real browser decodes all 199 files at 1024 by 1024', { skip: !chromium && 'Playwright required in CI', timeout: 120000 }, async t => {
+test('a real browser decodes all mapped hoodie files at 1024 by 1024', { skip: !chromium && 'Playwright required in CI', timeout: 120000 }, async t => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined });
   t.after(() => browser.close());
   const page = await browser.newPage();

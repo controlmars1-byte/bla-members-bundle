@@ -343,6 +343,13 @@ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public
  }
 }
 
+/* Phone logo 1.3x (owner request, 28 Dec 2026): 54px becomes 70px. The negative margins keep the bar the same height. */
+@media(min-width:350px) and (max-width:700px){
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav,#rocket-leaderboard-header) :is(.ck-page-brand,.ck-public-brand,.ck-site-brand,.ck-brand-word) img[data-ck-ui-logo] {
+  height:70px!important;width:70px!important;max-width:70px!important;margin-block:-8px!important;
+ }
+}
+
 /* Three.js 3D spinning basketball ornament in header profile chip and mobile drawer. */
 .ck-nav-ball3d {
  position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;
@@ -528,4 +535,876 @@ html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav)
 @media (min-width:901px) and (max-width:1180px) {
  html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav) nav:not(.ck-nav-drawer) {gap:4px!important;padding:4px 8px 7px!important}
  html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav) nav:not(.ck-nav-drawer) a[data-gfx^="nav-"] {margin:0!important;height:clamp(12px,1.38vw,18px)!important;padding:6px 8px!important}
+}
+
+/* =========================================================================
+   3D NEON EMERALD PROPS TOOLBAR (Search Players + Top Prop Results / Top 50
+   Scorers / Filters) — matches the 3D glowing emerald menu cards pixel-for-
+   pixel across all themes, with uniform height and zero mobile clipping.
+   ========================================================================= */
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap {
+ position:relative!important;
+ left:auto!important;
+ transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(0)!important;
+ width:100%!important;
+ max-width:none!important;
+ height:48px!important;
+ min-height:48px!important;
+ aspect-ratio:auto!important;
+ padding:0 12px 0 42px!important;
+ border-radius:15px!important;
+ border:1.5px solid var(--ck-menu-border)!important;
+ border-image:none!important;
+ background:var(--ck-menu-surface)!important;
+ box-shadow:0 4px 0 var(--ck-menu-depth),0 7px 0 var(--ck-menu-depth-deep),0 11px 22px rgba(0,0,0,.64),0 0 18px var(--ck-menu-glow),inset 0 1px 0 rgba(165,255,204,.34),inset 0 -1px 0 rgba(34,255,122,.22)!important;
+ overflow:hidden!important;
+ box-sizing:border-box!important;
+ display:flex!important;
+ align-items:center!important;
+ transition:transform .22s cubic-bezier(.22,1.45,.36,1),box-shadow .18s ease,border-color .18s ease,background .18s ease!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap::before {
+ content:""!important;
+ position:absolute!important;
+ left:14px!important;
+ top:50%!important;
+ transform:translateY(-50%)!important;
+ width:18px!important;
+ height:18px!important;
+ pointer-events:none!important;
+ z-index:2!important;
+ background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322ff7a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")!important;
+ filter:drop-shadow(0 0 7px rgba(34,255,122,.82))!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap::after {
+ content:""!important;
+ position:absolute!important;
+ inset:0!important;
+ pointer-events:none!important;
+ z-index:0!important;
+ opacity:0;
+ background:radial-gradient(180px circle at var(--mx,50%) var(--my,50%),rgba(125,255,178,.28),rgba(34,255,122,.08) 48%,transparent 75%)!important;
+ transition:opacity .2s ease!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap:is(:hover,:focus-within)::after {
+ opacity:1!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap:hover {
+ border-color:var(--ck-menu-neon)!important;
+ box-shadow:0 5px 0 var(--ck-menu-depth),0 8px 0 var(--ck-menu-depth-deep),0 14px 26px rgba(0,0,0,.7),0 0 26px var(--ck-menu-glow-strong),inset 0 1px 0 rgba(200,255,222,.46)!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap:focus-within {
+ outline:none!important;
+ border-color:var(--ck-menu-neon)!important;
+ background:linear-gradient(96deg,rgba(34,255,122,.26) 0%,rgba(12,32,21,.96) 54%,rgba(4,12,8,.98) 100%)!important;
+ box-shadow:0 4px 0 var(--ck-menu-depth),0 7px 0 var(--ck-menu-depth-deep),0 12px 24px rgba(0,0,0,.68),0 0 28px rgba(34,255,122,.62),inset 4px 0 0 var(--ck-menu-neon),inset 0 1px 0 rgba(205,255,226,.48)!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap > .cks-search {
+ position:relative!important;
+ z-index:1!important;
+ width:100%!important;
+ height:100%!important;
+ min-height:0!important;
+ margin:0!important;
+ padding:0!important;
+ border:0!important;
+ border-radius:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
+ color:#f2fff8!important;
+ -webkit-text-fill-color:#f2fff8!important;
+ caret-color:var(--ck-menu-neon)!important;
+ font-family:"Orbitron","Oswald","Inter",sans-serif!important;
+ font-size:clamp(12px,1.15vw,14px)!important;
+ font-weight:800!important;
+ letter-spacing:.07em!important;
+ text-shadow:0 0 8px rgba(34,255,122,.42),0 1.5px 0 #031a0d!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap > .cks-search::placeholder,
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap > .cks-search:placeholder-shown:not(:focus)::placeholder {
+ color:rgba(232,255,242,.92)!important;
+ -webkit-text-fill-color:rgba(232,255,242,.92)!important;
+ opacity:1!important;
+ text-transform:uppercase!important;
+ letter-spacing:.08em!important;
+ text-shadow:0 0 9px rgba(34,255,122,.6),0 1.5px 0 #031a0d,-1px -1px 0 #042c16,1px -1px 0 #042c16,-1px 1px 0 #042c16,1px 1px 0 #042c16!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap > .cks-search:is(:focus,:not(:placeholder-shown)) {
+ background:transparent!important;
+ color:#ffffff!important;
+ -webkit-text-fill-color:#ffffff!important;
+}
+
+/* 3D Neon Emerald Toolbar Buttons: Top Prop Results, Top 50 Scorers, Filters */
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button,
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button[data-gfx]:not(#_),
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn {
+ position:relative!important;
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:6px!important;
+ height:48px!important;
+ min-height:48px!important;
+ aspect-ratio:auto!important;
+ width:auto;
+ padding:0 16px!important;
+ margin:0!important;
+ border-radius:15px!important;
+ border:1.5px solid var(--ck-menu-border)!important;
+ background:var(--ck-menu-surface)!important;
+ box-shadow:0 4px 0 var(--ck-menu-depth),0 7px 0 var(--ck-menu-depth-deep),0 11px 22px rgba(0,0,0,.64),0 0 18px var(--ck-menu-glow),inset 0 1px 0 rgba(165,255,204,.34),inset 0 -1px 0 rgba(34,255,122,.22)!important;
+ color:#ffffff!important;
+ -webkit-text-fill-color:#ffffff!important;
+ text-indent:0!important;
+ font-family:"Orbitron","Oswald","Inter",sans-serif!important;
+ font-size:12px!important;
+ font-weight:900!important;
+ line-height:1.12!important;
+ letter-spacing:.06em!important;
+ text-transform:uppercase!important;
+ text-align:center!important;
+ white-space:nowrap!important;
+ text-shadow:0 0 9px rgba(34,255,122,.65),0 1.5px 0 #031a0d,-1px -1px 0 #042c16,1px -1px 0 #042c16,-1px 1px 0 #042c16,1px 1px 0 #042c16!important;
+ overflow:hidden!important;
+ filter:none!important;
+ opacity:1!important;
+ will-change:transform;
+ transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(0)!important;
+ transition:transform .22s cubic-bezier(.22,1.45,.36,1),box-shadow .18s ease,border-color .18s ease,background .18s ease!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button::before {
+ content:""!important;
+ position:absolute!important;
+ inset:0!important;
+ pointer-events:none!important;
+ z-index:0!important;
+ opacity:0;
+ background:radial-gradient(140px circle at var(--mx,50%) var(--my,50%),rgba(125,255,178,.34),rgba(34,255,122,.10) 48%,transparent 75%)!important;
+ transition:opacity .2s ease!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button:is(:hover,.is-pressed,.is-active)::before {
+ opacity:1!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button:hover {
+ border-color:var(--ck-menu-neon)!important;
+ box-shadow:0 6px 0 var(--ck-menu-depth),0 9px 0 var(--ck-menu-depth-deep),0 14px 26px rgba(0,0,0,.7),0 0 26px var(--ck-menu-glow-strong),inset 0 1px 0 rgba(200,255,222,.48)!important;
+ transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-2px)!important;
+ filter:none!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button.is-active,
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button[aria-pressed="true"] {
+ border-color:var(--ck-menu-neon)!important;
+ background:linear-gradient(96deg,rgba(34,255,122,.32) 0%,rgba(14,36,24,.95) 54%,rgba(5,14,10,.98) 100%)!important;
+ box-shadow:0 4px 0 var(--ck-menu-depth),0 7px 0 var(--ck-menu-depth-deep),0 12px 24px rgba(0,0,0,.68),0 0 26px rgba(34,255,122,.56),inset 4px 0 0 var(--ck-menu-neon),inset 0 1px 0 rgba(195,255,220,.46)!important;
+ filter:none!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button:is(.is-pressed,:active) {
+ border-color:var(--ck-menu-neon-bright)!important;
+ transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(3px) scale(.97)!important;
+ box-shadow:0 1px 0 var(--ck-menu-depth),0 2px 0 var(--ck-menu-depth-deep),0 4px 10px rgba(0,0,0,.7),0 0 32px rgba(34,255,122,.85),inset 0 2px 6px rgba(0,0,0,.45)!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button:focus-visible {
+ outline:2px solid var(--ck-menu-neon)!important;
+ outline-offset:2px!important;
+}
+
+/* Mobile (<=760px): sleek emerald-black bar shells + uniform 3-column 3D emerald buttons with zero clipping */
+@media (max-width:760px) {
+ html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row {
+  display:block!important;
+  padding:8px 10px 12px!important;
+  background:rgba(5,13,9,.94)!important;
+  border:1px solid rgba(34,255,122,.24)!important;
+  box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 18px rgba(34,255,122,.1)!important;
+ }
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools {
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:8px!important;
+  align-items:stretch!important;
+  padding:8px 10px 13px!important;
+  background:rgba(5,13,9,.94)!important;
+  border:1px solid rgba(34,255,122,.24)!important;
+  box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 18px rgba(34,255,122,.1)!important;
+ }
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button,
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button[data-gfx]:not(#_),
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn {
+  width:100%!important;
+  height:46px!important;
+  min-height:46px!important;
+  padding:4px 6px!important;
+  border-radius:13px!important;
+  font-size:clamp(9.2px,2.55vw,11.5px)!important;
+  letter-spacing:.04em!important;
+  white-space:normal!important;
+  line-height:1.12!important;
+ }
+}
+@media (min-width:761px) {
+ html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row {
+  display:block!important;
+  min-height:48px!important;
+  padding-bottom:6px;
+ }
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools {
+  gap:10px!important;
+  padding-bottom:6px;
+ }
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn {
+  margin-left:0!important;
+ }
+}
+/* Preserve wide-screen Filters sidebar rule (>=1161px) and signed-out guest hides. */
+@media (min-width:1161px) {
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn:not(#_):not(#_) {
+  display:none!important;
+ }
+}
+html[data-ck-ui-theme].ck-guest:not([data-ck-owner="guest"]) body .cks-topbar .cks-top-right-tools > :is(.cks-top-filters-btn,[data-role="top-leaders-btn"]):not(#_):not(#_) {
+ display:none!important;
+}
+@media (max-width:760px) {
+ html[data-ck-ui-theme].ck-guest:not([data-ck-owner="guest"]) body .cks-topbar .cks-top-right-tools {
+  grid-template-columns:minmax(0,1fr)!important;
+ }
+}
+@media (prefers-reduced-motion:reduce) {
+ html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap,
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button {
+  transition:none!important;
+  transform:none!important;
+ }
+}
+
+/* =========================================================================
+   3D NEON EMERALD FILTERS PANEL (Mobile Filters Dialog & Desktop Rail)
+   Matches the 3D glowing neon emerald menu & toolbar across all themes.
+   ========================================================================= */
+html[data-ck-ui-theme] body :is(.cks-modal.cks-filters-dialog,.cks-rail-filters) {
+ color:#ecfff5;
+}
+html[data-ck-ui-theme] body .cks-modal.cks-filters-dialog {
+ background:linear-gradient(168deg,rgba(9,22,16,.98) 0%,rgba(4,10,7,.99) 100%)!important;
+ border:1.5px solid var(--ck-menu-border)!important;
+ border-radius:20px!important;
+ box-shadow:0 24px 56px rgba(0,0,0,.85),0 0 34px var(--ck-menu-glow),inset 0 1px 0 rgba(165,255,204,.28)!important;
+}
+html[data-ck-ui-theme] body .cks-filters-dialog-head,
+html[data-ck-ui-theme] body .cks-filters-dialog-foot {
+ background:rgba(5,14,10,.96)!important;
+ border-color:rgba(34,255,122,.24)!important;
+}
+/* 3D Neon Emerald "FILTERS" heading (replaces old graffiti "Filters & sorting" bitmap) */
+html[data-ck-ui-theme] body :is(.cks-rail-head > span,.cks-filters-dialog-head strong),
+html[data-ck-ui-theme] body :is(.cks-rail-head > span,.cks-filters-dialog-head strong)[data-gfx] {
+ display:inline-flex!important;
+ align-items:center!important;
+ gap:8px!important;
+ height:auto!important;
+ min-height:0!important;
+ aspect-ratio:auto!important;
+ padding:2px 0!important;
+ margin:0!important;
+ background:none!important;
+ border:0!important;
+ box-shadow:none!important;
+ text-indent:0!important;
+ overflow:visible!important;
+ color:#ffffff!important;
+ -webkit-text-fill-color:#ffffff!important;
+ font-family:"Orbitron","Oswald","Inter",sans-serif!important;
+ font-size:clamp(19px,4.8vw,24px)!important;
+ font-weight:900!important;
+ letter-spacing:.08em!important;
+ text-transform:uppercase!important;
+ line-height:1.1!important;
+ text-shadow:0 0 14px rgba(34,255,122,.82),0 2px 0 #031a0d,-1px -1px 0 #042c16,1px -1px 0 #042c16,-1px 1px 0 #042c16,1px 1px 0 #042c16!important;
+}
+html[data-ck-ui-theme] body :is(.cks-rail-head > span,.cks-filters-dialog-head strong)[data-gfx]::after {
+ content:none!important;
+}
+
+/* Collapsible filter section containers */
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-fsec {
+ background:rgba(5,14,10,.88)!important;
+ border:1px solid rgba(34,255,122,.26)!important;
+ border-radius:16px!important;
+ box-shadow:0 8px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(165,255,204,.16)!important;
+ overflow:hidden;
+}
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-fsec-toggle {
+ background:linear-gradient(180deg,rgba(34,255,122,.10) 0%,rgba(6,16,11,.94) 100%)!important;
+ border-bottom:1px solid rgba(34,255,122,.18)!important;
+ color:#ebfff4!important;
+ font-family:"Orbitron","Oswald","Inter",sans-serif!important;
+ font-size:12.5px!important;
+ font-weight:800!important;
+ letter-spacing:.06em!important;
+ text-transform:uppercase!important;
+ text-shadow:0 0 8px rgba(34,255,122,.4)!important;
+}
+
+/* 3D Neon Emerald Buttons, Pills, Toggles & Presets inside Filters (excluding painted Signal badges) */
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-btn,.cks-nav-btn,.cks-qs-chip,.cks-seg button,.cks-seg-btn,.cks-preset-btn):not([data-filter$="Signal"]) {
+ position:relative!important;
+ border-radius:13px!important;
+ border:1.5px solid var(--ck-menu-border)!important;
+ background:var(--ck-menu-surface)!important;
+ box-shadow:0 3px 0 var(--ck-menu-depth),0 5px 0 var(--ck-menu-depth-deep),0 8px 16px rgba(0,0,0,.55),0 0 14px rgba(34,255,122,.24),inset 0 1px 0 rgba(165,255,204,.30)!important;
+ color:#f2fff8!important;
+ -webkit-text-fill-color:#f2fff8!important;
+ font-family:"Orbitron","Oswald","Inter",sans-serif!important;
+ font-weight:800!important;
+ letter-spacing:.04em!important;
+ text-shadow:0 0 7px rgba(34,255,122,.45),0 1px 0 #031a0d!important;
+ overflow:hidden;
+ transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(0);
+ transition:transform .2s cubic-bezier(.22,1.45,.36,1),box-shadow .18s ease,border-color .18s ease,background .18s ease!important;
+}
+/* Prevent horizontal-scroll view & shortcut pills from shrinking or clipping labels */
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-qs-chip,
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body .cks-filters-dialog .cks-nav-list .cks-nav-btn {
+ flex:0 0 auto!important;
+ width:auto!important;
+ min-width:max-content!important;
+ white-space:nowrap!important;
+ padding-inline:12px!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-nav-list,.cks-qs-bar,.cks-quickstart) {
+ padding-bottom:8px!important;
+ gap:8px!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-btn,.cks-nav-btn,.cks-qs-chip,.cks-seg button,.cks-seg-btn,.cks-preset-btn):not([data-filter$="Signal"]):hover {
+ border-color:var(--ck-menu-neon)!important;
+ box-shadow:0 4px 0 var(--ck-menu-depth),0 7px 0 var(--ck-menu-depth-deep),0 11px 20px rgba(0,0,0,.64),0 0 22px var(--ck-menu-glow-strong),inset 0 1px 0 rgba(200,255,222,.46)!important;
+ transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-1.5px);
+}
+/* Active / Selected pills & primary Show Results CTA — pure 3D neon emerald glow (replaces blue/purple) */
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-btn,.cks-nav-btn,.cks-qs-chip,.cks-seg button,.cks-seg-btn,.cks-preset-btn):not([data-filter$="Signal"]):not([data-market]):not([data-code]):is(.is-active,[aria-pressed="true"],[aria-selected="true"],.cks-btn-gold,.cks-btn-green) {
+ border-color:var(--ck-menu-neon)!important;
+ background:linear-gradient(96deg,rgba(34,255,122,.36) 0%,rgba(16,44,28,.96) 56%,rgba(6,18,12,.99) 100%)!important;
+ box-shadow:0 3px 0 var(--ck-menu-depth),0 5px 0 var(--ck-menu-depth-deep),0 10px 22px rgba(0,0,0,.65),0 0 24px rgba(34,255,122,.62),inset 3px 0 0 var(--ck-menu-neon),inset 0 1px 0 rgba(210,255,228,.52)!important;
+ color:#ffffff!important;
+ -webkit-text-fill-color:#ffffff!important;
+ text-shadow:0 0 10px rgba(34,255,122,.82),0 1.5px 0 #031a0d!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-btn,.cks-nav-btn,.cks-qs-chip,.cks-seg button,.cks-seg-btn,.cks-preset-btn):not([data-filter$="Signal"]):is(.is-pressed,:active) {
+ border-color:var(--ck-menu-neon-bright)!important;
+ transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(2.5px) scale(.97)!important;
+ box-shadow:0 1px 0 var(--ck-menu-depth),0 2px 0 var(--ck-menu-depth-deep),0 4px 10px rgba(0,0,0,.68),0 0 28px rgba(34,255,122,.85),inset 0 2px 5px rgba(0,0,0,.45)!important;
+}
+/* Count badges & segmented tracks inside Filters */
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-seg {
+ background:rgba(3,10,7,.92)!important;
+ border:1px solid rgba(34,255,122,.28)!important;
+ border-radius:14px!important;
+ padding:5px 5px 9px!important;
+ gap:6px!important;
+}
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-badge {
+ background:rgba(3,16,9,.9)!important;
+ border:1px solid rgba(34,255,122,.46)!important;
+ color:var(--ck-menu-neon-bright)!important;
+ -webkit-text-fill-color:var(--ck-menu-neon-bright)!important;
+}
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-check-item {
+ border-radius:12px!important;
+ border:1px solid rgba(34,255,122,.26)!important;
+ background:rgba(6,17,12,.86)!important;
+ color:#ebfff4!important;
+ transition:border-color .16s ease,box-shadow .16s ease,background .16s ease!important;
+}
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-check-item.is-checked {
+ border-color:var(--ck-menu-neon)!important;
+ background:linear-gradient(96deg,rgba(34,255,122,.24) 0%,rgba(10,28,18,.95) 100%)!important;
+ box-shadow:0 0 16px rgba(34,255,122,.34),inset 3px 0 0 var(--ck-menu-neon)!important;
+}
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-check-item input[type="checkbox"] {
+ accent-color:var(--ck-menu-neon)!important;
+}
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-select,
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) input[type="number"] {
+ border-radius:12px!important;
+ border:1.5px solid var(--ck-menu-border)!important;
+ background:rgba(6,17,12,.94)!important;
+ color:#f2fff8!important;
+ box-shadow:0 3px 0 var(--ck-menu-depth),0 0 12px rgba(34,255,122,.18)!important;
+ font-weight:700!important;
+}
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-select,input[type="number"]):focus {
+ outline:none!important;
+ border-color:var(--ck-menu-neon)!important;
+ box-shadow:0 3px 0 var(--ck-menu-depth),0 0 20px rgba(34,255,122,.46)!important;
+}
+/* Keep approved painted Signal badges intact, adding crisp 3D emerald lift on hover/active */
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) [data-act="quick-filter"][data-filter$="Signal"] {
+ transition:transform .2s cubic-bezier(.22,1.45,.36,1),filter .18s ease!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) [data-act="quick-filter"][data-filter$="Signal"]:hover {
+ transform:translateY(-2px) scale(1.015)!important;
+ filter:brightness(1.12) drop-shadow(0 0 12px rgba(34,255,122,.52))!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) [data-act="quick-filter"][data-filter$="Signal"]:is(.is-active,[aria-pressed="true"]) {
+ filter:brightness(1.14) drop-shadow(0 0 14px rgba(34,255,122,.82))!important;
+}
+@media (prefers-reduced-motion:reduce) {
+ html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-btn,.cks-nav-btn,.cks-qs-chip,.cks-seg button,.cks-seg-btn,.cks-preset-btn,[data-filter$="Signal"]) {
+  transition:none!important;
+  transform:none!important;
+ }
+}
+
+/* =========================================================================
+   UNIFIED DESKTOP NAV (All Results + Member Settings) & BRIGHTER SETTINGS COURT
+   ========================================================================= */
+html[data-ck-settings-route][data-ck-ui-theme="green-black"] {
+ --ck-ui-plate-filter:brightness(.92) saturate(1.06);
+}
+html[data-ck-settings-route][data-ck-ui-theme] body,
+html[data-ck-settings-route][data-ck-ui-theme] body::before,
+html[data-ck-settings-route][data-ck-ui-theme] body .app-bg {
+ background-image:linear-gradient(rgba(3,9,6,.30),rgba(3,9,6,.46)),var(--ck-ui-court-art)!important;
+}
+html[data-ck-ui-theme] section[data-testid="settings-hub"] {
+ background:rgba(4,14,10,.34)!important;
+ border-color:rgba(52,245,161,.30)!important;
+ backdrop-filter:blur(8px);
+ -webkit-backdrop-filter:blur(8px);
+}
+/* Sample 4 — Compact Segmented Command Dock (desktop >=901px only; mobile drawer untouched) */
+@media (min-width:901px) {
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) {
+  min-height:56px!important;
+  max-width:100%!important;
+  overflow-x:clip;
+  padding:5px clamp(12px,1.4vw,20px)!important;
+  gap:clamp(8px,1vw,14px)!important;
+  background:#070d0b!important;
+  border-bottom:1px solid rgba(52,245,161,.18)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.46)!important;
+ }
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) {
+  display:inline-flex!important;
+  align-items:center!important;
+  flex-wrap:nowrap!important;
+  white-space:nowrap!important;
+  max-width:100%;
+  min-width:0;
+  margin-inline:auto!important;
+  gap:0!important;
+  padding:0!important;
+  border-radius:10px!important;
+  background:#0c1713!important;
+  border:1px solid rgba(255,255,255,.11)!important;
+  box-shadow:0 4px 16px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.05)!important;
+  overflow:hidden!important;
+ }
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab],a) {
+  position:relative;
+  background:transparent!important;
+  aspect-ratio:auto!important;
+  width:auto!important;
+  height:auto!important;
+  min-height:36px!important;
+  text-indent:0!important;
+  overflow:visible!important;
+  filter:none!important;
+  transform:none!important;
+  box-shadow:none!important;
+  border:0!important;
+  border-right:1px solid rgba(255,255,255,.08)!important;
+  border-radius:0!important;
+  margin:0!important;
+  padding:8px clamp(9px,1vw,14px)!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:6px!important;
+  box-sizing:border-box!important;
+  color:#9cb5aa!important;
+  -webkit-text-fill-color:#9cb5aa!important;
+  font-family:"Inter",system-ui,sans-serif!important;
+  font-size:clamp(11px,0.82vw,12px)!important;
+  font-weight:700!important;
+  line-height:1.1!important;
+  letter-spacing:.04em!important;
+  text-transform:uppercase!important;
+  text-shadow:none!important;
+  text-decoration:none!important;
+  white-space:nowrap!important;
+  opacity:1!important;
+  transition:background-color .15s ease,color .15s ease!important;
+ }
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[hidden],a[aria-hidden="true"]) {
+  display:none!important;
+ }
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-ck-member-settings-tab],a:last-of-type) {
+  border-right:0!important;
+ }
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab],a)::before {
+  content:""!important;
+  display:none!important;
+ }
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab],a)::after {
+  content:none!important;
+ }
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab],a):hover {
+  background:rgba(255,255,255,.05)!important;
+  color:#eefbf4!important;
+  -webkit-text-fill-color:#eefbf4!important;
+  filter:none!important;
+  transform:none!important;
+ }
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab],a):is(.is-on,[aria-current="page"]) {
+  background:rgba(52,245,161,.14)!important;
+  color:#ecfff5!important;
+  -webkit-text-fill-color:#ecfff5!important;
+  box-shadow:inset 0 1px 0 rgba(165,255,204,.25),inset 0 -2px 0 #34f5a1!important;
+  filter:none!important;
+  transform:none!important;
+ }
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab],a):is(.is-on,[aria-current="page"])::before {
+  content:""!important;
+  display:inline-block!important;
+  width:6px!important;
+  height:6px!important;
+  border-radius:999px!important;
+  background:#34f5a1!important;
+  box-shadow:0 0 8px #34f5a1!important;
+  flex-shrink:0!important;
+ }
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab],a):focus-visible {
+  outline:2px solid #34f5a1!important;
+  outline-offset:-2px!important;
+ }
+}
+/* Member dashboard header live spinning 3D crest (unboxed crowned obsidian & emerald basketball) */
+html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-public-brand:has(.ck-brand-spin3d) {
+ position:relative;
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ width:56px!important;
+ height:60px!important;
+ padding:0!important;
+ background:transparent!important;
+ border:0!important;
+ box-shadow:none!important;
+ flex-shrink:0;
+}
+html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-public-brand:has(.ck-brand-spin3d) img {
+ position:absolute!important;
+ width:1px!important;
+ height:1px!important;
+ opacity:0!important;
+ pointer-events:none!important;
+}
+.ck-brand-spin3d {
+ position:relative;
+ display:inline-grid;
+ place-items:center;
+ width:56px;
+ height:60px;
+ pointer-events:none;
+}
+.ck-brand-spin3d-crown {
+ position:absolute;
+ top:0;
+ left:50%;
+ transform:translateX(-50%);
+ width:28px;
+ height:16px;
+ z-index:3;
+ filter:drop-shadow(0 2px 5px rgba(0,0,0,.78));
+}
+.ck-brand-spin3d-canvas {
+ position:absolute;
+ top:10px;
+ left:50%;
+ transform:translateX(-50%);
+ width:48px;
+ height:48px;
+ display:block;
+ z-index:1;
+}
+.ck-brand-spin3d-word {
+ position:relative;
+ z-index:2;
+ margin-top:10px;
+ text-align:center;
+ font-family:"Oswald","Inter",sans-serif;
+ font-size:8.5px;
+ font-weight:800;
+ line-height:.9;
+ letter-spacing:.05em;
+ color:#f7fff9;
+ -webkit-text-fill-color:#f7fff9;
+ text-shadow:0 1.5px 4px rgba(0,0,0,.95),0 0 8px rgba(34,255,122,.5);
+}
+@media (min-width:901px) {
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-public-brand:has(.ck-brand-spin3d),
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d {
+  width:46px!important;
+  height:48px!important;
+ }
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d-crown {
+  width:22px!important;
+  height:13px!important;
+ }
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d-canvas {
+  top:8px!important;
+  width:38px!important;
+  height:38px!important;
+ }
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d-word {
+  margin-top:9px!important;
+  font-size:7.5px!important;
+ }
+}
+/* Desktop spinning logo 1.5x (owner request, 29 Dec 2026): 46x48 becomes 69x72. Narrower windows have no room beside the tabs. */
+@media (min-width:1000px) {
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-public-brand:has(.ck-brand-spin3d),
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d {
+  width:69px!important;
+  height:72px!important;
+ }
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d-crown {
+  width:33px!important;
+  height:19.5px!important;
+ }
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d-canvas {
+  top:12px!important;
+  width:57px!important;
+  height:57px!important;
+ }
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d-word {
+  margin-top:13.5px!important;
+  font-size:11.25px!important;
+ }
+}
+
+/* NON-GRAFFITI FUTURISTIC EMERALD PROPS FILTERING (MENU & FILTERS ONLY) */
+@media (min-width:1161px) {
+ html[data-ck-ui-theme] body .cks-rail {
+  border-image:none!important;
+  border:1.5px solid rgba(34,255,122,.34)!important;
+  border-radius:18px!important;
+  padding:14px 12px!important;
+  background:linear-gradient(168deg,rgba(9,24,17,.94) 0%,rgba(4,11,8,.97) 100%)!important;
+  box-shadow:0 18px 40px rgba(0,0,0,.62),0 0 24px rgba(34,255,122,.14),inset 0 1px 0 rgba(165,255,204,.18)!important;
+ }
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-rail,.cks-rail-filters,.cks-filters-dialog,.cks-filters-portal) [data-act="quick-filter"][data-filter$="Signal"] {
+ background:linear-gradient(155deg,rgba(16,44,29,.94),rgba(5,14,10,.98))!important;
+ border:1.5px solid rgba(34,255,122,.46)!important;
+ border-radius:999px!important;
+ aspect-ratio:auto!important;
+ min-height:44px!important;
+ height:auto!important;
+ padding:0 14px!important;
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:8px!important;
+ text-indent:0!important;
+ color:#f2fff8!important;
+ -webkit-text-fill-color:#f2fff8!important;
+ font-family:"Inter",sans-serif!important;
+ font-size:13.5px!important;
+ font-weight:800!important;
+ letter-spacing:.02em!important;
+ opacity:1!important;
+ box-shadow:0 3px 0 #042412,0 8px 18px rgba(0,0,0,.52),inset 0 1px 0 rgba(180,255,212,.26)!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-rail,.cks-rail-filters,.cks-filters-dialog,.cks-filters-portal) [data-act="quick-filter"][data-filter$="Signal"] svg {
+ display:inline-block!important;
+ width:16px;
+ height:16px;
+ flex-shrink:0;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-rail,.cks-rail-filters,.cks-filters-dialog,.cks-filters-portal) [data-act="quick-filter"][data-filter$="Signal"]::after {
+ content:none!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-rail,.cks-rail-filters,.cks-filters-dialog,.cks-filters-portal) [data-act="quick-filter"][data-filter="kingSignal"] {
+ border-color:rgba(245,196,81,.62)!important;
+ color:#ffe7a3!important;
+ -webkit-text-fill-color:#ffe7a3!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-rail,.cks-rail-filters,.cks-filters-dialog,.cks-filters-portal) [data-act="quick-filter"][data-filter="kingSignal"][aria-pressed="true"] {
+ background:linear-gradient(135deg,#ffe27a 0%,#22ff7a 100%)!important;
+ border-color:#ffe89c!important;
+ color:#04130a!important;
+ -webkit-text-fill-color:#04130a!important;
+ box-shadow:0 3px 0 #06401f,0 0 22px rgba(245,196,81,.48),inset 0 1px 0 rgba(255,255,255,.55)!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-rail,.cks-rail-filters,.cks-filters-dialog,.cks-filters-portal) [data-act="quick-filter"][data-filter="queenSignal"] {
+ border-color:rgba(52,245,161,.56)!important;
+ color:#c8ffe4!important;
+ -webkit-text-fill-color:#c8ffe4!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-rail,.cks-rail-filters,.cks-filters-dialog,.cks-filters-portal) [data-act="quick-filter"][data-filter="queenSignal"][aria-pressed="true"] {
+ background:linear-gradient(135deg,#34f5a1 0%,#10b981 100%)!important;
+ border-color:#b9ffd6!important;
+ color:#04130a!important;
+ -webkit-text-fill-color:#04130a!important;
+ box-shadow:0 3px 0 #06401f,0 0 22px rgba(52,245,161,.48),inset 0 1px 0 rgba(255,255,255,.55)!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-rail,.cks-rail-filters,.cks-filters-dialog,.cks-filters-portal) :is(.cks-cat-3d-tab,.cks-cat-chip-3d) {
+ border-radius:999px!important;
+ font-family:"Inter",sans-serif!important;
+ background:rgba(7,22,15,.92)!important;
+ border:1px solid rgba(52,245,161,.32)!important;
+ color:#ecfff5!important;
+ -webkit-text-fill-color:#ecfff5!important;
+ box-shadow:0 2px 0 #041d10,inset 0 1px 0 rgba(180,255,212,.14)!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-rail,.cks-rail-filters,.cks-filters-dialog,.cks-filters-portal) :is(.cks-cat-3d-tab,.cks-cat-chip-3d).is-active {
+ background:linear-gradient(135deg,#22ff7a 0%,#0ea85c 100%)!important;
+ color:#03150b!important;
+ -webkit-text-fill-color:#03150b!important;
+ border-color:rgba(185,255,214,.62)!important;
+ box-shadow:0 2px 0 #064522,0 0 18px rgba(34,255,122,.42),inset 0 1px 0 rgba(255,255,255,.45)!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-rail,.cks-rail-filters,.cks-filters-dialog,.cks-filters-portal) .cks-cat-3d-tab.is-active .cks-badge {
+ background:rgba(3,21,11,.22)!important;
+ color:#03150b!important;
+ -webkit-text-fill-color:#03150b!important;
+ border-color:rgba(3,21,11,.28)!important;
+}
+
+@media (forced-colors:active) {
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab])[aria-current="page"] {
+  outline:2px solid Highlight!important;
+ }
+}
+@media (prefers-reduced-motion:reduce) {
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) a[data-ck-results-tab] {
+  transition:none!important;
+  transform:none!important;
+ }
+}
+
+/* =========================================================================
+   MOBILE SIDE MENU DRAWER — 3D GLOWING NEON EMERALD CARDS + SPINNING 3D LOGO
+   Matches Preview #2 across all themes: clean bold white-with-emerald-glow
+   uppercase lettering (no old graffiti bitmap words), 3D beveled emerald
+   glass cards, glowing active indicator dot + right 3D chevron orb, and a
+   hero live spinning 3D crowned obsidian & emerald basketball crest.
+   ========================================================================= */
+html[data-ck-ui-theme] .ck-nav-rail-pill {
+ display:inline-flex;
+ align-items:center;
+ gap:7px;
+ padding:6px 12px;
+ border-radius:999px;
+ border:1px solid rgba(34,255,122,.42);
+ background:rgba(34,255,122,.10);
+ color:#eafff3;
+ font-family:"Orbitron","Oswald","Inter",sans-serif;
+ font-size:11px;
+ font-weight:800;
+ letter-spacing:.09em;
+ text-shadow:0 0 8px rgba(34,255,122,.55);
+}
+html[data-ck-ui-theme] .ck-nav-rail-dot {
+ width:7px;
+ height:7px;
+ border-radius:999px;
+ background:#22ff7a;
+ box-shadow:0 0 10px #22ff7a;
+}
+html[data-ck-ui-theme] .ck-nav-rail-brand {
+ padding:8px 0 16px!important;
+ margin:0 0 14px!important;
+ border-bottom:1px solid rgba(34,255,122,.32)!important;
+ background:radial-gradient(150px 80px at 50% 62%,rgba(34,255,122,.18),transparent 72%);
+}
+html[data-ck-ui-theme] .ck-nav-rail-brand .ck-brand-spin3d.is-drawer {
+ width:112px;
+ height:118px;
+}
+html[data-ck-ui-theme] .ck-nav-rail-brand .ck-brand-spin3d.is-drawer .ck-brand-spin3d-crown {
+ width:50px;
+ height:29px;
+ top:0;
+ filter:drop-shadow(0 0 12px rgba(245,196,81,.65));
+}
+html[data-ck-ui-theme] .ck-nav-rail-brand .ck-brand-spin3d.is-drawer .ck-brand-spin3d-canvas {
+ top:18px;
+ width:96px;
+ height:96px;
+}
+html[data-ck-ui-theme] .ck-nav-rail-brand .ck-brand-spin3d.is-drawer .ck-brand-spin3d-word {
+ margin-top:22px;
+ font-family:"Orbitron","Oswald","Inter",sans-serif;
+ font-size:13px;
+ font-weight:900;
+ line-height:1;
+ letter-spacing:.08em;
+ color:#ffffff;
+ -webkit-text-fill-color:#ffffff;
+ text-shadow:0 0 12px rgba(34,255,122,.82),0 2px 4px rgba(0,0,0,.95),-1px -1px 0 #042c16,1px -1px 0 #042c16,-1px 1px 0 #042c16,1px 1px 0 #042c16;
+}
+/* Clean crisp 3D neon emerald uppercase block lettering inside every mobile side menu card */
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) .ck-nav-drawer-item > .ck-nav-drawer-link,
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) .ck-nav-drawer-item > .ck-nav-drawer-link[data-gfx] {
+ display:flex!important;
+ align-items:center!important;
+ gap:10px!important;
+ width:100%!important;
+ max-width:100%!important;
+ height:56px!important;
+ min-height:56px!important;
+ aspect-ratio:auto!important;
+ margin:0!important;
+ padding:0 50px 0 18px!important;
+ background:none!important;
+ background-image:none!important;
+ border:0!important;
+ box-shadow:none!important;
+ text-indent:0!important;
+ overflow:visible!important;
+ color:#ffffff!important;
+ -webkit-text-fill-color:#ffffff!important;
+ font-family:"Orbitron","Oswald","Inter",sans-serif!important;
+ font-size:15px!important;
+ font-weight:900!important;
+ letter-spacing:.07em!important;
+ text-transform:uppercase!important;
+ text-decoration:none!important;
+ white-space:nowrap!important;
+ text-shadow:0 0 10px rgba(34,255,122,.72),0 2px 0 #031a0d,-1px -1px 0 #042c16,1px -1px 0 #042c16,-1px 1px 0 #042c16,1px 1px 0 #042c16!important;
+ filter:none!important;
+ opacity:1!important;
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) .ck-nav-drawer-item.is-on > .ck-nav-drawer-link::before {
+ content:""!important;
+ display:inline-block!important;
+ width:8px!important;
+ height:8px!important;
+ border-radius:999px!important;
+ background:#22ff7a!important;
+ box-shadow:0 0 10px #22ff7a!important;
+ flex-shrink:0!important;
+}
+
+
+
+/* Leave the navigation row and its link slots at their existing heights. */
+html[data-ck-owner="guest"] body header#ck-public-nav.ck-public-nav {
+  -webkit-backdrop-filter: none !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+html[data-ck-owner="guest"] #ck-public-nav .ck-public-brand {
+  scale: 1.4;
+  translate: 12px 11px;
+  overflow: visible;
+}
+@media (max-width: 900px) {
+  html[data-ck-owner="guest"] #ck-public-nav .ck-public-brand { translate: 18px 13px; }
 }

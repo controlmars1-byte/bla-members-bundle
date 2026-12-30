@@ -9,18 +9,24 @@ import { lavaTileGeometry, tileFlameGeometry } from "./graphics/lava-tiles.js";
 import { SIM } from "./shared/constants.js";
 import { COURSE, FINISH_Z, HALFWAY_CHECKPOINT, obstacleState } from "./shared/course.js";
 import { NIGHT, coursePaint, heatRimGeometry, paintGeometry } from "./graphics/night-court-art.js";
+import { bendPoint, installLoop, lookFrom } from "./graphics/loop-track.js";
+import { guests, makeTrackside, props } from "./graphics/trackside.js";
+import { makeWorlds } from "./graphics/worlds.js";
+import { cannonShape, defenderShape, hazardPaint, netShape, sneakerShape } from "./graphics/hazard-art.js";
+import { makeTrackLife } from "./graphics/track-life.js";
+import { solidCourt } from "./shared/loose-balls.js";
+
+installLoop(THREE); // before any material is made
 
 const M = {
-  court: new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.12 }),
   paint: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
   hotRim: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.44, metalness: 0.14, emissive: "#cc3e17", emissiveIntensity: 0.24 }),
   wall: new THREE.MeshStandardMaterial({ color: "#27354e", roughness: 0.95 }),
-  building: new THREE.MeshStandardMaterial({ color: "#202c42", roughness: 1 }),
-  window: new THREE.MeshStandardMaterial({ color: "#caaa72", emissive: "#c19657", emissiveIntensity: 0.18 }),
   ball: new THREE.MeshStandardMaterial({ roughness: 0.72 }),
   ballLine: new THREE.MeshStandardMaterial({ color: NIGHT.seams, roughness: 0.8 }),
   hoop: new THREE.MeshStandardMaterial({ color: "#ff6a2a", roughness: 0.4, metalness: 0.3 }),
   tile: new THREE.MeshStandardMaterial({ color: "#58778d", roughness: 0.8 }),
+  safeStrip: new THREE.MeshStandardMaterial({ color: new THREE.Color("#58778d").multiply(new THREE.Color("#84ffce")), roughness: 0.8 }),
   tileWarn: new THREE.MeshStandardMaterial({ color: "#ffbd56", emissive: "#ff7a00", emissiveIntensity: 0.55 }),
   pad: new THREE.MeshStandardMaterial({ color: NIGHT.cyan, emissive: "#19a8cb", emissiveIntensity: 0.55 }),
   net: new THREE.MeshStandardMaterial({ color: "#f4f6fb", roughness: 0.9, transparent: true, opacity: 0.85 }),
@@ -35,13 +41,15 @@ const M = {
   clock: new THREE.MeshStandardMaterial({ color: "#0b0f1a", emissive: "#ff3b3b", emissiveIntensity: 1 }),
   checkpointRibbon: new THREE.MeshStandardMaterial({ color: "#ed213c", emissive: "#be112a", emissiveIntensity: 0.35 }),
   finishRibbon: new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.8 }),
-  void: new THREE.MeshBasicMaterial({ color: "#050a15" }),
+  void: Object.assign(new THREE.MeshBasicMaterial({ color: "#050a15" }), { defines: { NO_BEND: "" } }),
 };
 
 const tileFlame = {
   geometry: tileFlameGeometry(),
   material: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false }),
 };
+
+const ART = {}; // each hazard's shape, shared by every place it appears
 
 export class Arena {
   constructor(scene) {
@@ -55,79 +63,29 @@ export class Arena {
   buildStatic() {
     const s = this.scene;
     const W = SIM.laneHalfWidth * 2 + 2;
-    const L = FINISH_Z + 40;
+    const L = FINISH_Z + 240;
 
     // Court floor in segments (gaps for spring-pad hole, tile zone and shot-clock zone handled by their own meshes)
-    const segments = [];
-    let z0 = -20;
-    for (const def of COURSE) {
-      if (def.type === "spring-pads") { segments.push([z0, def.z + def.gapZ]); z0 = def.z + def.gapZ + def.gapLength; }
-      if (def.type === "disappearing-tiles") { segments.push([z0, def.z]); z0 = def.z + def.rows * def.tileSize; }
-      if (def.type === "shot-clock-platform") { segments.push([z0, def.z]); z0 = def.z + def.length; }
-    }
-    segments.push([z0, L]);
-    // Subtle longitudinal floor planks, all in one instanced batch. They stop at every timed floor and gap.
-    const floorGeo = new THREE.BoxGeometry(1, 0.5, 1);
-    const strips = [
-      [-0.5, -0.39, NIGHT.foundation], [-0.39, -0.26, NIGHT.lane],
-      [-0.26, 0.26, NIGHT.deck], [0.26, 0.39, NIGHT.lane], [0.39, 0.5, NIGHT.foundation],
-    ];
-    const floors = new THREE.InstancedMesh(floorGeo, M.court, segments.length * strips.length);
-    floors.name = "Night court deck";
-    const m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), tint = new THREE.Color();
-    segments.forEach(([a, b], i) => {
-      strips.forEach(([x0, x1, color], j) => {
-        const index = i * strips.length + j;
-        m4.compose(new THREE.Vector3(W * (x0 + x1) / 2, -0.25, (a + b) / 2), q0,
-          new THREE.Vector3(W * (x1 - x0), 1, Math.max(0.01, b - a)));
-        floors.setMatrixAt(index, m4);
-        floors.setColorAt(index, tint.set(color));
-      });
-    });
-    s.add(floors);
-
-    // Void floor far below (so falling looks like falling)
-    const voidPlane = new THREE.Mesh(new THREE.PlaneGeometry(400, L + 240), M.void);
-    voidPlane.rotation.x = -Math.PI / 2; voidPlane.position.set(0, -40, L / 2); s.add(voidPlane);
-
-    const paint = new THREE.Mesh(paintGeometry(THREE, coursePaint(segments, {
+    // Past the finish line the court carries on around the bend, back towards the start.
+    const segments = solidCourt(L);
+    const art = coursePaint(segments, {
       halfWidth: SIM.laneHalfWidth,
       warmUp: COURSE.find((def) => def.type === "rolling-balls"),
       spring: COURSE.find((def) => def.type === "spring-pads"),
       finishZ: FINISH_Z, checkpointZ: HALFWAY_CHECKPOINT.ribbonZ,
-    })), M.paint);
-    paint.name = "Gold crown and cyan course cues";
-    s.add(paint);
+    });
+    s.add(this.trackside = makeTrackside({ segments, marks: art.marks, from: -60, to: L, width: W, half: SIM.laneHalfWidth, finishZ: FINISH_Z }));
+    this.life = makeTrackLife({ segments, course: COURSE, half: SIM.laneHalfWidth, finishZ: FINISH_Z, props, guests });
+    s.add(this.life.root);
+    this.worlds = makeWorlds(this.trackside); this.worlds.set(1); s.add(this.worlds.root);
+    const crowns = new THREE.Mesh(paintGeometry(THREE, { marks: [], crowns: art.crowns }), M.paint);
+    crowns.name = "Gold crowns";
+    s.add(crowns);
 
-    // Side walls (low rails)
-    const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.9, 1), M.wall, 2);
-    for (let i = 0; i < 2; i++) { m4.compose(new THREE.Vector3((i ? 1 : -1) * (SIM.laneHalfWidth + 1.2), 0.45, L / 2 - 10), new THREE.Quaternion(), new THREE.Vector3(1, 1, L + 20)); rails.setMatrixAt(i, m4); }
-    s.add(rails);
-
-    // Skyline: instanced buildings on both sides, deterministic layout
-    const bCount = Math.ceil(L / 24) * 2;
-    const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.building, bCount);
-    const windows = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.5, 0.1), M.window, bCount * 6);
-    let wi = 0;
-    for (let i = 0; i < bCount; i++) {
-      const side = i % 2 ? 1 : -1;
-      const z = -20 + (i >> 1) * ((L + 30) / (bCount / 2));
-      const h = 10 + ((i * 37) % 23);
-      const w = 8 + ((i * 11) % 7);
-      const x = side * (SIM.laneHalfWidth + 12 + ((i * 5) % 9));
-      m4.compose(new THREE.Vector3(x, h / 2, z), new THREE.Quaternion(), new THREE.Vector3(w, h, w));
-      buildings.setMatrixAt(i, m4);
-      buildings.setColorAt(i, tint.set(["#a2acc8", "#d8deed", "#93aad0", "#c7d6f1"][i % 4]));
-      for (let k = 0; k < 6; k++) {
-        const wy = 2 + ((k * 7 + i) % Math.max(1, Math.floor(h - 3)));
-        const wz = z + ((k * 3 + i) % Math.max(1, Math.floor(w - 1))) - w / 2 + 0.5;
-        m4.compose(new THREE.Vector3(x - side * (w / 2 + 0.06), wy, wz), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
-        windows.setMatrixAt(wi, m4);
-        windows.setColorAt(wi++, tint.set((i + k) % 5 === 0 ? "#778caa" : "#d3bf9b"));
-      }
-    }
-    s.add(buildings); s.add(windows);
-
+    // Void floor far below (so falling looks like falling). It stays flat and follows the racer.
+    this.voidPlane = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), M.void);
+    this.voidPlane.rotation.x = -Math.PI / 2; this.voidPlane.position.y = -40; s.add(this.voidPlane);
+    const m4 = new THREE.Matrix4();
 
     // Full-width red ribbon, visually separate from the finish. No physics collider.
     const checkpoint = new THREE.Group();
@@ -163,8 +121,6 @@ export class Arena {
       finish.setMatrixAt(i + columns * rows, m4); finish.setColorAt(i + columns * rows, color);
     }
     s.add(finish);
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(SIM.laneHalfWidth + 0.5, 0.35, 8, 24, Math.PI), M.hoop);
-    arch.position.set(0, 0.2, FINISH_Z); s.add(arch);
   }
 
   buildObstacles() {
@@ -183,6 +139,8 @@ export class Arena {
         case "sneaker-cannon": this.addCannons(def); break;
         case "shot-clock-platform": this.addPlatform(def); break;
       }
+      // Moving parts are skipped by the distance check in update(), not one by one.
+      group.traverse((part) => { if (part.isInstancedMesh) part.frustumCulled = false; });
     }
     this.scene = root;
   }
@@ -241,7 +199,7 @@ export class Arena {
   addTiles(def) {
     const n = def.cols * def.rows;
     const centerWidth = def.centerSafeWidth ?? 0;
-    const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.4, 1), M.tile, n + (centerWidth ? 1 : 0));
+    const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.4, 1), M.tile, n);
     const warns = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.4, 1), M.tileWarn, n);
     const tint = new THREE.Color();
     for (let i = 0; i < n; i++) tiles.setColorAt(i, tint.set(i % def.cols === 0 ? "#84ffce" : "#ffffff"));
@@ -256,9 +214,10 @@ export class Arena {
     this.scene.add(tiles, warns, flame);
     const m4 = new THREE.Matrix4(), hide = new THREE.Matrix4().makeScale(0, 0, 0);
     if (centerWidth) {
-      tiles.setColorAt(n, tint.set("#84ffce"));
-      tiles.setMatrixAt(n, m4.makeScale(centerWidth, 1, def.rows * def.tileSize)
-        .setPosition(0, -0.2, def.z + def.rows * def.tileSize / 2));
+      const long = def.rows * def.tileSize;
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(centerWidth, 0.4, long, 1, 1, Math.ceil(long / 4)), M.safeStrip);
+      strip.position.set(0, -0.2, def.z + long / 2);
+      this.scene.add(strip);
     }
     const lava = obstacleState(def, 0).tiles.filter((t) => t.lava);
     if (lava.length) {
@@ -329,8 +288,8 @@ export class Arena {
   addNets(def) {
     const n = def.nets.length;
     const ropes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 6), M.rope, n);
-    const nets = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 3.2, 10, 1, true), M.net, n);
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(SIM.laneHalfWidth * 2 + 3, 0.4, def.length + 2), M.cannon);
+    const nets = new THREE.InstancedMesh(ART.net ??= netShape(), hazardPaint(), n);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(SIM.laneHalfWidth * 2 + 3, 0.4, def.length + 2, 1, 1, 6), M.cannon);
     beam.position.set(0, def.nets[0].pivotY + 0.2, def.z + def.length / 2);
     this.scene.add(ropes, nets, beam);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -350,13 +309,10 @@ export class Arena {
 
   addBackboard(def) {
     const board = new THREE.Group();
-    const left = new THREE.Mesh(new THREE.BoxGeometry(1, def.height, 0.3), M.board);
-    const right = left.clone();
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(def.halfWidth * 2, 0.2, 0.34), M.boardTrim); trim.position.y = def.height / 2;
-    const w = def.halfWidth - def.gapHalf;
-    left.scale.x = w; left.position.set(-(def.gapHalf + w / 2), def.height / 2, 0);
-    right.scale.x = w; right.position.set(def.gapHalf + w / 2, def.height / 2, 0);
-    board.add(left, right, trim);
+    const w = def.halfWidth - def.gapHalf, away = def.gapHalf + w / 2;
+    const left = new THREE.Mesh(ART.left ??= defenderShape(w, def.height, "#c2182f", "#ffc531", "#9a7bff", "#ff5fae"), hazardPaint()), right = new THREE.Mesh(ART.right ??= defenderShape(w, def.height, "#1f4fd0", "#ffffff", "#46dca8", "#ffd23a"), hazardPaint());
+    left.position.x = -away; right.position.x = away;
+    board.add(left, right);
     const rail = new THREE.Mesh(new THREE.BoxGeometry(SIM.laneHalfWidth * 2 + 4, 0.25, 0.25), M.cannon); rail.position.set(0, def.height + 0.3, def.z + def.length / 2);
     this.scene.add(board, rail);
     this.dynamic.push({ def, update: (st) => { board.position.set(st.board.x, 0, st.board.z); } });
@@ -364,8 +320,8 @@ export class Arena {
 
   addCannons(def) {
     const n = def.cannons.length;
-    const barrels = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.9, 1.1, 2.4, 12), M.cannon, n);
-    const shots = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.7, 2.0), M.sneaker, n);
+    const barrels = new THREE.InstancedMesh(ART.cannon ??= cannonShape(), hazardPaint(), n);
+    const shots = new THREE.InstancedMesh(ART.sneaker ??= sneakerShape(), hazardPaint(), n);
     this.scene.add(barrels, shots);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     const hide = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -386,7 +342,7 @@ export class Arena {
   }
 
   addPlatform(def) {
-    const plat = new THREE.Mesh(new THREE.BoxGeometry(def.platformHalf * 2, 0.5, def.length), M.platform);
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(def.platformHalf * 2, 0.5, def.length, 1, 1, Math.ceil(def.length / 4)), M.platform);
     plat.position.set(0, -0.25, def.z + def.length / 2);
     const clock = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, 0.3), M.clock);
     clock.position.set(0, 5.5, def.z + def.length + 2);
@@ -405,7 +361,7 @@ export class Arena {
     else this.scene.add(plat, clock, pole);
     for (const side of [-1, 1]) {
       const width = SIM.laneHalfWidth + 1 - def.bridgeStart;
-      const bridge = new THREE.Mesh(new THREE.BoxGeometry(width, 0.5, def.length), halfCourt ? M.halfCourtBridge : M.court);
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(width, 0.5, def.length, 1, 1, Math.ceil(def.length / 4)), M.halfCourtBridge);
       bridge.position.set(side * (def.bridgeStart + width / 2), -0.25, def.z + def.length / 2);
       this.scene.add(bridge);
     }
@@ -432,9 +388,20 @@ export class Arena {
   }
 
   // Called once per rendered frame with the authoritative race time.
-  update(raceTime, playerZ = 0, padSeed = null) {
-    const nearby = (def) => def.z < playerZ + 260 && def.z + def.length > playerZ - 35;
+  setWorld(level) { this.worlds.set(level); }
+
+  update(raceTime, playerZ = 0, padSeed = null, player = null) {
+    this.suns ??= this.scene.children.filter((o) => o.isDirectionalLight);
+    lookFrom(playerZ, this.suns);
+    this.voidPlane.position.set(0, -40, playerZ); bendPoint(this.voidPlane.position);
+    for (const m of this.trackside.children) {
+      const {lo,hi,decoration}=m.userData;
+      m.visible=!(decoration && this.light) && !m.userData.off && hi>playerZ-45 && lo<playerZ+(this.light?130:210);
+    }
+    const nearby = (def) => def.z < playerZ + (this.light ? 120 : 200) && def.z + def.length > playerZ - 35;
     for (const { def, group } of this.obstacleGroups) group.visible = nearby(def);
+    this.worlds.update(playerZ, this.light, this.calm);
+    if (player) this.life.update(raceTime, player, this.light, this.ballAt);
     for (const d of this.dynamic) if (nearby(d.def)) d.update(obstacleState(d.def, raceTime, padSeed), raceTime);
   }
 }

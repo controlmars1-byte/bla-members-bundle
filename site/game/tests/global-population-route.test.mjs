@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { performance } from 'node:perf_hooks';
-import { createLolnbaRoute, GAME_ONLINE } from '../../../lolnba-route.mjs';
+import { createLolnbaRoute, GAME_ONLINE } from './retired-http.mjs';
 import { createPilot } from '../tournament/pilot.js';
 
 test('authenticated global route admits more than 64 members, isolates overflow rooms and reserves Minions', async t => {

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { selectStatLeaderSignal, evaluatePreTipSignalSets } from '../site/court-kings/scorecard-signals.mjs';
+import { evaluatePreTipSignalSets } from '../king-signal.mjs';
+import { selectStatLeaderSignal } from '../site/court-kings/scorecard-signals.mjs';
 import { freezePregameQualifyingProps, gradeScorecardSnapshot } from '../site/court-kings/top-group.mjs';
 
 const makeLogs = val => Array.from({ length: 5 }, (_, i) => ({ date: `2026-12-1${i}`, stat: val, outcome: 'hit' }));

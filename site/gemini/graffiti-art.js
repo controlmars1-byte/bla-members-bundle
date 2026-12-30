@@ -4,9 +4,9 @@
 (function (root) {
   const LABELS = [
     ["header nav a, #ck-public-nav nav a, .ck-nav-drawer-link", { props: "nav-props", "challenge center": "nav-challenge-center", leaderboard: "nav-leaderboard", "top prop results": "nav-top-prop-results", bot: "nav-bot", settings: "nav-settings" }],
-    [".ck-public-signin, header [data-signed-out]", { "sign in": "enter" }],
+    [".ck-public-signin, header [data-signed-out]", { "sign in": "members" }],
     [".cks-rail-head > span, .cks-filters-dialog-head strong", { "filters & sorting": "filters-sorting" }],
-    [".cks-drawer-topbar > strong", { "player details": "player-details", "prop breakdown": "prop-breakdown" }],
+    [".cks-drawer-topbar > strong", { "player details": "player-details", "players cards": "players-cards" }],
     [".cks-hero-pill > span", { matchup: "matchup", "shot zones": "shot-zones", "game pace": "game-pace" }],
     [".cks-root th", { rank: "rank" }],
     [".cks-top-right-tools > button", { "top prop results": "top-prop-results", "top 50 scorers": "top-50-scorers", filters: "filters" }],
@@ -31,7 +31,7 @@
         if (el.dataset.gfx !== hit.art) el.dataset.gfx = hit.art;
         if ((el.dataset.gfxCount || "") !== hit.count) el.dataset.gfxCount = hit.count;
         // Goes to the same sign-in page as before; the spoken name says both words.
-        if (hit.art === "enter" && !el.hasAttribute("aria-label")) el.setAttribute("aria-label", "Enter, sign in");
+        if (hit.art === "members" && !el.hasAttribute("aria-label")) el.setAttribute("aria-label", "Members, sign in");
       }
     }
   }

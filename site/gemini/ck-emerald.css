@@ -229,13 +229,7 @@ header.ck-main-nav:not(.ck-page-nav):not(#ck-public-nav) {
   z-index: 40;
   pointer-events: auto;
 }
-body:has(#ck-public-nav) .ck-float-profile,
-body:has(header.ck-main-nav) .ck-float-profile,
-body:has(header.ck-page-nav) .ck-float-profile,
-body:has(.mb-top) .ck-float-profile {
-  display: none !important;
-  pointer-events: none;
-}
+/* A page with a header has its chip there: profile.js takes this one away. */
 
 #ck-public-nav.ck-site-nav,
 #ck-public-nav.ck-public-nav {

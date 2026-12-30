@@ -10,7 +10,7 @@ test('art in exactly the three card/row renderers and only for computed King Sig
   assert.ok(board.includes(f+'(r, selected, ds.kingIds.has(r.id))'));
  }
  assert.doesNotMatch(board.slice(board.indexOf('function renderBreakdownPanel(')).split('\n  function ')[0],/CK_QUALIFIED_KING_MURAL/);
- assert.match(board,/class="cks-qualified-king-mural"[^>]+alt="King Signal"/);
+ assert.match(board,/class="cks-qualified-king-mural"[^>]+alt="King Props"/);
 });
 test('badge is the exact approved standalone WebP',()=>{
  const asset=readFileSync(new URL('../site/court-kings/luka-king-signal.458ff037.webp',import.meta.url));

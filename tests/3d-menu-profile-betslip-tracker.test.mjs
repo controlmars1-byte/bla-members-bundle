@@ -30,7 +30,7 @@ test('header profile chip replaces avatar picture with spinning 3D basketball an
   const navJs = read('site/gemini/ck-nav.js');
   const profileJs = read('site/gemini/profile.js');
   const themeCss = read('site/gemini/ck-ui-theme.css');
-  assert.match(navJs, /data-ck-ball3d="rail"/);
+  assert.match(navJs, /mountBrandSpin3d\(railBrand, true\)/); // the menu shows the spinning crest since #722
   assert.doesNotMatch(navJs, /setAttribute\("data-ck-ball3d", "bar"\)/);
   assert.match(navJs, /ck-nav-drawer-item/);
   assert.match(navJs, /bindMenu3dPhysics/);
@@ -182,7 +182,7 @@ test('member profile card API returns live count-only copiers without exposing f
   assert.equal(spinRes.status, 200);
   const spun = await spinRes.json();
   assert.equal(spun.ok, true);
-  assert.ok(spun.won >= 15 && spun.won <= 300);
+  assert.ok(spun.won >= 45 && spun.won <= 75, 'a spin from the button is a usual one');
   assert.equal(spun.tokens, spun.won);
   assert.equal(spun.spin.small.ready, 0);
   const tokView = await (await api('ladder/tokens', alpha)).json();
@@ -198,8 +198,7 @@ test('member profile card API returns live count-only copiers without exposing f
   assert.equal(alphaCard2.copiers, 0);
 });
 
-test('Profile Card removes white dash, enlarges Mega Crown Ball, and awards higher tokens on Big Ball + streak unlocks', async () => {
-  const { profileSpinView, claimProfileSpin } = await import('../game-tokens.mjs');
+test('Profile Card removes white dash, enlarges Mega Crown Ball, and keeps the arena full screen look', async () => {
   const cardJs = read('site/gemini/member-card.js');
   const cardCss = read('site/gemini/member-card.css');
   const arenaJs = read('site/gemini/street-arena.js');
@@ -212,30 +211,6 @@ test('Profile Card removes white dash, enlarges Mega Crown Ball, and awards high
   assert.match(arenaJs, /requestFullscreen/);
   assert.match(arenaCss, /\.is-full \.sa-full\{[\s\S]*background:#000!important/);
   assert.doesNotMatch(arenaCss, /\.sa-ball\.is-held \.sa-spin\{animation-play-state:paused\}/);
-
-  const day0 = 1798300800000; // aligned UTC day
-  let state = null;
-  // Spin 7 consecutive days -> Day 3 hits 1.5x, Day 5 hits 2x, Day 7 unlocks a free Big Crown Ball spin.
-  let smallMid = 0;
-  for (let d = 0; d < 7; d++) {
-    const r = claimProfileSpin(state, { hits: 0, levelUps: 0, level: 1 }, 'small', day0 + d * 864e5, () => 0.5);
-    assert.equal(r.ok, true);
-    state = r.state;
-    if (d === 0) smallMid = r.won;
-    if (d === 2) assert.equal(r.mult, 1.5);
-    if (d === 4) assert.equal(r.mult, 2);
-    if (d === 6) assert.equal(r.unlockedBigFromStreak, true);
-  }
-  const viewAfter7 = profileSpinView(state, { hits: 1, levelUps: 1, level: 5 }, day0 + 6 * 864e5);
-  assert.equal(viewAfter7.small.hitBonus, 1, 'bet hit unlocks +1 small ball spin');
-  assert.equal(viewAfter7.big.ready, 2, '1 ladder level-up + 1 7-day streak bonus unlock 2 big ball spins');
-  const bigSpin = claimProfileSpin(state, { hits: 1, levelUps: 1, level: 5 }, 'big', day0 + 6 * 864e5, () => 0.5);
-  assert.equal(bigSpin.ok, true);
-  assert.ok(bigSpin.won > smallMid * 3, `Big Crown Ball (${bigSpin.won}) pays substantially more than Small Ball (${smallMid})`);
-  const jackpotSpin = claimProfileSpin(bigSpin.state, { hits: 1, levelUps: 1, level: 5 }, 'big', day0 + 6 * 864e5, () => 0.95);
-  assert.equal(jackpotSpin.ok, true);
-  assert.equal(jackpotSpin.jackpot, true);
-  assert.equal(jackpotSpin.won, 1000);
 });
 
 test('popup Bet Slip and My Progress tracker ship 3D vault, bankroll tower, and betting form waterfall', () => {

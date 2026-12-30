@@ -8,9 +8,9 @@ const data = { slateDate:'2026-12-22', availableDates:['2026-12-22'], allResults
   {...base, grade:'hit', finalStat:14},
   {...base, id:'two', snapshotKey:'two', grade:'miss', finalStat:7},
 ] };
-test('art is local; all five unavailable breakdowns do not masquerade as scores', ()=>{
+test('art is local; both unavailable breakdowns do not masquerade as scores', ()=>{
   const html = renderPropScorecardHtml({scorecardData:data, tab:'all'});
-  assert.equal((html.match(/No saved breakdown/g)||[]).length,5);
+  assert.equal((html.match(/No saved breakdown/g)||[]).length,2);
   assert.equal((html.match(/class="cks-neon-hit"/g)||[]).length,1);
   assert.doesNotMatch(html,/73\.4/, "the pregame score was removed from result cards");
   assert.match(html,/Final: 14/);
@@ -44,4 +44,13 @@ test('each market is one drop-down with its own player props, and the result fil
   assert.deepEqual(markets.map(m => m[1]), ['Points', 'Steals']);
   assert.match(markets[1][0], /Steal One[\s\S]*Steal Two/); assert.doesNotMatch(markets[1][0], /Point One/);
   assert.equal(html.match(/data-testid="ck-scorecard-row"/g).length, 3, 'no player card is shown twice');
+});
+
+test('result filters show every count once, with the chosen one pressed (owner, 29 Dec 2026)', () => {
+  const allResults = ['miss', 'miss', 'pending'].map((grade, i) => ({ player: 'P' + i, market: 'pts', marketLabel: 'Points', side: 'over', line: 1.5, game: 'A @ B', grade, snapshotKey: 'k' + i }));
+  const data = { slateDate: '2026-12-28', allResults };
+  const buttons = o => [...renderPropScorecardHtml({ scorecardData: data, ...o }).matchAll(/data-act="scorecard-grade"\s+data-grade="(\w+)"\s+aria-pressed="(\w+)"\s*>([^<]+)</g)].map(m => m.slice(1));
+  assert.deepEqual(buttons({}).map(b => b[2]), ['All (3)', 'Hits (0)', 'Misses (2)', 'Pending (1)', 'Pushes (0)', 'Voids (0)']);
+  assert.deepEqual(buttons({ gradeFilter: 'miss' }).filter(b => b[1] === 'true').map(b => b[0]), ['miss']);
+  assert.doesNotMatch(renderPropScorecardHtml({ scorecardData: data }), /data-act="scorecard-tab"|All Results \(/);
 });

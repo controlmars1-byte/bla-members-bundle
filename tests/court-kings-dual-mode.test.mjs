@@ -423,7 +423,7 @@ test('Court Kings Prop breakdown header drops Back and the flick hint while keep
   assert.doesNotMatch(boardJs, /cks-swipe-hint/);
   assert.doesNotMatch(boardJs, /‹ Back/);
   assert.doesNotMatch(boardJs, /cks-drawer-close"/);
-  assert.match(boardJs, /Prop breakdown/);
+  assert.match(boardJs, /'Player details' : 'Players cards'/);
   assert.match(boardJs, /aria-label="Save to Watchlist"/);
   assert.match(boardJs, /data-act="close-drawer"/);
   assert.match(boardJs, /ev\.key === 'Escape'/);

@@ -40,7 +40,7 @@ test('production board opts into exact resolver and only approved extra stat/dra
   assert.match(board,/austinPropsPortraitFor\(row, propsSurface\) \?\? curryPropsPortraitFor\(row, propsSurface\) \?\? jokicPropsPortraitFor\(row, propsSurface\)/);
   assert.match(board,/renderPlayerAvatar\(selected, 'cks-avatar-lg', 'props-drawer'\)/);
   assert.match(board,/renderPlayerAvatar\(\{ player: p.name, team: p.team, espnPlayerId: espnId, nbaStats: \{ nbaPlayerId: p.id \} \}, 'cks-avatar-sm', 'props-top50'\)/);
-  assert.match(board,/renderPlayerAvatar\(item, 'cks-avatar-sm'\)/);
+  assert.match(board,/renderPlayerAvatar\(item, 'cks-avatar-sm', 'props-drawer'\)/);
   assert.match(board,/const head = scoped \? null : meshyHeadFor\(row\?\.player \|\| row\?\.name\);/);
 });
 

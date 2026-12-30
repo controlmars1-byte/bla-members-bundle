@@ -2,19 +2,7 @@ import { chooseAppearance, currentAppearance } from './appearance.js';
 import { getExperienceMode, resetOnboardingForReplay, setExperienceMode } from './experience-mode.js';
 import { openGlossarySheet, openWelcomeDialog } from './experience-shell.js';
 
-const GUIDE_PROMPT = `Help me understand this COURT-KINGZ virtual challenge using only the records I provide.
-
-1. Summarise the player, game, round goal, my accepted entry condition and the current confirmed progress. Mark anything missing as unknown.
-2. Show the virtual Coins required for the published units, using my chosen virtual Coins per unit. Keep the main leg and any approved extensions separate.
-3. Give me a short checklist to review inside COURT-KINGZ. Distinguish a live round from a preview, and observed progress from final settlement.
-
-This is a read-only explanation. Do not submit entries, change my account or invent selections, odds or results.
-
-Challenge records:
-[Paste the relevant COURT-KINGZ details here]
-
-Virtual Coins per unit:
-[Enter your planning amount]`;
+import { PROVIDER_PROMPT as GUIDE_PROMPT } from '../court-kings/provider-prompts.mjs';
 
 export function mountSettings(container, { notify, showAppearance = true } = {}) {
   const root = container.ownerDocument.documentElement;
@@ -63,7 +51,7 @@ export function mountSettings(container, { notify, showAppearance = true } = {})
       <article class="ck-feature-card"><span class="ck-feature-index">03 / FOLLOW THE GAME</span><h2>Watch your progress.</h2><p>Watch the made-three counter live. Final results need confirmation.</p><a class="ck-inline-link" href="#three-point-made">Open 3-Point Made Challenge ↗</a></article>
     </section>
     <section class="ck-two-column ck-garage-notes"><div class="ck-panel"><p class="ck-eyebrow">VIRTUAL UNITS</p><h2>Plan in Coins.</h2><form class="ck-creator-form" data-unit-form><label for="virtual-unit-size">Virtual Coins per unit<input id="virtual-unit-size" name="coinSize" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" autocomplete="off"></label><label for="virtual-unit-count">Published units<input id="virtual-unit-count" name="unitCount" type="number" min="0" max="1000" step="0.01" inputmode="decimal" autocomplete="off"></label><output class="ck-chip" data-unit-result aria-live="polite">Enter both values to calculate.</output><details class="ckx-info-drop"><summary><span class="ckx-info-drop-title"><span class="ckx-info-dot" aria-hidden="true">i</span><span>Important virtual-unit planning note</span></span><span class="ckx-info-caret" aria-hidden="true">▾</span></summary><div class="ckx-info-drop-body"><p>Planning only. Use the approved round's units and funding rules before entering it. A calculation here does not reserve or deduct Coins.</p></div></details></form></div>
-    <div class="ck-panel"><p class="ck-eyebrow">ASK FOR AN EXPLANATION</p><h2>A prompt you can copy.</h2><details class="ckx-info-drop"><summary><span class="ckx-info-drop-title"><span class="ckx-info-dot" aria-hidden="true">i</span><span>How to use this explanation prompt</span></span><span class="ckx-info-caret" aria-hidden="true">▾</span></summary><div class="ckx-info-drop-body"><p>Use this with your preferred assistant to explain the challenge records you provide. It cannot verify your account or place an entry.</p></div></details><label class="ck-howto-prompt-label" for="challenge-guide-prompt">Challenge explanation prompt</label><textarea id="challenge-guide-prompt" class="ck-howto-prompt" rows="16" readonly spellcheck="false"></textarea><div class="ck-actions"><button class="ck-button" type="button" data-copy-guide>Copy explanation prompt</button></div><p class="ck-small" data-copy-guide-status role="status"></p></div></section>`;
+    <div class="ck-panel"><p class="ck-eyebrow">AI SETUP</p><h2>Four-step setup</h2><label class="ck-howto-prompt-label" for="challenge-guide-prompt">Research and alerts</label><textarea id="challenge-guide-prompt" class="ck-howto-prompt" rows="16" readonly spellcheck="false"></textarea><div class="ck-actions"><button class="ck-button" type="button" data-copy-guide>Copy setup prompt</button></div><p class="ck-small" data-copy-guide-status role="status"></p></div></section>`;
   const themeOptions = container.querySelector('[data-appearance-options]');
   const themeStatus = container.querySelector('[data-appearance-status]');
   if (!showAppearance) themeOptions.closest('.ck-appearance').hidden = true;
@@ -143,8 +131,8 @@ export function mountSettings(container, { notify, showAppearance = true } = {})
     try {
       await navigator.clipboard.writeText(GUIDE_PROMPT);
       if (disposed) return;
-      feedback.textContent = 'Prompt copied. Add the challenge records you want explained.';
-      notify?.('Challenge explanation prompt copied.');
+      feedback.textContent = 'Setup prompt copied. Paste it into your assistant.';
+      notify?.('Setup prompt copied.');
     } catch {
       if (disposed) return;
       prompt.focus(); prompt.select();

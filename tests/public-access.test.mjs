@@ -68,6 +68,12 @@ async function startServer() {
 test("public nav opens existing Prop Stats and Ladder, with Hub members-only", async () => {
   const s = await startServer();
   try {
+    const home = await fetch(s.origin + "/", { redirect: "manual" });
+    assert.equal(home.status, 200);
+    const homeHtml = await home.text();
+    assert.match(homeHtml, /<main[\s\S]*?<a href="\/nba\/players">NBA player stats<\/a>[\s\S]*?<\/main>/);
+    assert.match(homeHtml, /<main[\s\S]*?<a href="\/nba-props-guides-faq\.html">NBA prop guides<\/a>[\s\S]*?<\/main>/);
+
     const landing = await (await fetch(s.origin + "/signup")).text();
     assert.match(landing, /href="\/sign-in"/);
     assert.match(landing, /Start free, no card/);

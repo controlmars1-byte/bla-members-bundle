@@ -18,6 +18,7 @@ export function registerSlatePropsPayload(payload) {
   if (!payload || typeof payload !== 'object') return;
   slateStaleFlag = Boolean(payload.stale === true);
   if (!Array.isArray(payload.props)) return;
+  slatePropsById.clear();
   for (const p of payload.props) {
     if (p && p.id) {
       slatePropsById.set(String(p.id), p);
@@ -260,8 +261,10 @@ export function ensureFableAltAndFollowUi(slipCtrl) {
     if (!mainLine || !altLine) return;
     ev.preventDefault();
     const curMode = chart.getAttribute('data-active-line-mode') || 'main';
-    const nextMode = curMode === 'alt' ? 'main' : 'alt';
-    const targetBtn = nextMode === 'alt' ? altLine : mainLine;
+    const modes = chart.querySelector('.cks-l10-line.is-medium') ? ['alt','medium','main'] : ['alt','main'];
+    const step = ev.key === 'ArrowUp' ? 1 : -1;
+    const nextMode = modes[(modes.indexOf(curMode) + modes.length + step) % modes.length];
+    const targetBtn = chart.querySelector('.cks-l10-line.is-' + nextMode);
     const propId = targetBtn.dataset.id;
     targetBtn.click();
     queueMicrotask(() => {
