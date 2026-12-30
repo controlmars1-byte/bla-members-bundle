@@ -30,6 +30,23 @@ const SIGNAL_DISPLAY_NAMES = Object.freeze({
   Queen: 'Queen Alt',
 });
 
+export function renderSavedKingPending(rows, date, liveRows, unavailable) {
+  const quoteKey = row => JSON.stringify([
+    row.espnGameId || row.game, row.espnPlayerId || row.player, row.market, row.side, row.line,
+  ]);
+  const live = new Set(liveRows.map(quoteKey));
+  const pending = (rows || []).filter(row => row.date === date && row.grade === 'pending' &&
+    row.side === 'over' && row.market === 'pts' && Number.isFinite(row.line) && !live.has(quoteKey(row)));
+  if (!unavailable && !pending.length) return '';
+  return `<div class="cks-card-box" data-testid="ck-saved-king-pending">
+    ${unavailable ? '<p role="status">No qualifying live King Props in this view.</p>' : ''}
+    ${pending.length ? `<p>Saved picks awaiting a final</p><ul>${pending.map(row => `<li><strong>${esc(row.player)}</strong>
+      · Over ${esc(row.line)} points · Pending${KING_RULE_LABELS[row.kingRule] ? ` · ${esc(KING_RULE_LABELS[row.kingRule])}` : ''}</li>`).join('')}</ul>` : ''}
+    <p>Saved lines stay in Top Prop Results when live offers move or close.</p>
+    <button type="button" class="cks-btn cks-btn-sm" data-act="open-scorecard">Top Prop Results</button>
+  </div>`;
+}
+
 function gradeBadgeMeta(grade, isBeginner) {
   switch (grade) {
     case 'hit':

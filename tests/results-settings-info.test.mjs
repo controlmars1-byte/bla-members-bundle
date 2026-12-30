@@ -24,3 +24,13 @@ test('a signal with no props shows only a big Loading..... (owner, 29 Dec 2026)'
   assert.doesNotMatch(html, /No props matched|choose another Signal tab/);
   assert.doesNotMatch(renderPropScorecardHtml({ scorecardData: d }), /cks-sc-loading/);
 });
+
+test('the dated King audit uses the same settled filter as the results page', () => {
+  const day = '2026-12-29';
+  const hit = {date:day, side:'over',grade:'hit'};
+  const excluded = {...hit,grade:'miss'};
+  const pending = {...hit,grade:'pending'};
+  const data = {slateDate:day, signalsBreakdown:{King:{available:true,allResults:[hit,excluded,pending]}},
+    settledHistory:{kingHistory:[hit,{...hit,date:'2026-12-28'}]}};
+  assert.match(describeSignalAudit(data,day,'King'),/100.0% hit rate · 1 wins \/ 1 decided · 1 pending/);
+});

@@ -52,7 +52,7 @@ import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stat
 import { averageMinutes, formatEtSlateDate, MIN_SEASON_MPG, partitionPregameTopGroup, pinKingSignal } from './top-group.mjs?v=two-greens-1';
 import { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-4';
 import { getCourtKingsSlipController } from './slip-drawer.js';
-import { renderPropScorecardHtml } from './scorecard.js?v=king-props-2';
+import { renderPropScorecardHtml, renderSavedKingPending } from './scorecard.js?v=king-props-3';
 import { renderStarCrown } from './star-crown.mjs';
 import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 import { nativePortraitFor } from './approved-native-portraits.mjs?v=1';
@@ -1035,9 +1035,19 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       weekResultsAt = 0;
     }
   }
+  function readWeekResults() {
+    return weekInFlight ??= loadWeekResults().finally(() => { weekInFlight = null; });
+  }
+  async function refreshPendingKingProps() {
+    const week = await readWeekResults();
+    if (!week || disposed || guestPreview() !== publicBoard) return;
+    state.scorecardWeek = week;
+    weekResultsAt = Date.now();
+    if (state.kingSignal && state.subPage !== 'scorecard') render();
+  }
   async function loadScorecardData(dateParam = state.scorecardDate) {
     // Join overlapping requests. Publish the matching history and totals in one paint.
-    const totals = weekInFlight ??= loadWeekResults().finally(() => { weekInFlight = null; });
+    const totals = readWeekResults();
     const request = ++scorecardRequest;
     lastResultRequestAt = Date.now();
     const dateMismatch = Boolean(
@@ -1159,6 +1169,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       if (state.arSignal) setFilterFlag('arSignal', false);
       state.market = 'all';
       state.side = 'Over';
+      void refreshPendingKingProps();
     }
     state[key] = val;
     const signalKeys = ['queenSignal', 'reboundSignal', 'blockSignal', 'stealSignal', 'kingSignal', 'threePmSignal', 'arSignal'];
@@ -3796,6 +3807,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
 
     const unavailable = !state.loading && !state.error && !visible.length && (state.kingSignal || state.queenSignal);
+    const savedKing = state.kingSignal && !guestVisitor() && canSeePremium() && !state.loading && !state.error
+      ? renderSavedKingPending(state.scorecardWeek?.kingHistory, formatEtSlateDate(ds.now.getTime()), orderedRows, unavailable)
+      : '';
     const activeChips = unavailable ? [] : buildActiveFilterChips(ds.now, isBeginner);
     const conflicts = collectConflictExplanations(diagnostics, orderedRows.length, ds, isBeginner);
 
@@ -3840,6 +3854,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ` : ''}
 
           ${renderInlineTop50Panel(ds, isBeginner)}
+
+          ${savedKing}
 
           ${!state.includePace ? `<p class="cks-sub" style="margin:0 0 10px;color:var(--cks-gold);">Scores currently exclude game speed.</p>` : ''}
 
@@ -5139,7 +5155,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) && active.type !== 'checkbox' && active.type !== 'radio' && active.type !== 'button') return;
     // render() keeps the scroll position itself; never move the page again after the data arrives.
     if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardPinned ? state.scorecardDate : '');
-    else loadAllData();
+    else {
+      loadAllData();
+      if (state.kingSignal) void refreshPendingKingProps();
+    }
   }
   // A final may arrive without a dashboard event. Follow the latest slate
   // unless the viewer explicitly selected a past date. Guests never load the member feed.
