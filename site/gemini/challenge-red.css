@@ -50,7 +50,6 @@ html .sa-full{border-color:rgba(0,255,136,.58)!important;background:linear-gradi
 html .sa-full:hover{border-color:#00ff88!important;box-shadow:0 6px 0 #02140b,0 11px 20px rgba(0,0,0,.66),0 0 22px rgba(0,255,136,.38)!important}
 html .sa-tip{background:rgba(5,16,11,.94)!important;border-color:#00ff88!important;color:#ecfff5!important}
 html .sa-arena .lb-live,html .sa-arena .lb-panel{border-color:rgba(0,255,136,.32)!important;background:#06120c!important}
-html .sa-arena .lb-combined-board{border-top-color:rgba(0,255,136,.2)!important}
 html .sa-arena .lb-ball[aria-expanded=true]{box-shadow:0 0 0 3px #00ff88,0 0 18px rgba(0,255,136,.48)!important}
 html .sa-ball .sa-spin{filter:drop-shadow(0 0 .5cqw rgba(0,255,136,.65))!important}
 html .sa-ball .sa-ripple{border-color:rgba(0,255,136,.9)!important}

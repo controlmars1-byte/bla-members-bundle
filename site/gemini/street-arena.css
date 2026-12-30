@@ -128,12 +128,12 @@ body{background:#050506}
 @keyframes sa-spin{from{background-position:0 0}to{background-position:100% 0}}
 .sa-travel{transition:left 1s cubic-bezier(.45,0,.4,1),top 1s cubic-bezier(.5,-.9,.5,1)}
 
-/* one basketball for each ladder the member is in, then the compact leaderboard in the same box */
+/* one basketball for each ladder the member is in */
 .lb-combined{margin-top:8px;padding:12px;border:1px solid rgba(25,217,130,.6);border-radius:14px;background:rgba(6,34,24,.92);min-width:0}
 .lb-combined #ladder-balls{margin-top:0}
 .lb-combined #ladder-balls:empty,.lb-combined #ladder-balls[hidden]{display:none}
+.lb-combined:has(> #ladder-balls:empty),.lb-combined:has(> #ladder-balls[hidden]){display:none}
 .lb-combined .lb-panel{margin:8px 0 0;border-color:rgba(25,217,130,.35);background:rgba(2,18,12,.55)}
-.lb-combined-board{margin-top:12px;padding-top:12px;border-top:1px solid rgba(52,211,153,.22);min-width:0}
 #ladder-balls{margin-top:4px}
 .lb-row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px clamp(3px,1vw,10px);padding:6px 0}
 .lb-ball{width:clamp(40px,10.8vw,64px);aspect-ratio:1;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;transition:transform .15s}
@@ -343,7 +343,6 @@ body{background:#050506}
 .sa-arena .lb-live li{color:#f3e6e8}
 .sa-arena :is(.lb-panel small,.lb-empty){color:#dcc3c7}
 .sa-arena .lb-ball[aria-expanded=true]{box-shadow:0 0 0 3px #ff3b4d,0 0 18px rgba(229,25,45,.6)}
-.sa-arena .lb-combined-board{border-top-color:#4d0f19}
 .sa-page .sa-stats .sa-card{background:linear-gradient(180deg,#1c070b,#080304 60%);border-color:#a3172a}
 
 /* full screen */

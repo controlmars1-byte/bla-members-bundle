@@ -6,9 +6,10 @@ const html=readFileSync(new URL('../site/challenge-center.html',import.meta.url)
 test('existing 3D court precedes the join controls in DOM, while desktop puts the court left and the panels right',()=>{
   const court=html.indexOf('<canvas id="ladder-canvas">'), join=html.indexOf('data-ladder-picker>');
   const prizes=html.indexOf('id="level-cards"'), rankings=html.indexOf('Ladder Challenge Leaderboard');
-  const combined=html.indexOf('data-ladder-combined'), preview=html.indexOf('lb-combined-board" data-compact-leaderboard');
+  const combined=html.indexOf('data-ladder-combined'), balls=html.indexOf('id="ladder-balls"');
   assert.ok(!html.includes('data-member-game'), 'green Your Ladder / Start your own ladder box is removed');
-  assert.ok(court>=0 && court<combined && combined<preview && preview<join && join<prizes && prizes<rankings);
+  assert.ok(court>=0 && court<combined && combined<balls && balls<join && join<prizes && prizes<rankings);
+  assert.doesNotMatch(html, /data-compact-leaderboard|Top 10 preview|View Full Leaderboard/);
   assert.match(html,/<section class="sa-arena [^"]*"/);
   const css=readFileSync(new URL('../site/gemini/street-arena.css',import.meta.url),'utf8');
   assert.match(css,/\.sa-main>\.sa-arena\{grid-area:2\/1\/4\/2\}/);

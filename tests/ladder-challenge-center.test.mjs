@@ -98,24 +98,19 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /Ladder Challenge Leaderboard/);
   assert.match(html, /Active Climbers/);
   assert.match(html, /Top 10 All-Time Finishers/);
-  assert.match(html, /data-rocket-heading="Top 10 preview" data-pro-heading="Top 10 preview"/);
-  assert.doesNotMatch(html, /Top 5 preview|Top 20 preview/);
+  assert.doesNotMatch(html, /Top 10 preview|Top 5 preview|Top 20 preview/);
   assert.match(html, /data-ladder-combined/);
-  assert.equal((html.match(/<div class="lb-combined-board" data-compact-leaderboard>/g) || []).length, 1);
+  assert.match(html, /id="ladder-balls"/);
+  assert.doesNotMatch(html, /data-compact-leaderboard|data-lb-preview-title|lb-combined-board|challenge-rocket-lb|challenge-pro-lb/);
   assert.ok(html.indexOf('id="ladder-canvas"') < html.indexOf("data-ladder-combined") && html.indexOf("data-ladder-combined") < html.indexOf("Settled progress"));
-  assert.ok(html.indexOf("data-ladder-combined") < html.indexOf('id="challenge-rocket-lb"') && html.indexOf('id="challenge-rocket-lb"') < html.indexOf("Settled progress"));
+  assert.ok(html.indexOf("data-ladder-combined") < html.indexOf('id="ladder-balls"') && html.indexOf('id="ladder-balls"') < html.indexOf("Settled progress"));
   assert.doesNotMatch(html, /Swap this ladder to|data-swap-to|data-swap-go/);
   const boardPanel = html.match(/<article class="glass-card rounded-2xl p-4 ladder-board-panel"[\s\S]*?<\/article>/)?.[0];
   assert.ok(boardPanel);
   assert.match(boardPanel, /Active Climbers/);
   assert.match(boardPanel, /Top 10 All-Time Finishers/);
   assert.doesNotMatch(boardPanel, /data-compact-leaderboard|Top 10 preview|View Full Leaderboard/);
-  assert.match(html, /data-lb-tab="rocket"/);
-  assert.match(html, /data-lb-tab="pro"/);
-  assert.match(html, /class="lb-preview-tab is-on" data-lb-tab="rocket"/);
-  assert.match(html, /Professional Bettors/);
-  assert.match(html, /id="challenge-rocket-lb"/);
-  assert.match(html, /id="challenge-pro-lb"/);
+  assert.doesNotMatch(html, /data-lb-tab="rocket"|data-lb-tab="pro"|lb-preview-tab|View Full Leaderboard/);
   assert.match(html, /member-drawer/);
   assert.doesNotMatch(html, /Next Auto-Prepared Ladder Slip/);
   assert.doesNotMatch(html, /auto-slip-card/);
@@ -123,29 +118,38 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   // Owner, 25 Dec 2026: no preferences box. Everyone in the Ladder Challenge shares, and people are told before they start.
   assert.doesNotMatch(html, /Manage ladder preferences|Turn off sharing|stop-sharing-ladder/);
   assert.doesNotMatch(html, /Everyone in the Ladder Challenge can see each other's ladder picks/); // moved to the Info page
-  assert.match(html, /View Full Leaderboard/);
   assert.match(html, /id="level-cards"/);
   assert.match(html, /\/gemini\/challenge-ladder\.js/);
 });
 
-test("challenge center compact previews show the first 10 entries while Bot stays Top 5", () => {
+test("challenge center drops the Top 10 preview while Bot stays Top 5 and the full leaderboard stays", () => {
+  const html = readFileSync(join(ROOT, "site/challenge-center.html"), "utf8");
   const preview = readFileSync(join(ROOT, "site/gemini/ck-leaderboard-preview.js"), "utf8");
   const bot = readFileSync(join(ROOT, "site/bot.html"), "utf8");
+  const landing = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   const landingJs = readFileSync(join(ROOT, "site/landing.js"), "utf8");
-  assert.match(preview, /rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 10, rocketLimit: 10/);
+  const leaderboard = readFileSync(join(ROOT, "site/leaderboard.html"), "utf8");
+  const combined = html.match(/<div class="lb-combined" data-ladder-combined>[\s\S]*?<\/div>\s*<\/div>/)?.[0];
+  assert.ok(combined);
+  assert.match(combined, /id="ladder-balls"/);
+  assert.doesNotMatch(combined, /Top 10 preview|Ladder Challenge|Professional Bettors|View Full Leaderboard|data-compact-leaderboard/);
+  assert.match(html, /10 Level Games/);
+  assert.match(html, /Settled progress/);
+  assert.match(html, /Pending/);
+  assert.match(html, /Climb The Ladder/);
+  assert.match(html, /Copy AI/);
+  assert.match(html, /street-arena\.css\?v=no-top10-1/);
+  assert.match(preview, /if \(!document\.getElementById\(job\.rocket\)\) return;/);
   assert.match(preview, /class="lb-act is-bell"[\s\S]*fill="currentColor"/);
-  const arenaCss = readFileSync(join(ROOT, "site/gemini/street-arena.css"), "utf8");
-  assert.match(arenaCss, /\[data-compact-leaderboard\] \.lb-act\{[^}]*var\(--ck-mu-plain\)/);
-  assert.match(arenaCss, /\[data-compact-leaderboard\] \.lb-act\.is-bell svg\{[^}]*fill:#ffe48a/);
-  assert.match(arenaCss, /\[data-compact-leaderboard\] \.lb-act\.is-bell\{[^}]*border-color:#ffd36b/);
-  assert.match(arenaCss, /\[data-compact-leaderboard\] \[data-lb-tab="rocket"\]\{[^}]*color:#5dffb0/);
-  assert.match(arenaCss, /\[data-compact-leaderboard\] \[data-lb-tab="pro"\]\{[^}]*color:#7cc4ff/);
-  assert.match(arenaCss, /lb-preview-tab\{[^}]*var\(--ck-mu-plain\)/);
   assert.match(preview, /rocket: "bot-rocket-lb", pro: "bot-pro-lb", limit: 5/);
   assert.match(preview, /limit: job\.limit/);
   assert.match(bot, /Top 5 preview/);
+  assert.match(bot, /View Full Leaderboard/);
   assert.doesNotMatch(bot, /Top 15 preview/);
+  assert.match(landing, /View Full Leaderboard/);
   assert.match(landingJs, /limit: 5/);
+  assert.match(leaderboard, /id="full-rocket-lb"/);
+  assert.match(leaderboard, /member-copy\.js/);
 });
 
 test("official Ladder Challenge is Level 7 with last 3 Ai_Tiffany props and pending picks", async () => {
