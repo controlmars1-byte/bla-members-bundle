@@ -33,7 +33,7 @@ test('every Prop Breakdown control keeps the same open panel: no rebuild, no rep
       await page.route('https://**/*', r => r.fulfill({ json: {} }));
       await page.goto(`http://127.0.0.1:${server.address().port}/fixture`);
       const phone = width === 390, sel = phone ? '.cks-drawer.is-mobile-open' : '.cks-grid > .cks-drawer';
-      const open = i => page.evaluate(n => document.querySelectorAll('.cks-mcard')[n].querySelector('[data-act="open-mobile-breakdown"],[data-act="view-details"]').click(), i);
+      const open = i => page.evaluate(n => document.querySelectorAll('.cks-mcard')[n].click(), i);
       if (phone) { await page.locator('.cks-mcard').first().waitFor(); await open(0); }
       await page.locator(sel).waitFor(); await page.waitForTimeout(500);
       await page.evaluate(() => { window.seen = { rise: 0, img: 0 }; document.addEventListener('animationstart', e => { if (e.animationName === 'cksMobileSheetRise') seen.rise++; }, true); new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) seen.img += Number(n.localName === 'img') + n.querySelectorAll('img').length; }).observe(document.body, { childList: true, subtree: true }); });
