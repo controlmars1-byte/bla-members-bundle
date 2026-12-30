@@ -33,7 +33,7 @@ export function attachCelebration(dialog,{life=1800}={}){
   // Reconnect may skip directly to a newer completed hand. Retire only the previous visual.
   removeLayer();
   layer=document.createElement('div');layer.className='ck-win';layer.setAttribute('aria-hidden','true');
-  layer.dataset.mode=mode;layer.dataset.ordinal=String(++plays);
+  layer.dataset.mode=mode;layer.dataset.winNumber=String(++plays);
   for(const side of ['left','right']){
    const fan=document.createElement('span');fan.className='ck-fan '+side;
    for(let i=0;i<6;i++){
