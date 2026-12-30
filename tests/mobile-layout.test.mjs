@@ -24,7 +24,9 @@ test("bot and leaderboard tables drop desktop min-widths on phones", () => {
   assert.match(leaderboard, /@media \(max-width: 760px\) \{[\s\S]*\.full-lb-scroll table \{ min-width: 0 !important; width: 100%; \}/);
 
   assert.match(landing, /@media \(max-width: 640px\) \{[\s\S]*\[data-compact-leaderboard\] table \{ min-width: 0 !important; width: 100%; \}/);
-  assert.match(challenge, /@media \(max-width: 760px\) \{[\s\S]*\[data-compact-leaderboard\] table \{ min-width: 0 !important; width: 100%; \}/);
+  assert.doesNotMatch(challenge, /data-compact-leaderboard|Top 10 preview|View Full Leaderboard/);
+  assert.match(challenge, /id="ladder-balls"/);
+  assert.match(challenge, /Settled progress/);
 
   assert.match(emerald, /@media \(max-width: 900px\) \{[\s\S]*\.ck-nav-toggle \{[\s\S]*width: 44px;/);
   assert.match(emerald, /\[data-lb-board\] tr \{[\s\S]*display: grid;/);

@@ -1,5 +1,13 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 30 Dec 2026 (Challenge Center Top 10 preview removed). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center Top 10 preview removed — 30 Dec 2026
+
+- `/challenge-center` no longer shows the **Top 10 preview** block: heading, Ladder Challenge / Professional Bettors tabs, compact rows with Copy / Swap / bell, or **View Full Leaderboard**.
+- The Level summary and numbered basketballs now sit above the visible chat: above `.lc-chat` when that live chat is showing in the arena on a phone, otherwise above the Live Ladder Room dock. Settled progress, Pending, Climb The Ladder, and Copy AI stay. There is no empty card between 10 Level Games and Settled progress. `/leaderboard` still has the full boards and Copy / Swap. Bot and Landing keep their compact previews.
+- Play Coins stay play-only. Rank table, results, receipt ledger, member records, and the Pro layout are unchanged.
+
 Last updated: 20 Dec 2026 (Audit: Middling Hub admin stats GET-only, unused foundation nav CSS removed). Keep this file current: update it in the same PR as your change.
 
 ## Codebase audit cleanup — 20 Dec 2026
