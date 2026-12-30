@@ -8,7 +8,15 @@ Last updated: 30 Dec 2026 (Sign-in Top 15 Ladder Challenge and Professional Bett
 - Under the Sign In panel, after **Sign in with Whop** and the existing email form, the page now shows live **Ladder Challenge** and **Professional Bettors** Top 15 previews. The Ladder Challenge board is the same public ladder ranking previously called Rocket Ladder.
 - Rows come from `GET /api/public/leaderboards` (`ladderLeaders` and `progress`). Signed-out visitors get the guest public projection only: display name, rank, strike, units, and ladder wins/runs. No emails, member ids, or demo padding.
 - Empty boards stay empty with a short status line. The Sign in with Whop button, email/username form, Google/Apple/Email Whop links, and Forgot password stay in place.
-- Guest `/` keeps its current public page from `main`. `/bot` keeps Top 5. `/challenge-center` keeps its current compact preview from `main`.
+- Guest `/` keeps its current public page from `main`. `/bot` keeps Top 5. `/challenge-center` keeps the Top 10 preview removal from `main`.
+
+Last updated: 30 Dec 2026 (Challenge Center Top 10 preview removed). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center Top 10 preview removed — 30 Dec 2026
+
+- `/challenge-center` no longer shows the **Top 10 preview** block: heading, Ladder Challenge / Professional Bettors tabs, compact rows with Copy / Swap / bell, or **View Full Leaderboard**.
+- The Level summary and numbered basketballs now sit above the visible chat: above `.lc-chat` when that live chat is showing in the arena on a phone, otherwise above the Live Ladder Room dock. Settled progress, Pending, Climb The Ladder, and Copy AI stay. There is no empty card between 10 Level Games and Settled progress. `/leaderboard` still has the full boards and Copy / Swap. Bot and Landing keep their compact previews.
+- Play Coins stay play-only. Rank table, results, receipt ledger, member records, and the Pro layout are unchanged.
 
 Last updated: 20 Dec 2026 (Audit: Middling Hub admin stats GET-only, unused foundation nav CSS removed). Keep this file current: update it in the same PR as your change.
 

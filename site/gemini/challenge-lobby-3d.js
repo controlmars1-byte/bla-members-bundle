@@ -135,6 +135,33 @@
       // On mobile/tablet, avoid showing a redundant empty dock card when live chat is already visible inside .sa-arena
       setClass(dock, "is-mobile-hidden", Boolean(chat && !isDesktop));
     }
+    placeLadderStatus();
+  }
+
+  function chatIsShowing(chat) {
+    if (!chat || chat.hidden) return false;
+    const style = getComputedStyle(chat);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    const box = chat.getBoundingClientRect();
+    return box.width > 0 && box.height > 0;
+  }
+
+  // One status block follows the chat the member can actually see.
+  let placingStatus = false;
+  function placeLadderStatus() {
+    if (placingStatus) return;
+    const status = qs("[data-ladder-combined]");
+    const dock = qs("[data-lobby-chat-dock]");
+    const arena = qs(".sa-arena");
+    const chat = qs(".lc-chat");
+    if (!status || !dock) return;
+
+    const chatInArena = Boolean(chat && arena && arena.contains(chat) && chatIsShowing(chat) && !desktop.matches);
+    const anchor = chatInArena ? chat : dock;
+    if (anchor.previousElementSibling === status) return;
+    placingStatus = true;
+    try { anchor.before(status); }
+    finally { placingStatus = false; }
   }
 
   function setActiveNav(key) {
