@@ -242,7 +242,7 @@ function returnToLobby() {
   phase = "ready"; field.reset(); raceHud.stop(); arena.setWorld(1); arena.ballAt = null; paintLevel(1);
   ui.overlay.classList.remove("hidden");
   ui.kicker.textContent = "COURT KINGZ";
-  ui.title.textContent = "LOL NBA";
+  ui.title.textContent = "LOLBAN";
   ui.copy.textContent = "100 racers. Four rounds. One king.";
   ui.chars.hidden = false; ui.results.hidden = true;
   $("#end-practice").hidden = true;

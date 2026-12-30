@@ -2,7 +2,7 @@
 // Played with the game's own tokens: 100 to sit down, and what is in front of a member goes back to their tokens when they stand up.
 // Tokens have no value. They cannot be bought or cashed out, and nothing here reads or writes Play Coins or money.
 // The site shuffles, deals and decides everything. A browser is only ever sent its own cards until a showdown.
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 export const SEATS = 8, TABLES = 10, STACK = 100, SMALL = 1, BIG = 2, TURN_MS = 20000, NEXT_MS = 6000, RACE_HOLD_MS = 120000;
 
@@ -45,6 +45,8 @@ export function makePots(players) {
 
 export class PokerTable {
   constructor(id, { now = Date.now, deck = () => shuffle(freshDeck()), raceIn = () => Infinity, onStand = () => {}, onHand = () => {} } = {}) {
+    // The display number can be reused after the last player leaves.
+    this.roomKey = randomUUID();
     Object.assign(this, { id, now, deck, raceIn, onStand, onHand, seats: Array(SEATS).fill(null), board: [], stage: 'waiting', button: -1, turn: -1, bet: 0, raise: BIG, endsAt: 0, nextAt: 0, result: null, hand: 0 });
   }
   get players() { return this.seats.filter(Boolean); }
@@ -146,7 +148,7 @@ export class PokerTable {
   // What one member may see. Other players' cards appear only at a showdown they reached.
   view(uid) {
     const me = this.seatOf(uid), pot = this.players.reduce((n, s) => n + s.put, 0) + (this.gone || []).reduce((n, g) => n + g.put, 0), t = this.now();
-    return { id: this.id, stage: this.stage, hand: this.hand, board: [...this.board], pot: this.stage === 'waiting' ? 0 : pot, bet: this.bet, minRaise: this.bet + this.raise, button: this.button, turn: this.turn, left: this.turn >= 0 ? Math.max(0, this.endsAt - t) : 0, next: this.nextAt ? Math.max(0, this.nextAt - t) : 0, me, result: this.result,
+    return { id: this.id, roomKey: this.roomKey, stage: this.stage, hand: this.hand, board: [...this.board], pot: this.stage === 'waiting' ? 0 : pot, bet: this.bet, minRaise: this.bet + this.raise, button: this.button, turn: this.turn, left: this.turn >= 0 ? Math.max(0, this.endsAt - t) : 0, next: this.nextAt ? Math.max(0, this.nextAt - t) : 0, me, result: this.result,
       seats: this.seats.map((s, i) => s && { name: s.name, chips: s.chips, bet: s.bet, in: s.in, folded: s.folded, last: s.last || '', won: s.won, held: s.cards.length, cards: i === me || (this.stage === 'done' && this.result?.shown && s.in && !s.folded) ? [...s.cards] : [] }) };
   }
 }

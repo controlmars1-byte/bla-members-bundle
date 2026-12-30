@@ -9334,3 +9334,35 @@ html.ck-auth-on[data-ck-mode="pro"] .cks-table .cks-table-card-actions .cks-card
 html:not(#ck-a):not(#ck-b) body .cks-root .cks-table .cks-table-card-actions .cks-btn.cks-zones-action { font-size: 15px !important; min-height: 44px; min-width: 44px; padding: 0 8px; transform: none; }
 html:not(#ck-a):not(#ck-b) body .cks-root .cks-table .cks-table-card-actions .cks-btn.cks-compact-slip { font-size: 12px; min-height: 44px; min-width: 44px; padding: 0 8px; white-space: nowrap; }
 html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones .cks-graffiti-sz-pts.cks-sz-context { font-size: 1rem !important; white-space: nowrap; }
+/* The existing premium renderer emits these two exact controls only after authorization.
+   Ordinary Queen Signals keeps its original style. No geometry, markup or handler changes. */
+:is(.cks-root,.cks-filters-portal) .cks-king-filter[title="King Props"] {
+  --ck-metal-edge:#95600c; --ck-metal-light:#fff7c7; --ck-metal-mid:#edb438;
+}
+:is(.cks-root,.cks-filters-portal) .cks-queen-filter[title="Queen Alt Lines"] {
+  --ck-metal-edge:#606f81; --ck-metal-light:#fff; --ck-metal-mid:#c0cbd7;
+}
+:is(.cks-root,.cks-filters-portal) :is(.cks-king-filter[title="King Props"],.cks-queen-filter[title="Queen Alt Lines"]) {
+  background:linear-gradient(115deg,transparent 35%,#fff9 48%,transparent 60%) 100% 0/260% 100%,
+    linear-gradient(165deg,var(--ck-metal-edge),var(--ck-metal-light) 23%,var(--ck-metal-mid) 46%,var(--ck-metal-edge) 55%,var(--ck-metal-mid) 83%,var(--ck-metal-light)) !important;
+  border-color:var(--ck-metal-light) !important;
+  color:#60ff96 !important;
+  text-shadow:0 1px 2px #001807,1px 0 2px #001807,-1px 0 2px #001807,0 -1px 2px #001807,0 0 7px #00f566;
+  box-shadow:inset 0 1px 1px #fff9,0 2px var(--ck-metal-edge);
+  transition:background-position .4s ease;
+}
+:is(.cks-root,.cks-filters-portal) :is(.cks-king-filter[title="King Props"],.cks-queen-filter[title="Queen Alt Lines"]):hover {
+  background-position:0 0,0 0 !important;
+}
+:is(.cks-root,.cks-filters-portal) :is(.cks-king-filter[title="King Props"],.cks-queen-filter[title="Queen Alt Lines"])[aria-pressed="true"] {
+  box-shadow:inset 0 0 0 2px #00351a,inset 0 0 0 4px #34fc91;
+}
+:is(.cks-root,.cks-filters-portal) :is(.cks-king-filter[title="King Props"],.cks-queen-filter[title="Queen Alt Lines"]):focus-visible {
+  outline:2px solid #34fc91; outline-offset:2px;
+}
+@media (prefers-reduced-motion:reduce) {
+  :is(.cks-root,.cks-filters-portal) :is(.cks-king-filter[title="King Props"],.cks-queen-filter[title="Queen Alt Lines"]) {transition:none}
+}
+@media (forced-colors:active) {
+  :is(.cks-root,.cks-filters-portal) :is(.cks-king-filter[title="King Props"],.cks-queen-filter[title="Queen Alt Lines"]) {color:ButtonText!important;background:ButtonFace!important;text-shadow:none;box-shadow:none}
+}

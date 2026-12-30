@@ -65,7 +65,15 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(html, /class="ck-glass-stage"/);
   assert.match(html, /We are NOT selling AI picks\./);
   assert.doesNotMatch(html, /id="king-and-queen"|data-testid="king-queen-section"/);
-  assert.match(html, /He Does the Research and <span>Gets the Props Ready for You<\/span>/);
+  assert.match(html, /We Do the Research and <span>Get the Props Ready for You<\/span>/);
+  assert.equal((html.match(/class="ck-way-card/g)||[]).length,5);
+  assert.equal((html.match(/data-plan-slot=/g)||[]).length,2);
+  assert.doesNotMatch(html,/class="ck-promo-strip"|regular Queen Signals|5 full minutes|five full minutes/i);
+  for(const key of ["king","queen"]) {
+    assert.ok(html.includes('data-live-record="'+key+'"'));
+    assert.ok(html.includes('data-record-link="'+key+'"'));
+  }
+  assert.match(html,/data-live-record-terms/);
   assert.match(html, /5 Ways to Use <span>COURT KINGZ<\/span>/);
   assert.match(html, /The Exact Tools <span>the Owner Uses<\/span>/);
   assert.match(html, /Search the Leaderboard\. <span>Copy What Fits You\.<\/span>/);

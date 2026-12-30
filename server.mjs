@@ -9446,7 +9446,8 @@ async function servePublicPage(req, res, head) {
       const html=(await accountShell("guest"))
         .replace('class="ck-ground"', 'class="ck-ground ck-guest ck-public-page"')
         .replace('<div id="root"></div>', '<div id="root"><noscript><h1>COURT KINGZ NBA Player Props</h1><p>Explore public NBA statistics and settled King Props and Queen Alt results. Enable JavaScript for player breakdowns and filters.</p><a href="/nba/players">NBA player statistics</a> · <a href="/signup">Membership options</a> · <a href="/sign-in">Sign in</a></noscript></div>')
-        .replace('<meta name="robots" content="noindex" />','<link rel="canonical" href="https://court-kingz.com/" />');
+        .replace('<meta name="robots" content="noindex" />','<link rel="canonical" href="https://court-kingz.com/" /><meta property="og:url" content="https://court-kingz.com/" />')
+        .replace(/<meta name="description" content="([^"]*)" \/>/, '$&<meta property="og:description" content="$1" />');
       res.writeHead(200,{...SEC,"content-type":"text/html; charset=utf-8","cache-control":"private, no-store","vary":"Cookie"});
       return res.end(head?undefined:html);
     }
