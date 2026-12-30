@@ -146,9 +146,54 @@ function courtLiftOffset(def, remaining) {
 }
 
 const COURT_LIFT_DEFS = COURSE.filter(d=>d.type==="shot-clock-platform"&&d.id!==ROCKET_PLATFORM_ID);
+const NO_EVENTS = Object.freeze([]);
+const BUCKET_SHIFT = 5, BUCKET_COUNT = ((FINISH_Z + 128) >> BUCKET_SHIFT) + 1;
+
+function buildBuckets(defs, rangeOf) {
+  const buckets = new Array(BUCKET_COUNT).fill(null);
+  for (const def of defs) {
+    const [z0, z1] = rangeOf(def);
+    const b0 = Math.max(0, Math.floor(z0) >> BUCKET_SHIFT);
+    const b1 = Math.min(BUCKET_COUNT - 1, Math.ceil(z1) >> BUCKET_SHIFT);
+    for (let b = b0; b <= b1; b++) {
+      if (!buckets[b]) buckets[b] = [def];
+      else buckets[b].push(def);
+    }
+  }
+  return buckets;
+}
+
+const COURSE_BUCKETS = buildBuckets(COURSE, (d) => [d.z - 6, d.z + d.length + 6]);
+const GROUND_BUCKETS = buildBuckets(
+  COURSE.filter((d) => d.type === "spring-pads" || d.type === "disappearing-tiles" || d.type === "shot-clock-platform"),
+  (d) => d.type === "spring-pads"
+    ? [d.z + d.gapZ, d.z + d.gapZ + d.gapLength]
+    : d.type === "disappearing-tiles"
+      ? [d.z, d.z + d.rows * d.tileSize]
+      : [d.z, d.z + d.length],
+);
+const LIFT_BUCKETS = buildBuckets(COURT_LIFT_DEFS, (d) => [d.z, d.z + d.length]);
+
+function tileVisibleOnly(def, r, c, t) {
+  if (c === 0 && def.stableRightApproach) return true;
+  if (def.lavaCells?.includes(r * def.cols + c)) return true;
+  const seedIndex = r * 7 + (c - (def.cols - 4) / 2) * 13;
+  const seed = (((seedIndex % 10) + 10) % 10) / 10;
+  const phaseT = ((t / def.period) + seed) % 1;
+  return phaseT < def.visibleFraction;
+}
+
 export function courtLiftAt(x,z,t) {
-  const def=COURT_LIFT_DEFS.find(d=>Math.abs(x)<d.platformHalf&&z>d.z&&z<d.z+d.length);
-  return def ? {id:def.id,...obstacleState(def,t).platform} : null;
+  if (z <= 0) return null;
+  const list = LIFT_BUCKETS[z >> BUCKET_SHIFT];
+  if (!list) return null;
+  for (let i = 0; i < list.length; i++) {
+    const def = list[i];
+    if (Math.abs(x) < def.platformHalf && z > def.z && z < def.z + def.length) {
+      return { id: def.id, ...obstacleState(def, t).platform };
+    }
+  }
+  return null;
 }
 
 export function obstacleState(def, t, padSeed = null) {
@@ -251,115 +296,148 @@ export function obstacleState(def, t, padSeed = null) {
 // Mutates `p` (a plain player state object), returns an array of event strings.
 // p = { x, y, z, vx, vy, vz, grounded, dive, diveCd, stun, finished, hits }
 export function resolveObstacles(p, t) {
-  const events = [];
+  const bIdx = Math.floor(p.z) >> BUCKET_SHIFT;
+  const list = bIdx >= 0 && bIdx < BUCKET_COUNT ? COURSE_BUCKETS[bIdx] : null;
+  if (!list) return NO_EVENTS;
+
+  let events = null;
   const r = PLAYER.radius;
 
-  for (const def of COURSE) {
+  for (let di = 0; di < list.length; di++) {
+    const def = list[di];
     if (p.z < def.z - 6 || p.z > def.z + def.length + 6) continue;
-    const s = obstacleState(def, t, p.padSeed);
 
     switch (def.type) {
-      case "rolling-balls":
-        for (const b of s.balls) {
-          const dx = p.x - b.x, dz = p.z - b.z, dy = (p.y + r) - b.y;
+      case "rolling-balls": {
+        const safeEdge = def.safeEdge ?? 0;
+        for (let i = 0; i < def.balls.length; i++) {
+          const b = def.balls[i];
+          const range = SIM.laneHalfWidth - b.radius - safeEdge;
+          const bx = pingPong(clamp(b.x0, -range, range), b.dir, b.speed, range, t + b.phase);
+          const bz = def.z + b.zOff;
+          const dx = p.x - bx, dz = p.z - bz, dy = (p.y + r) - b.radius;
           const sum = r + b.radius;
-          if (dx * dx + dz * dz + dy * dy < sum * sum) hit(p, events, "ball", -Math.sign(dz || 1));
+          if (dx * dx + dz * dz + dy * dy < sum * sum) events = hit(p, events, "ball", -Math.sign(dz || 1));
         }
         break;
+      }
       case "rotating-hoops":
-        for (const h of s.hoops) {
-          // Hoop is a vertical ring in the x/y plane rotated about Y; treat its two "posts"
-          // (ring edges at ground level) as the hazard, pass through the centre.
-          if (Math.abs(p.z - h.z) > r + 0.4) continue;
-          const px = Math.cos(h.angle) * h.radius, pz = Math.sin(h.angle) * h.radius;
-          for (const sgn of [1, -1]) {
-            const ex = h.x + sgn * px, ez = h.z + sgn * pz;
-            const dx = p.x - ex, dz = p.z - ez;
-            // The original ring-post collision alone resets the run. Decorative flames are render-only.
-            if (dx * dx + dz * dz < (r + 0.45) ** 2 && p.y < 2.2) return events.concat("hoop-contact");
+        for (let i = 0; i < def.hoops.length; i++) {
+          const h = def.hoops[i];
+          const hz = def.z + h.zOff;
+          if (Math.abs(p.z - hz) > r + 0.4) continue;
+          const angle = (h.phase + h.angSpeed * t) % TAU;
+          const px = Math.cos(angle) * h.radius, pz = Math.sin(angle) * h.radius;
+          const hitSq = (r + 0.45) ** 2;
+          for (let sgn = 1; sgn >= -1; sgn -= 2) {
+            const dx = p.x - (h.xCenter + sgn * px), dz = p.z - (hz + sgn * pz);
+            if (dx * dx + dz * dz < hitSq && p.y < 2.2) return events ? (events.push("hoop-contact"), events) : ["hoop-contact"];
           }
         }
         break;
       case "disappearing-tiles": {
-        if (p.y > 0.05 || p.grounded === false) break; // airborne: nothing to stand on yet
+        if (p.y > 0.05 || p.grounded === false) break;
         const half = (def.cols * def.tileSize) / 2;
-        const inX = Math.abs(p.x) <= half;
-        const inZ = p.z > def.z && p.z < def.z + def.rows * def.tileSize;
-        if (!inX || !inZ || isOnTileCenterStrip(def, p.x)) break;
+        if (Math.abs(p.x) > half || p.z <= def.z || p.z >= def.z + def.rows * def.tileSize || isOnTileCenterStrip(def, p.x)) break;
         const c = Math.min(def.cols - 1, Math.floor((p.x + half) / def.tileSize));
         const rr = Math.floor((p.z - def.z) / def.tileSize);
-        const tile = s.tiles[rr * def.cols + c];
-        // A jump above the slab is safe; grounding on a hot or absent slab is not.
-        if (tile && (tile.lava || !tile.visible)) {
-          p.grounded = false; p.falling = true; events.push("fall");
+        if ( rr >= 0 && rr < def.rows && c >= 0 ) {
+          const idx = rr * def.cols + c;
+          const lava = def.lavaCells?.includes(idx) ?? false;
+          if (lava || !tileVisibleOnly(def, rr, c, t)) {
+            p.grounded = false; p.falling = true;
+            if (events) events.push("fall"); else events = ["fall"];
+          }
         }
         break;
       }
-      case "spring-pads":
-        for (const pad of s.pads) {
-          const dx = p.x - pad.x, dz = p.z - pad.z;
+      case "spring-pads": {
+        const roles = springPadRoles(p.padSeed, def.z, def.pads.length);
+        for (let i = 0; i < def.pads.length; i++) {
+          const pad = def.pads[i];
+          const dx = p.x - pad.x, dz = p.z - (def.z + pad.zOff);
           if (p.grounded && dx * dx + dz * dz < pad.radius * pad.radius && p.y <= 0.05) {
-            if (pad.role === "red") return events.concat("red-pad-contact");
-            if (pad.role === "green") return events.concat("green-pad:" + def.id);
+            if (i === roles.red) return events ? (events.push("red-pad-contact"), events) : ["red-pad-contact"];
+            if (i === roles.green) {
+              const ev = "green-pad:" + def.id;
+              return events ? (events.push(ev), events) : [ev];
+            }
             p.vy = pad.launch; p.grounded = false; p.vz = Math.max(p.vz, PLAYER.springPadForwardSpeed);
-            events.push("spring");
+            if (events) events.push("spring"); else events = ["spring"];
           }
         }
-        // the gap: if on the ground inside the gap, fall
-        if (p.grounded && p.y <= 0.05 && p.z > s.gap.zStart && p.z < s.gap.zEnd) { p.grounded = false; p.falling = true; events.push("fall"); }
+        const zStart = def.z + def.gapZ, zEnd = zStart + def.gapLength;
+        if (p.grounded && p.y <= 0.05 && p.z > zStart && p.z < zEnd) {
+          p.grounded = false; p.falling = true;
+          if (events) events.push("fall"); else events = ["fall"];
+        }
         break;
+      }
       case "swinging-nets":
-        for (const n of s.nets) {
-          if (Math.abs(p.z - n.z) > r + 0.6) continue;
-          const dx = p.x - n.x;
-          const netTop = n.y + 1.6, netBottom = n.y - 1.6;
-          const headTop = p.y + r * 2;
-          if (Math.abs(dx) < n.halfWidth + r && headTop > netBottom && p.y < netTop) {
-            if (!(p.dive > 0 && p.y < 0.3)) hit(p, events, "net", -1);
+        for (let i = 0; i < def.nets.length; i++) {
+          const n = def.nets[i];
+          const nz = def.z + n.zOff;
+          if (Math.abs(p.z - nz) > r + 0.6) continue;
+          const ang = n.amplitude * Math.sin((TAU * (t + n.phase)) / n.period);
+          const nx = Math.sin(ang) * n.armLength;
+          const ny = n.pivotY - Math.cos(ang) * n.armLength;
+          if (Math.abs(p.x - nx) < n.halfWidth + r && p.y + r * 2 > ny - 1.6 && p.y < ny + 1.6) {
+            if (!(p.dive > 0 && p.y < 0.3)) events = hit(p, events, "net", -1);
           }
         }
         break;
       case "moving-backboard": {
-        const b = s.board;
-        if (Math.abs(p.z - b.z) > r + 0.35) break;
-        const dx = p.x - b.x;
-        const inGap = Math.abs(dx) < b.gapHalf - r * 0.6;
-        const underBoard = Math.abs(dx) < b.halfWidth;
-        if (underBoard && !inGap && p.y < b.height) hit(p, events, "backboard", -1);
+        const bz = def.z + def.length / 2;
+        if (Math.abs(p.z - bz) > r + 0.35) break;
+        const bx = Math.sin((TAU * t) / def.period) * def.travel;
+        const adx = Math.abs(p.x - bx);
+        if (adx < def.halfWidth && !(adx < def.gapHalf - r * 0.6) && p.y < def.height) {
+          events = hit(p, events, "backboard", -1);
+        }
         break;
       }
       case "sneaker-cannon":
-        for (const sh of s.shots) {
-          if (!sh.active) continue;
-          const dx = p.x - sh.x, dz = p.z - sh.z, dy = (p.y + r) - sh.y;
-          const sum = r + sh.radius;
+        for (let i = 0; i < def.cannons.length; i++) {
+          const c = def.cannons[i];
+          const local = ((t + c.phase) % c.interval + c.interval) % c.interval;
+          const flight = (SIM.laneHalfWidth * 2 + 3) / c.speed;
+          if (!(local < flight)) continue;
+          const dir = c.x < 0 ? 1 : -1;
+          const sx = c.x + dir * c.speed * local, sz = def.z + c.zOff;
+          const dx = p.x - sx, dz = p.z - sz, dy = (p.y + r) - 1.0;
+          const sum = r + c.radius;
           if (dx * dx + dz * dz + dy * dy < sum * sum) {
-            if (!(p.dive > 0) && !(p.y > 2.0)) hit(p, events, "sneaker", sh.dir, true);
+            if (!(p.dive > 0) && !(p.y > 2.0)) events = hit(p, events, "sneaker", dir, true);
           }
         }
         break;
       case "shot-clock-platform": {
-        const pl = s.platform;
-        const onZ = p.z > def.z && p.z < def.z + def.length;
-        const onX = Math.abs(p.x) < pl.half;
-        if (onZ && onX && pl.dropped && p.y <= 0.05 && p.grounded) { p.grounded = false; p.falling = true; events.push("fall"); }
-        if (onZ && !onX && Math.abs(p.x) < def.bridgeStart && p.y <= 0.05 && p.grounded) { p.grounded = false; p.falling = true; events.push("fall"); }
+        if (p.z > def.z && p.z < def.z + def.length && p.y <= 0.05 && p.grounded) {
+          const ax = Math.abs(p.x), onX = ax < def.platformHalf;
+          const dropped = (def.cycle - (t % def.cycle)) <= def.dropFor;
+          if ((onX && dropped) || (!onX && ax < def.bridgeStart)) {
+            p.grounded = false; p.falling = true;
+            if (events) events.push("fall"); else events = ["fall"];
+          }
+        }
         break;
       }
     }
   }
-  return events;
+  return events || NO_EVENTS;
 }
 
 function hit(p, events, kind, dirZ, sideways = false) {
-  if (p.stun > 0) return;
+  if (p.stun > 0) return events;
   p.stun = PLAYER.stunDuration;
   p.dive = 0;
   p.hits = (p.hits || 0) + 1;
   if (sideways) p.x = clamp(p.x + dirZ * 2.5, -SIM.laneHalfWidth, SIM.laneHalfWidth);
   else p.z = Math.max(0, p.z + dirZ * PLAYER.knockback);
   p.vz = 0; p.vx = 0;
-  events.push("hit:" + kind);
+  const ev = "hit:" + kind;
+  if (events) events.push(ev); else events = [ev];
+  return events;
 }
 
 function isOnTileCenterStrip(def, x) {
@@ -368,25 +446,25 @@ function isOnTileCenterStrip(def, x) {
 
 // Is there solid ground under (x, z) at raceTime t, including timed surfaces?
 export function groundAt(x, z, t) {
-  // Default: the court is solid everywhere inside the lanes.
   if (Math.abs(x) > SIM.laneHalfWidth + 0.5) return false;
-  for (const def of COURSE) {
+  const bIdx = Math.floor(z) >> BUCKET_SHIFT;
+  const list = bIdx >= 0 && bIdx < BUCKET_COUNT ? GROUND_BUCKETS[bIdx] : null;
+  if (!list) return true;
+  for (let i = 0; i < list.length; i++) {
+    const def = list[i];
     if (def.type === "spring-pads") {
       if (z > def.z + def.gapZ && z < def.z + def.gapZ + def.gapLength) return false;
-    }
-    if (def.type === "disappearing-tiles") {
+    } else if (def.type === "disappearing-tiles") {
       const half = (def.cols * def.tileSize) / 2;
       if (z > def.z && z < def.z + def.rows * def.tileSize && Math.abs(x) <= half) {
         if (isOnTileCenterStrip(def, x)) return true;
         const c = Math.min(def.cols - 1, Math.floor((x + half) / def.tileSize)), r = Math.floor((z - def.z) / def.tileSize);
-        const tile = obstacleState(def, t).tiles[r * def.cols + c];
-        return !!(tile && tile.visible);
+        return r >= 0 && r < def.rows && c >= 0 && tileVisibleOnly(def, r, c, t);
       }
-    }
-    if (def.type === "shot-clock-platform") {
+    } else if (def.type === "shot-clock-platform") {
       if (z > def.z && z < def.z + def.length) {
         if (Math.abs(x) >= def.platformHalf) return Math.abs(x) >= def.bridgeStart;
-        return !obstacleState(def, t).platform.dropped;
+        return (def.cycle - (t % def.cycle)) > def.dropFor;
       }
     }
   }

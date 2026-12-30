@@ -12,6 +12,15 @@ test('selected signal detail uses graded rows, not other signals or unders', () 
  assert.match(describeSignalAudit(d,day,''),/No decided hit rate yet/);
  const html=renderPropScorecardHtml({scorecardData:d,selectedSignal:'King'});
  assert.doesNotMatch(html,/>RESULTS<|of \d+ Elite\)/); // owner, 27 Dec 2026: no heading or line above the counts
- assert.match(html,/Show All Elite/);
+ assert.match(html,/ck-scorecard-signal-name">Kingz Prop</);
  assert.match(html,/slate=2026-12-22&amp;signal=King#signal-results-info/);
+});
+
+test('a signal with no props shows only a big Loading..... (owner, 29 Dec 2026)', () => {
+  const day = '2026-12-28';
+  const d = { slateDate: day, availableDates: [day], signalsAvailable: true, allResults: [], signalsBreakdown: { King: { available: true, allResults: [], summary: { total: 0, hits: 0, misses: 0, pushes: 0, voids: 0, pending: 0, decided: 0, hitRatePct: null } } } };
+  const html = renderPropScorecardHtml({ scorecardData: d, selectedSignal: 'King' });
+  assert.match(html, /cks-sc-loading[^>]*><p role="status">Loading\.{5}<\/p>/);
+  assert.doesNotMatch(html, /No props matched|choose another Signal tab/);
+  assert.doesNotMatch(renderPropScorecardHtml({ scorecardData: d }), /cks-sc-loading/);
 });

@@ -31,11 +31,11 @@
   .cks-stamps.is-both img { height: 49%; max-width: 74%; }
 }
 
-/* Top Prop Results only: six results boxes stand where My Progress sits on Props. Props keeps My Progress. */
-html:has([data-testid="prop-scorecard-page"]) [data-testid="ck-compact-progress"] { display: none !important; }
+/* Top Prop Results only: six results boxes stand where My Progress sits on Props. Props keeps My Progress. header-mode.js marks the page. */
+html[data-ck-results] [data-testid="ck-compact-progress"] { display: none !important; }
 .cks-week { margin: 0 0 14px; padding: 12px; border: 2px solid #bd9e66; border-radius: 14px; background: #0b231d; }
 .cks-week h3 { margin: 0 0 10px; text-align: center; color: #ffdda0; font-size: .95rem; letter-spacing: .04em; }
-.cks-week-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cks-week-grid { display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .cks-week-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 9px 5px; border: 1px solid #37685c; border-radius: 10px; background: #12342b; text-align: center; }
 .cks-week-box span { color: #dcebe3; font-size: .76rem; font-weight: 700; }
 .cks-week-box b { color: #fff; font-size: 1.25rem; line-height: 1.2; overflow-wrap: anywhere; }
@@ -44,12 +44,14 @@ html:has([data-testid="prop-scorecard-page"]) [data-testid="ck-compact-progress"
 .cks-week-box small { color: #bfd7cb; font-size: .72rem; }
 .cks-week h3 small { display: block; margin-top: 2px; color: #bfd7cb; font-size: .72rem; font-weight: 500; letter-spacing: 0; }
 /* King Signal is always the top box, glowing green (owner, 27 Dec 2026). */
-.cks-week-box[data-week="signal-king"] { grid-column: 1 / -1; padding: 12px 5px; border: 2px solid #39ff8c; background: radial-gradient(90% 140% at 50% 0%, #0f6a42, #0c3326 70%); box-shadow: 0 0 10px rgba(57,255,140,.75), 0 0 26px rgba(57,255,140,.4), inset 0 0 14px rgba(57,255,140,.25); animation: cks-king-glow 1.8s ease-in-out infinite alternate; }
+.cks-week-box[data-week="best"]:nth-child(3):last-child { grid-column: 1 / -1; }
+.cks-week-box[data-week="signal-king"] { padding: 12px 5px; border: 2px solid #39ff8c; background: radial-gradient(90% 140% at 50% 0%, #0f6a42, #0c3326 70%); box-shadow: 0 0 10px rgba(57,255,140,.75), 0 0 26px rgba(57,255,140,.4), inset 0 0 14px rgba(57,255,140,.25); animation: cks-king-glow 1.8s ease-in-out infinite alternate; }
 .cks-week-box[data-week="signal-king"] span { color: #ffdda0; font-size: .95rem; font-weight: 800; }
 .cks-week-box[data-week="signal-king"] b { color: #4dffa6; font-size: 1.75rem; text-shadow: 0 0 12px rgba(77,255,166,.7); }
 @keyframes cks-king-glow { to { box-shadow: 0 0 16px rgba(57,255,140,.95), 0 0 40px rgba(57,255,140,.6), inset 0 0 18px rgba(57,255,140,.35); } }
 @media (prefers-reduced-motion: reduce) { .cks-week-box[data-week="signal-king"] { animation: none; } }
-@media (min-width: 641px) { .cks-week-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); } .cks-week-box { grid-column: span 6; } .cks-week-box[data-week^="signal-"]:not([data-week="signal-king"]) { grid-column: span 3; } }
+/* The full page heading (owner, 28 Dec 2026). */
+html:not(#ck-a) body .cks-neon-scorecard .cks-sc-slate-head { font: 400 30px/1.2 var(--ck-mu, "CK Street", Inter, sans-serif) !important; letter-spacing: .02em; text-transform: uppercase; text-shadow: var(--ck-mu-rim) !important; }
 /* Overs by market: the prop name on each box is green graffiti lettering (owner request, 26 Dec 2026). */
 .cks-neon-scorecard .cks-sc-market > summary > span > small:first-child { margin-bottom: 4px; font: 400 1.5rem/1.15 var(--ck-mu-plain, "CK Street", Inter, sans-serif); letter-spacing: .03em; color: #4dffa6; text-shadow: 1px 1px 0 #06462a, 1px 2px 0 #06462a, 0 0 7px rgba(0, 255, 136, .45); }
 /* Results day picker: months, then weeks, then days. */
@@ -64,11 +66,32 @@ html:has([data-testid="prop-scorecard-page"]) [data-testid="ck-compact-progress"
 .cks-dates-panel { margin-top: 6px; padding: 6px; border: 1px solid #bd9e66; border-radius: 12px; background: #0b231d; }
 .cks-dates-month + .cks-dates-month { border-top: 1px solid #37685c; }
 .cks-dates-month > summary { color: #ffdda0; }
-.cks-dates-week { margin: 0 0 4px 8px; border-left: 2px solid #37685c; }
+.cks-dates-all { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; margin-bottom: 6px; padding: 0 12px; border: 1px solid #bd9e66; border-radius: 10px; background: #12342b; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.cks-dates-all small { color: #bfd7cb; font-weight: 400; }
+.cks-dates-all[aria-current] { border-color: #4dffa6; color: #4dffa6; }
+.cks-dates :is(button, summary):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .cks-dates-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; padding: 4px 8px 10px; }
 .cks-dates-days button { min-height: 44px; border: 1px solid #37685c; border-radius: 9px; background: #12342b; color: #fff; font: inherit; font-size: .84rem; cursor: pointer; }
 .cks-dates-days button[aria-current] { border-color: #4dffa6; color: #4dffa6; font-weight: 700; }
 .cks-removed-note { margin: 6px 0 0; font-size: .75rem; color: #a9beb4; text-align: center; }
+/* One neat set of result filters (owner, 29 Dec 2026): three across on phones, one row on wide screens, chosen one lit green. */
+html body .cks-root .cks-neon-scorecard .cks-sc-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; }
+html body .cks-root .cks-neon-scorecard .cks-sc-filters[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html body .cks-root .cks-neon-scorecard .cks-sc-filters > .cks-sc-filter { width: 100%; min-width: 0; min-height: 48px; margin: 0; padding: 6px 4px; justify-content: center; text-align: center; font-size: clamp(12px, 3.1vw, 15px); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+html body .cks-root .cks-neon-scorecard .cks-sc-filters > .cks-sc-filter[aria-pressed="true"] { background: #22e37d !important; border-color: #a8ffcf !important; color: #03130a !important; -webkit-text-fill-color: #03130a !important; text-shadow: none !important; box-shadow: 0 0 16px rgba(34, 227, 125, .5) !important; }
+@media (max-width: 350px) { html body .cks-root .cks-neon-scorecard .cks-sc-filters[data-count="6"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 760px) { html body .cks-root .cks-neon-scorecard .cks-sc-filters[data-count] { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); } }
+
+/* Big glowing green "Loading....." for a signal with no props yet (owner request, 29 Dec 2026). */
+html body .cks-root .cks-card-box.cks-sc-loading { display: grid; place-items: center; min-height: 120px; text-align: center; }
+html body .cks-root .cks-card-box.cks-sc-loading > p {
+  margin: 0; font-size: clamp(34px, 10vw, 56px) !important; font-weight: 900; line-height: 1.1; letter-spacing: .02em; color: #39ff8c !important;
+  text-shadow: 0 0 8px rgba(57, 255, 140, .9), 0 0 24px rgba(57, 255, 140, .65), 0 0 48px rgba(57, 255, 140, .4) !important;
+  animation: cksLoadingGlow 1.6s ease-in-out infinite alternate;
+}
+@keyframes cksLoadingGlow { from { opacity: .72; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html body .cks-root .cks-card-box.cks-sc-loading > p { animation: none; } }
+
 /* Visitors: King Signal & Queen Alt settled results only; hide all other signal boxes. */
 html.ck-guest .cks-neon-signal:not([data-signal="King"]):not([data-signal="Queen"]) { display: none !important; }
 /* Live record: hits green, misses red. */
@@ -84,3 +107,211 @@ html.ck-guest .cks-neon-signal:not([data-signal="King"]):not([data-signal="Queen
 .cks-neon-scorecard [data-king-result] .cks-stamps.is-hit .cks-neon-hit { width: 82px; top: -13px; right: -4px; }
 .cks-neon-scorecard [data-king-result] .cks-sc-player { flex-wrap: wrap; }
 .cks-neon-scorecard [data-king-result] .cks-sc-saved-line { white-space: normal; }
+
+/* Narrow-phone scorecard fit (both members and guests): 2x2 summary grid and nowrap KPI numbers. */
+@media (max-width: 640px) {
+  .cks-adjusted {
+    padding: 10px 6px;
+  }
+  .cks-adjusted dl {
+    gap: 4px;
+  }
+  .cks-adjusted dl > div {
+    min-width: 0;
+    padding: 7px 2px;
+  }
+  .cks-adjusted.cks-live dd.cks-live-hit,
+  .cks-adjusted.cks-live dd.cks-live-miss {
+    font-size: clamp(0.70rem, 3.0vw, 0.84rem);
+    white-space: nowrap;
+  }
+  .cks-neon-scorecard .cks-neon-summary .cks-sc-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .cks-neon-scorecard .cks-sc-kpi {
+    min-width: 0;
+    padding: 8px 6px;
+  }
+  .cks-neon-scorecard .cks-sc-kpi strong {
+    font-size: clamp(0.95rem, 4.1vw, 1.15rem);
+    white-space: nowrap;
+  }
+  .cks-adjusted dt + dd {
+    font-size: clamp(0.84rem, 3.3vw, 1.02rem);
+    white-space: nowrap;
+  }
+}
+
+/* Non-member guest Top Prop Results: obsidian glass + electric Neon Lime (#c6ff00). Member view stays unchanged. */
+html.ck-guest .cks-neon-scorecard {
+  --cks-guest-lime: #c6ff00;
+  --cks-guest-lime-bright: #e4ff7a;
+  --cks-guest-lime-soft: rgba(198, 255, 0, 0.16);
+  --cks-guest-lime-border: rgba(198, 255, 0, 0.42);
+  --cks-guest-obsidian: rgba(6, 9, 11, 0.9);
+  background: radial-gradient(95% 45% at 50% 0%, rgba(198, 255, 0, 0.1), transparent 62%), #06090b;
+  color: #f4f7f2;
+  border-color: var(--cks-guest-lime-border);
+}
+html.ck-guest .cks-neon-scorecard .cks-sc-slate-head {
+  color: #f5ffd0;
+  text-shadow: 0 1px 0 #1f2e00, 0 0 14px rgba(198, 255, 0, 0.58) !important;
+}
+html.ck-guest .cks-week {
+  background: var(--cks-guest-obsidian);
+  border: 1.5px solid rgba(198, 255, 0, 0.48);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.62), 0 0 24px rgba(198, 255, 0, 0.14), inset 0 1px 0 rgba(228, 255, 122, 0.18);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+html.ck-guest .cks-week h3 {
+  color: #dfff6b;
+}
+html.ck-guest .cks-week h3 small {
+  color: #c9d8c2;
+}
+html.ck-guest .cks-week-box {
+  background: rgba(12, 18, 15, 0.86);
+  border-color: rgba(198, 255, 0, 0.28);
+  box-shadow: inset 0 1px 0 rgba(228, 255, 122, 0.08);
+}
+html.ck-guest .cks-week-box span {
+  color: #e4eedd;
+}
+html.ck-guest .cks-week-box small {
+  color: #b8c9b0;
+}
+html.ck-guest .cks-week-box[data-week="signal-king"] {
+  border: 2px solid #c6ff00;
+  background: radial-gradient(90% 140% at 50% 0%, rgba(198, 255, 0, 0.26), rgba(8, 14, 11, 0.94) 72%);
+  box-shadow: 0 0 12px rgba(198, 255, 0, 0.72), 0 0 28px rgba(198, 255, 0, 0.36), inset 0 0 16px rgba(198, 255, 0, 0.2);
+  animation: cks-guest-lime-glow 2s ease-in-out infinite alternate;
+}
+html.ck-guest .cks-week-box[data-week="signal-king"] span {
+  color: #f2ffb3;
+}
+html.ck-guest .cks-week-box[data-week="signal-king"] b {
+  color: #d8ff3d;
+  text-shadow: 0 0 14px rgba(198, 255, 0, 0.75);
+}
+@keyframes cks-guest-lime-glow {
+  to { box-shadow: 0 0 18px rgba(198, 255, 0, 0.92), 0 0 42px rgba(198, 255, 0, 0.5), inset 0 0 20px rgba(198, 255, 0, 0.28); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.ck-guest .cks-week-box[data-week="signal-king"],
+  html.ck-guest .cks-live-dot { animation: none; }
+}
+html.ck-guest .cks-adjusted {
+  background: rgba(6, 9, 11, 0.88);
+  border: 1.5px solid rgba(198, 255, 0, 0.42);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), 0 0 18px rgba(198, 255, 0, 0.12);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
+}
+html.ck-guest .cks-adjusted dl > div {
+  background: rgba(12, 18, 15, 0.88);
+  border: 1px solid rgba(198, 255, 0, 0.22);
+}
+html.ck-guest .cks-adjusted dt {
+  color: #c9d8c2;
+}
+html.ck-guest .cks-adjusted.cks-live .cks-live-hit {
+  color: #d4ff33;
+}
+html.ck-guest .cks-live-dot {
+  background: #c6ff00;
+  box-shadow: 0 0 8px rgba(198, 255, 0, 0.8);
+}
+html.ck-guest .cks-neon-scorecard .cks-neon-signal[data-signal="King"],
+html.ck-guest .cks-neon-scorecard .cks-neon-signal[data-signal="Queen"] {
+  background: linear-gradient(165deg, rgba(16, 24, 14, 0.92), rgba(6, 9, 11, 0.94));
+  border: 1.5px solid rgba(198, 255, 0, 0.46);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.56), 0 0 22px rgba(198, 255, 0, 0.16), inset 0 1px 0 rgba(228, 255, 122, 0.2);
+}
+html.ck-guest .cks-neon-scorecard .cks-neon-signal[data-signal="Queen"] {
+  border-color: rgba(198, 255, 0, 0.36);
+}
+html.ck-guest .cks-neon-scorecard .cks-sc-card {
+  background: rgba(7, 12, 10, 0.9);
+  border-color: rgba(198, 255, 0, 0.26);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(228, 255, 122, 0.1);
+}
+html.ck-guest .cks-neon-scorecard .cks-sc-card.is-grade-hit {
+  border-color: rgba(198, 255, 0, 0.62);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52), 0 0 18px rgba(198, 255, 0, 0.18), inset 0 1px 0 rgba(228, 255, 122, 0.22);
+}
+html.ck-guest .cks-neon-scorecard .cks-sc-market > summary > span > small:first-child {
+  color: #d4ff33;
+  text-shadow: 1px 1px 0 #1f3300, 0 0 9px rgba(198, 255, 0, 0.52);
+}
+html.ck-guest .cks-dates > summary,
+html.ck-guest .cks-dates-panel {
+  background: rgba(6, 9, 11, 0.92);
+  border-color: rgba(198, 255, 0, 0.42);
+}
+html.ck-guest .cks-dates summary::after,
+html.ck-guest .cks-dates-month > summary {
+  color: #dfff6b;
+}
+html.ck-guest .cks-dates-month + .cks-dates-month,
+html.ck-guest .cks-dates-week {
+  border-color: rgba(198, 255, 0, 0.24);
+}
+html.ck-guest .cks-dates-days button {
+  background: rgba(12, 18, 15, 0.9);
+  border-color: rgba(198, 255, 0, 0.26);
+}
+html.ck-guest .cks-dates-days button[aria-current] {
+  border-color: #c6ff00;
+  color: #d8ff3d;
+  box-shadow: 0 0 12px rgba(198, 255, 0, 0.25);
+}
+html.ck-guest .cks-removed-note {
+  color: #b7c6b0;
+}
+@supports (background: color-mix(in oklab, #c6ff00 18%, #06090b)) {
+  html.ck-guest .cks-week-box[data-week="signal-king"] {
+    background: radial-gradient(90% 140% at 50% 0%, color-mix(in oklab, #c6ff00 28%, #06090b), #06090b 74%);
+  }
+  html.ck-guest .cks-neon-scorecard .cks-neon-signal[data-signal="King"] {
+    background: linear-gradient(165deg, color-mix(in oklab, #c6ff00 14%, #06090b), rgba(6, 9, 11, 0.95));
+  }
+}
+html.ck-guest .cks-neon-scorecard .cks-neon-summary {
+  background: rgba(6, 9, 11, 0.9);
+  border: 1.5px solid rgba(198, 255, 0, 0.5);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), 0 0 24px rgba(198, 255, 0, 0.14), inset 0 1px 0 rgba(228, 255, 122, 0.18);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+html.ck-guest .cks-neon-scorecard .cks-sc-kpi {
+  background: rgba(11, 17, 13, 0.9);
+  border-color: rgba(198, 255, 0, 0.28);
+}
+html.ck-guest .cks-neon-scorecard .cks-sc-kpi.is-green strong,
+html.ck-guest .cks-neon-scorecard .cks-sc-kpi.is-gold strong {
+  color: #d8ff3d;
+  text-shadow: 0 0 10px rgba(198, 255, 0, 0.45);
+}
+html.ck-guest .cks-neon-scorecard .cks-btn,
+html.ck-guest .cks-neon-scorecard .cks-seg {
+  background: rgba(9, 15, 11, 0.92) !important;
+  border-color: rgba(198, 255, 0, 0.34) !important;
+  color: #eef8e6 !important;
+}
+html.ck-guest .cks-neon-scorecard .cks-btn.is-active,
+html.ck-guest .cks-neon-scorecard .cks-seg button.is-active {
+  background: linear-gradient(135deg, #c6ff00, #9be000) !important;
+  border-color: #c6ff00 !important;
+  color: #050a03 !important;
+  font-weight: 800;
+  box-shadow: 0 0 14px rgba(198, 255, 0, 0.35);
+}
+html.ck-guest .cks-neon-scorecard .cks-results-info {
+  color: #cbd8c2;
+}
+html.ck-guest .cks-neon-scorecard .cks-results-info a {
+  color: #d8ff3d;
+}

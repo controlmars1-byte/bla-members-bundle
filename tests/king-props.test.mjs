@@ -15,11 +15,15 @@ const row={ id:'one',espnGameId:'1',espnPlayerId:'2',gameKey:'DEN-BOS',market:'p
 const slate={props:[row],kingProps:{ids:['one'],until:nowMs+60000}};
 test('King sources are independent, full-line only, frozen before tip, and graded once outside Elite',()=>{
   assert.equal(combineKingProps([row],[{...row,id:'other'}]).length,1);
-  for (const invalid of [{market:'ast'},{gameState:'in'},{isQueenAltLine:true},{isAltLine:true},{oddsStale:true}])
+  for (const invalid of [{market:'ast'},{side:'under'},{gameState:'in'},{isQueenAltLine:true},{isAltLine:true},{oddsStale:true}])
     assert.deepEqual(kingPropRows({...slate,props:[{...row,...invalid}]},nowMs),[]);
   assert.deepEqual(kingPropRows(slate,nowMs+60000),[]);
   assert.deepEqual(kingPropRows({...slate,stale:true},nowMs),[]);
   const legacy={idsBySignal:new Map([['King', new Set(['one'])]])};
+  const under = {...row, side:'under'};
+  assert.deepEqual(freezePregameQualifyingProps({
+    slate:{...slate,props:[under]}, nowMs, signalEvaluation:legacy,
+  }).kingEntries ?? [], []);
   for (const [input,signalEvaluation] of [[slate,null],[{props:[row]},legacy],[slate,legacy]]) {
     const frozen=freezePregameQualifyingProps({slate:input,nowMs,signalEvaluation});
     assert.equal(frozen.kingEntries.length,1);
@@ -62,7 +66,30 @@ test('The dated replay is displayed with losses, never counted twice or copied t
   const html=renderPropScorecardHtml({selectedSignal:'King',week});
   assert.match(html,/83\.3%/);
   assert.match(html,/10 hits · 2 misses/);
+  assert.match(html,/Includes historical opening-line replay|Replays excluded from record/);
   assert.equal((html.match(/data-king-result/g)||[]).length,12);
   assert.ok(html.indexOf('data-signal="King"')<html.indexOf('data-signal="Queen"'));
   assert.doesNotMatch(renderPropScorecardHtml({selectedSignal:'King',scorecardData:{guest:true},week}),/Devin Booker|Replay opening line/);
+});
+
+test('saved King Unders never enter pending, settled or cached guest results',()=>{
+  const frozen=freezePregameQualifyingProps({slate,nowMs});
+  const under={...frozen.kingEntries[0],player:'Nikola Jokic',side:'under',line:24.5};
+  const doc={...frozen,kingEntries:[under,...frozen.kingEntries]};
+  for (const finals of [new Map(),new Map([['1',{officialFinal:true,playersById:new Map([['2',{pts:13}]])}]])]) {
+    const king=gradeScorecardSnapshot(doc,finals).signalsBreakdown.King;
+    assert.deepEqual(king.allResults.map(r=>r.side),['over']);
+  }
+  const settled={...under,publicSettledEligible:true,grade:'hit',finalStat:13};
+  const guest=guestSettledScorecard({signalsBreakdown:{King:{available:true,allResults:[settled,{...settled,side:'over',grade:'miss'}]}}});
+  assert.deepEqual(guest.allResults.map(r=>r.grade),['miss']);
+  assert.deepEqual(guestSettledScorecard({allResults:[settled]}).allResults,[]);
+  assert.deepEqual(guestSettledScorecard({signalsBreakdown:{King:{available:true,allResults:[{...settled,snapshotKey:"public-result-king-0"}]}}},true).allResults,[]);
+  assert.equal(doc.kingEntries.length,2);
+});
+
+test('shared King IDs cannot transfer a badge to the Under or an alternate',async()=>{
+  const {pinKingSignal}=await import('../site/court-kings/top-group.mjs');
+  const cards=[{...row,side:'under',isKingSignal:true},{...row,isAltLine:true},row];
+  assert.deepEqual(pinKingSignal(cards,new Set([row.id])).filter(c=>c.isKingSignal).map(c=>c.side),['over']);
 });

@@ -42,15 +42,15 @@ test('boxes: plain values, a dash when there is nothing, and no best signal on a
   const html = renderWeekBoxes(week);
   for (const gone of ['over70', 'under70', 'total', 'lines']) assert.doesNotMatch(html, new RegExp(`data-week="${gone}"`));
   assert.match(box(html, 'best'), /Queen Alt(?! Lines).*56%/, 'two lucky King results do not win'); assert.match(box(html, 'pending'), /15/);
-  assert.equal(renderWeekBoxes(null).split('<b>—').length - 1, 7); assert.doesNotMatch(renderWeekBoxes(null), /NaN|undefined/);
-  assert.equal(renderPropScorecardHtml({}).split('data-week=').length - 1, 7);
+  assert.equal(renderWeekBoxes(null).split('<b>—').length - 1, 4); assert.doesNotMatch(renderWeekBoxes(null), /NaN|undefined/);
+  assert.equal(renderPropScorecardHtml({}).split('data-week=').length - 1, 4);
 });
 
-test('the all-time card has a box for each signal plus best signal and pending and drops the 27+ minutes footnote', () => {
+test('the all-time card has a box for King and Queen plus best signal and pending and drops the 27+ minutes footnote', () => {
   const t = (hits, misses) => ({ hits, misses });
   const week = { all: t(41, 29), over70: t(29, 7), under70: t(12, 22), alt: t(14, 11), regular: t(10, 15), signals: { Queen: t(14, 11) }, pendingToday: 15, leftOut: t(14, 21) };
   const html = renderWeekBoxes(week);
-  assert.equal(html.split('data-week=').length - 1, 7);
+  assert.equal(html.split('data-week=').length - 1, 4);
   for (const label of ['Best signal', 'Pending today']) assert.match(html, new RegExp(label));
   assert.match(html, /56%/); assert.match(html, /15/); assert.doesNotMatch(html, /Score 70|Score under|Hits and misses|Alt line vs/);
   assert.doesNotMatch(html, /Players averaging 27\+ minutes only/);
@@ -63,7 +63,9 @@ test('the all-time card has a box for each signal plus best signal and pending a
 
 test('My Progress is hidden on Top Prop Results only', () => {
   const css = readFileSync(new URL('../site/court-kings/scorecard-stamps.css', import.meta.url), 'utf8');
-  assert.match(css, /html:has\(\[data-testid="prop-scorecard-page"\]\) \[data-testid="ck-compact-progress"\] \{ display: none !important; \}/);
+  assert.match(css, /html\[data-ck-results\] \[data-testid="ck-compact-progress"\] \{ display: none !important; \}/);
+  assert.match(readFileSync(new URL('../site/gemini/header-mode.js', import.meta.url), 'utf8'), /toggleAttribute\("data-ck-results", Boolean\(document\.querySelector\("\.cks-neon-scorecard"\)\)\)/);
+  assert.match(readFileSync(new URL('../site/court-kings/scorecard.js', import.meta.url), 'utf8'), /class="cks-scorecard cks-neon-scorecard" data-testid="prop-scorecard-page"/);
 });
 
 test('all time: every slate since the fresh start counts, however old, and King Signal is the first box', async () => {
@@ -71,6 +73,25 @@ test('all time: every slate since the fresh start counts, however old, and King 
   assert.equal(w.from, '2026-12-26'); assert.equal(w.all.hits, 2, 'two months later the first days are still counted');
   const html = renderWeekBoxes({ ...w, signals: { King: { hits: 1, misses: 3 }, Queen: { hits: 9, misses: 1 } } });
   assert.match(html, /ALL TIME RESULTS<small>Since 26 December 2026/);
-  assert.deepEqual([...html.matchAll(/data-week="signal-(\w+)"/g)].map(m => m[1]), ['king', 'queen', 'rebound', 'steal', 'block']);
-  assert.ok(html.indexOf('signal-king') < html.indexOf('data-week="best"')); assert.match(html, /King Props<\/span><b>25%<\/b><small>1 of 4 hit/, 'the glow never changes the number');
+  assert.deepEqual([...html.matchAll(/data-week="signal-(\w+)"/g)].map(m => m[1]), ['king', 'queen']);
+  assert.ok(html.indexOf('signal-king') < html.indexOf('data-week="best"')); assert.match(html, /Court-Kingz Props<\/span><b>25%<\/b><small>1 hit · 3 misses/, 'the glow never changes the number');
+});
+
+test('the original Top Prop Results masthead comes first, directly above the member totals', () => {
+  const html = renderPropScorecardHtml();
+  const logo = html.indexOf('Top-Prop-Results-Masthead.webp');
+  assert.ok(logo > 0 && logo < html.indexOf('data-testid="ck-week-results"'));
+  assert.equal(html.match(/Top-Prop-Results-Masthead.webp/g).length, 1);
+  assert.doesNotMatch(renderPropScorecardHtml({ scorecardData: {guest: true} }), /ck-week-results/);
+});
+
+test('upcoming tips keep only King points and Queen alternates without changing older snapshots', async () => {
+ const {syncPregameScorecardToKv}=await import('../site/court-kings/scorecard-server.mjs');
+ const tipISO='2026-12-27T22:00:00Z';
+ const rows=[e(10,'King',80,{tipISO}),e(11,'Queen',80,{tipISO,...queen(10)}),
+ e(12,'Generic',80,{tipISO,signals:[]}),e(13,'Earlier',80,{tipISO:'2026-12-27T18:00:00Z',signals:[]})];
+ const key='court-kings/scorecard/v1/2026-12-27';
+ const store=new Map([[key,{slateDate:'2026-12-27',entries:rows}]]);
+ await syncPregameScorecardToKv({kv:store,nowMs,slate:{props:[{tipISO,side:'under'}]}});
+ assert.deepEqual(store.get(key).entries.map(r=>r.player).sort(),['Earlier','King','Queen']);
 });

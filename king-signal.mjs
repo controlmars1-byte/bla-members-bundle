@@ -19,7 +19,7 @@ export function selectKingSignal(rows, { scorerIds = new Set(), includePace = tr
   if (!includePace || slateStale || !scorerIds.size) return [];
   const best = new Map();
   for (const row of rows || []) {
-    if (!row?.id || (row.gameState && row.gameState !== 'pre') || row.market !== 'pts' || !['over','under'].includes(row.side) || !Number.isFinite(row.line)
+    if (!row?.id || (row.gameState && row.gameState !== 'pre') || row.market !== 'pts' || row.side !== 'over' || !Number.isFinite(row.line)
       || !Number.isFinite(kingScore(row)) || row.oddsStale === true) continue;
     const id = row.nbaStats?.nbaPlayerId;
     const tip = Date.parse(row.tipISO);
@@ -37,12 +37,19 @@ export function selectKingSignal(rows, { scorerIds = new Set(), includePace = tr
  * Returns `{ evaluated: false }` when official NBA player stats are missing/stale so missing
  * evidence never masquerades as zero picks.
  */
-export function evaluatePreTipSignalSets({
-  slate = null,
-  statsData = null,
-  includePace = true,
-  nowMs = Date.now(),
-} = {}) {
+// A new list is looked at up to three times in a row with the very same rows, averages and time (for the member's list, for the free members' list and
+// for the results). That gives the same answer, so it is worked out once. It is forgotten together with the rows.
+const worked = new WeakMap();
+export function evaluatePreTipSignalSets({ slate = null, statsData = null, includePace = true, nowMs = Date.now() } = {}) {
+  const rows = slate?.props, from = [slate?.games, slate?.rosterPositions, slate?.espnPlayerIds, Boolean(slate?.stale), statsData, includePace, Number(nowMs)];
+  if (!Array.isArray(rows)) return workOut({ slate, statsData, includePace, nowMs });
+  const known = worked.get(rows);
+  if (known && known.from.every((part, i) => Object.is(part, from[i]))) return known.answer;
+  const answer = workOut({ slate, statsData, includePace, nowMs });
+  worked.set(rows, { from, answer });
+  return answer;
+}
+function workOut({ slate, statsData, includePace, nowMs }) {
   const slateProps = Array.isArray(slate?.props) ? slate.props : [];
   const slateStale = Boolean(slate?.stale);
   if (
@@ -74,7 +81,7 @@ export function evaluatePreTipSignalSets({
 
   const validPtsIds = new Set(
     activeProps
-      .filter(r => r?.market === 'pts' && ['over', 'under'].includes(r.side) && Number.isFinite(r.line))
+      .filter(r => r?.market === 'pts' && r.side === 'over' && Number.isFinite(r.line))
       .map(r => r.id)
   );
   const kings = selectKingSignal(

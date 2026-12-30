@@ -10,7 +10,7 @@ export function combineKingProps(...groups) {
 }
 
 export function regularPoints(row, nowMs) {
-  return Boolean(row?.id && row.market === 'pts' && ['over','under'].includes(row.side) && Number.isFinite(row.line) && row.line > 0 &&
+  return Boolean(row?.id && row.market === 'pts' && row.side === 'over' && Number.isFinite(row.line) && row.line > 0 &&
     !row.isQueenAltLine && !row.isAltLine && row.selectionKind !== 'alt' && !row.stale && !row.oddsStale &&
     row.status !== 'Out' && (!row.gameState || row.gameState === 'pre') && Date.parse(row.tipISO) > nowMs);
 }

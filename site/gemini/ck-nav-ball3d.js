@@ -66,10 +66,40 @@ function paletteFor(host) {
   return THEME_PALETTES[getTheme()];
 }
 
-const reducedMotion = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const calm = typeof window !== "undefined" ? window.matchMedia?.("(prefers-reduced-motion: reduce)") : null;
+const reducedMotion = () => Boolean(calm?.matches);
+
+// The page comes first: three.js (its biggest script) loads once the page is up, and only for a ball that is on the screen.
+let pageIsUp = false;
+const pageUp = new Promise((go) => {
+  const up = () => { pageIsUp = true; go(); };
+  const soon = () => { if (window.requestIdleCallback) requestIdleCallback(up, { timeout: 2500 }); else setTimeout(up, 300); };
+  if (document.readyState === "complete") soon(); else window.addEventListener("load", soon, { once: true });
+});
+
+// Each ball's size and whether it is on the screen, told by the browser instead of measured in every frame.
+const spots = new Map();
+const measure = (host) => Math.max(22, Math.round(Math.min(host.offsetWidth || 40, host.offsetHeight || 40)));
+const sizeOf = (host) => spots.get(host)?.size ?? measure(host);
+const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    const spot = spots.get(target), size = measure(target);
+    if (!spot || spot.size === size) continue;
+    spot.size = size;
+    widgets.get(target)?.renderFrame(0, 0);
+  }
+});
+const sights = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) { const spot = spots.get(target); if (spot) spot.near = isIntersecting; }
+  ensureLoop();
+}, { rootMargin: "60px" });
+function watch(host) {
+  const spot = { size: sizes ? 40 : measure(host), near: !sights, hidden: false, looked: -1e9 };
+  spot.seen = new Promise((go) => { spot.show = go; });
+  spots.set(host, spot); sizes?.observe(host); sights?.observe(host);
+  return spot;
+}
+function unwatch(host) { spots.delete(host); sizes?.unobserve(host); sights?.unobserve(host); }
 
 let threePromise = null;
 function loadThree() {
@@ -94,7 +124,11 @@ function seamMask(u, v) {
 }
 
 // Material Maker-style procedural PBR textures: leather albedo, pebble bump, roughness & glowing seams.
-function buildPbrTextures(THREE, palette) {
+// Painted once for each look; every ball with that look shares the pictures.
+const painted = new Map();
+function paintLeather(palette) {
+  const look = [palette.classic, palette.baseDark, palette.accentHex].join();
+  if (painted.has(look)) return painted.get(look);
   const w = 512;
   const h = 256;
 
@@ -171,11 +205,13 @@ function buildPbrTextures(THREE, palette) {
   const acG = (palette.accent >> 8) & 255;
   const acB = palette.accent & 255;
 
+  // The seams mirror themselves in all eight parts of the ball, so they are worked out for one.
+  const partW = w / 4, partH = h / 2, seams = new Float64Array(partW * partH);
+  for (let y = 0; y < partH; y++) for (let x = 0; x < partW; x++) seams[y * partW + x] = seamMask((w / 2 + x + 0.5) / w, (y + 0.5) / h);
   for (let y = 0; y < h; y++) {
-    const v = (y + 0.5) / h;
+    const row = (y < partH ? y : h - 1 - y) * partW;
     for (let x = 0; x < w; x++) {
-      const u = (x + 0.5) / w;
-      const d = seamMask(u, v);
+      const across = x < w / 2 ? w / 2 - 1 - x : x - w / 2, d = seams[row + (across < partW ? across : w / 2 - 1 - across)];
       if (d < 0.056) {
         const idx = (y * w + x) * 4;
         if (d < 0.03) {
@@ -214,7 +250,12 @@ function buildPbrTextures(THREE, palette) {
   bCtx.putImageData(bImg, 0, 0);
   rCtx.putImageData(rImg, 0, 0);
   eCtx.putImageData(eImg, 0, 0);
+  painted.set(look, { colorCanvas, bumpCanvas, roughCanvas, emissiveCanvas });
+  return painted.get(look);
+}
 
+function buildPbrTextures(THREE, palette) {
+  const { colorCanvas, bumpCanvas, roughCanvas, emissiveCanvas } = paintLeather(palette);
   const map = new THREE.CanvasTexture(colorCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
@@ -331,8 +372,7 @@ function createThreeWidget(host, THREE) {
 
   let size = 0;
   function syncSize() {
-    const rect = host.getBoundingClientRect();
-    const next = Math.max(22, Math.round(Math.min(rect.width || 40, rect.height || 40)));
+    const next = sizeOf(host);
     if (next !== size) {
       size = next;
       renderer.setSize(size, size, false);
@@ -430,8 +470,7 @@ function createCanvas2dWidget(host) {
   }
 
   function renderFrame(dt) {
-    const rect = host.getBoundingClientRect();
-    const cssSize = Math.max(22, Math.round(Math.min(rect.width || 40, rect.height || 40)));
+    const cssSize = sizeOf(host);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const px = cssSize * dpr;
     if (canvas.width !== px || canvas.height !== px) {
@@ -524,58 +563,76 @@ function createCanvas2dWidget(host) {
 
 const widgets = new Map();
 let rafId = 0;
+let waitId = 0;
 let lastTime = 0;
 let startTime = 0;
 
-function isHostVisible(host) {
-  if (!host || !host.isConnected) return false;
+function isHostVisible(host, now) {
+  const spot = spots.get(host);
+  if (!spot?.near) return false;
   const drawer = host.closest("[data-ck-nav-drawer]");
   if (drawer && !drawer.classList.contains("is-open")) return false;
-  const style = getComputedStyle(host);
-  if (style.display === "none" || style.visibility === "hidden") return false;
-  const r = host.getBoundingClientRect();
-  return r.width > 4 && r.height > 4;
+  if (now - spot.looked > 500) {
+    spot.looked = now;
+    const style = getComputedStyle(host);
+    spot.hidden = style.display === "none" || style.visibility === "hidden";
+  }
+  if (spot.hidden) return false;
+  spot.show();
+  return true;
+}
+
+function drop(host, widget) {
+  widget.dispose();
+  widgets.delete(host);
+  unwatch(host);
 }
 
 function tick(now) {
   rafId = 0;
   if (document.hidden) return;
   if (!startTime) startTime = now;
-  const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 1 / 60;
+  const dt = lastTime ? Math.min(pageIsUp ? 0.05 : 0.12, (now - lastTime) / 1000) : 1 / 60;
   lastTime = now;
   const elapsed = (now - startTime) / 1000;
 
   let anyActive = false;
   for (const [host, widget] of [...widgets.entries()]) {
     if (!host.isConnected) {
-      widget.dispose();
-      widgets.delete(host);
+      drop(host, widget);
       continue;
     }
-    if (isHostVisible(host)) {
+    if (isHostVisible(host, now)) {
       widget.renderFrame(dt, elapsed);
       anyActive = true;
     }
   }
-  if (widgets.size && !reducedMotion() && !document.hidden) {
-    rafId = requestAnimationFrame(tick);
-  }
+  if (!widgets.size || reducedMotion()) return;
+  // Full speed only while a ball can be seen and the page is up. Otherwise look again in a moment.
+  if (anyActive && pageIsUp) rafId = requestAnimationFrame(tick);
+  else waitId = setTimeout(() => { waitId = 0; if (!anyActive) lastTime = 0; if (!rafId) rafId = requestAnimationFrame(tick); }, anyActive ? 80 : 250);
 }
 
 function ensureLoop() {
-  if (!rafId && !document.hidden && widgets.size) {
-    lastTime = 0;
-    rafId = requestAnimationFrame(tick);
+  if (rafId || document.hidden || !widgets.size) return;
+  if (waitId) {
+    if (!pageIsUp) return;
+    clearTimeout(waitId);
+    waitId = 0;
   }
+  lastTime = 0;
+  rafId = requestAnimationFrame(tick);
 }
 
 async function mountHost(host) {
   if (!host || host.dataset.ckBall3dReady === "1") return;
   host.dataset.ckBall3dReady = "1";
   // Paint an instant 3D-projected Canvas basketball immediately so there is never a dark-circle flash while Three.js loads.
-  const initial = createCanvas2dWidget(host);
-  widgets.set(host, initial);
+  const spot = watch(host);
+  widgets.set(host, createCanvas2dWidget(host));
   ensureLoop();
+  await pageUp;
+  await spot.seen;
   const THREE = await loadThree();
   if (!host.isConnected || !THREE) return;
   const threeWidget = createThreeWidget(host, THREE);
@@ -610,10 +667,7 @@ function mountAll() {
   decorateProfileChips();
   decorateBetSlipTitle();
   for (const [host, widget] of [...widgets.entries()]) {
-    if (!host.isConnected) {
-      widget.dispose();
-      widgets.delete(host);
-    }
+    if (!host.isConnected) drop(host, widget);
   }
   document.querySelectorAll("[data-ck-ball3d]").forEach((host) => {
     mountHost(host);
@@ -653,9 +707,9 @@ new MutationObserver(() => {
 
 let domTimer = 0;
 if (document.body) {
-  new MutationObserver(() => {
-    if (domTimer) return;
-    domTimer = setTimeout(() => { domTimer = 0; mountAll(); }, 80);
+  new MutationObserver((records) => {
+    if (domTimer || !records.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1))) return;
+    domTimer = setTimeout(() => { domTimer = 0; mountAll(); }, 120);
   }).observe(document.body, { childList: true, subtree: true });
 }
 

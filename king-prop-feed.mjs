@@ -6,6 +6,7 @@ import { normalizeTeamTri } from './site/court-kings/pipeline.mjs';
 import { formatEtSlateDate } from './site/court-kings/top-group.mjs';
 import { combineKingProps, regularPoints } from './site/court-kings/king-props.mjs';
 import { evaluatePreTipSignalSets } from './king-signal.mjs';
+import { followupVersion, skipFollowup } from './king-followup.mjs';
 
 const espn = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/';
 const bdl = 'https://api.balldontlie.io';
@@ -34,6 +35,7 @@ export function restoreSeason(season, cfg, seed) {
       for (const [offset, minutes, points, ot, started, reset, eligible, opening] of rows) {
         advance(player, {date:iso(through+1+offset), minutes, points, ot, starter:!!started,
           reset:!!reset, eligible:!!eligible, opening}, cfg);
+        player.lastGamePoints = points;
       }
     }
     through = dayNumber('2026-12-26');
@@ -43,11 +45,11 @@ export function restoreSeason(season, cfg, seed) {
 
 // Both team and player must match the exact scheduled game. Never promote a
 // projection marked expected, a partial lineup or a quote from after tip-off.
-export function confirmedPicks(slate, games, lineups, players, cfg, nowMs) {
+export function confirmedPicks(slate, games, lineups, players, cfg, nowMs, version = followupVersion()) {
   const today = formatEtSlateDate(nowMs);
   const picks = [];
   for (const row of slate.props) {
-    if (!regularPoints(row,nowMs) || row.side !== 'over' || !row.espnPlayerId ||
+    if (!regularPoints(row,nowMs) || !row.espnPlayerId ||
         formatEtSlateDate(Date.parse(row.tipISO)) !== today || !inWindow(players[row.espnPlayerId], today, cfg)) continue;
     const matches = games.filter(g => g.date === today && matchup(g) === row.gameKey &&
       !g.postponed && !['final','live','in_progress'].includes(g.status_state) && Date.parse(g.datetime) > nowMs);
@@ -59,7 +61,9 @@ export function confirmedPicks(slate, games, lineups, players, cfg, nowMs) {
     const lineup = teams[0];
     if (teams.length !== 1 || lineup.status !== 'confirmed' || !(Date.parse(lineup.updated_at) <= nowMs) ||
         lineup.lineup?.length !== 5 || !lineup.lineup.every(x => x.player?.id) || new Set(lineup.lineup.map(x => x.player?.id)).size !== 5) continue;
-    if (lineup.lineup.filter(x => samePlayer(x.player,row.player)).length === 1) picks.push(row);
+    if (lineup.lineup.filter(x => samePlayer(x.player,row.player)).length !== 1) continue;
+    if (version === 'v2' && skipFollowup(players[row.espnPlayerId], row)) continue;
+    picks.push(row);
   }
   return picks;
 }
@@ -94,6 +98,7 @@ export function recordFinal(state, date, summary, eventId, game, stats, quotes, 
       const opening = found.length === 1 ? openingPoints(quotes,game.id,found[0].player.id,game.datetime) : null;
       advance(p, {date, minutes, points, ot, starter:row.starter, reset:p.absences >= cfg.absence,
         eligible:row.injuryExit !== true && !/left game|did not return|ruled out/i.test(row.reason || ''), opening},cfg);
+      p.lastGamePoints = points;
     }
   }
 }
@@ -169,7 +174,7 @@ export function createKingFeed({env = process.env, fetchImpl = globalThis.fetch}
     const legacy = evaluatePreTipSignalSets({slate,statsData,nowMs}).idsBySignal?.get('King');
     const original = slate.props.filter(r => legacy?.has(r?.id) && regularPoints(r,nowMs));
     const feed = background ? await get(kv,nowMs) : await Promise.race([get(kv,nowMs), new Promise(resolve=>setTimeout(resolve,800,null).unref())]);
-    const additional = feed ? confirmedPicks(slate,feed.games,feed.lineups,feed.players,feed.cfg,nowMs) : [];
+    const additional = feed ? confirmedPicks(slate,feed.games,feed.lineups,feed.players,feed.cfg,nowMs,followupVersion(env)) : [];
     const ids = combineKingProps(original,additional).map(r=>r.id);
     return { ...slate, kingProps: {ids,until:nowMs+16*60000} };
   };

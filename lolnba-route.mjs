@@ -1,170 +1,251 @@
-import { readFile } from "node:fs/promises";
-import { createLolnbaGuestRoute } from "./lolnba-guest-route.mjs";
-import { createPilot } from "./site/game/tournament/pilot.js";
-import { TournamentError } from "./site/game/tournament/rooms.js";
+import { WebSocketServer } from 'ws';
+import { siteRace } from './lolnba-race.mjs';
+import { track } from './lolnba-heat.mjs';
+import { createGameChat } from './lolnba-chat.mjs';
 
-export const GAME_ONLINE = "/game/online";
-const API = GAME_ONLINE + "/api/";
-const actions = new Set(["avatar", "input", "queue", "vote", "fire-rocket", "fire-item"]);
-// Only these rendered game assets belong under the static tournament prefix.
-const clientAssets = new Set(["pilot.css", "pilot-3d.css", "pilot-client.js", "pilot-3d.js", "pilot-gestures.js"]);
-export function blockLolnbaInternals(normalizedPath) {
-  const name = normalizedPath.replace(/^\/+/, "");
-  if (name === "game/tests" || name.startsWith("game/tests/")) return true;
-  if (name === "game/tournament") return true;
-  if (!name.startsWith("game/tournament/")) return false;
-  return !clientAssets.has(name.slice("game/tournament/".length));
-}
-const MAX_BODY = 2048;
-const MAX_SESSIONS = 256;
-const IDLE_MS = 300_000;
-const fail = reason => { throw new TournamentError(reason); };
-const statusFor = reason => ({
-  SESSION_REQUIRED: 401, MEMBERSHIP_REQUIRED: 401, BAD_ORIGIN: 403,
-  NOT_SPECTATING: 403, NOT_ROSTERED: 403, TOO_MANY_REQUESTS: 429,
-  QUEUE_FULL: 503, PILOT_FULL: 503, GAME_UNAVAILABLE: 503,
-  BODY_TOO_LARGE: 413, UNKNOWN_ROUTE: 404, METHOD_NOT_ALLOWED: 405,
-  ROSTER_LOCKED: 409, NOT_RACING: 409, STALE_INPUT: 409, VOTE_CLOSED: 409,
-  ALREADY_VOTED: 409, STALE_ROUND: 409,
-}[reason] ?? 400);
-
-const safeHeaders = {
-  "cache-control": "no-store", "x-content-type-options": "nosniff",
-  "x-frame-options": "DENY", "cross-origin-resource-policy": "same-origin",
-  "referrer-policy": "same-origin",
-};
-function json(res, status, data) {
-  res.writeHead(status, { ...safeHeaders, "content-type": "application/json; charset=utf-8" });
-  res.end(JSON.stringify(data));
-}
-async function requestBody(req) {
-  if (!/^application\/json(?:;.*)?$/i.test(req.headers["content-type"] || "")) fail("JSON_REQUIRED");
-  const len = req.headers["content-length"];
-  if (len && (!/^\d+$/.test(len) || Number(len) > MAX_BODY)) fail("BODY_TOO_LARGE");
-  let size = 0;
-  const parts = [];
-  for await (const part of req) {
-    size += part.length;
-    // Consume the request cleanly but never buffer more than MAX_BODY.
-    if (size <= MAX_BODY) parts.push(part);
-  }
-  if (size > MAX_BODY) fail("BODY_TOO_LARGE");
-  try {
-    const value = JSON.parse(Buffer.concat(parts).toString("utf8"));
-    if (!value || Array.isArray(value) || typeof value !== "object") fail("BAD_BODY");
-    return value;
-  } catch { fail("BAD_BODY"); }
+export const SOCKET = '/api/lolnba/socket';
+export function blockLolnbaInternals(path) {
+  return /^game\/(?:tests|tournament|guest-ui|online|guest|kingz-city|perf\.js)(?:\/|$)/i.test(path.replace(/^\/+/, ''));
 }
 
-function gamePage(source, guest = false) {
-  return source
-    .replace('</head>', guest ? '<link rel="stylesheet" href="/game/guest-ui/shell.css"><script type="module" src="/game/guest-ui/shell.js"></script></head>' : '</head>')
-    .replace('width=device-width, initial-scale=1', guest ? 'width=device-width, initial-scale=1, viewport-fit=cover' : 'width=device-width, initial-scale=1')
-    .replace("<body data-3d>", guest ? '<body data-3d data-guest-race>' : '<body data-3d data-member-race data-population-settings>')
-    .replace('<meta name="robots" content="noindex">', "")
-    .replace('href="/pilot.css"', 'href="/game/tournament/pilot.css"')
-    .replace('href="/pilot-3d.css"', 'href="/game/tournament/pilot-3d.css"')
-    .replace('src="/pilot.js"', 'src="/game/tournament/pilot-client.js"')
-    .replace("Local multiplayer pilot", guest ? "Free Casual Race" : "Online Race")
-    .replace("PRIVATE FULL-LENGTH PLAYTEST", guest ? "FREE CASUAL RACE" : "ONLINE RACE")
-    .replace("Join with minions, or open two browser profiles for human opponents. Nothing here is public matchmaking.",
-      guest ? "Choose your avatar before the race starts. Race other guests, AI Racers and Minions. No membership, official rankings, or rewards." :
-        "Members get first choice of multiplayer seats. Clearly marked AI Racers fill empty seats when the race starts, alongside the smaller Minions.")
-    .replace('<p><a href="/">Open the 2D playtest</a></p>',
-      guest ? '<p><a href="/game/index.html">Back to solo play</a> · <a href="/game/online">Member race</a></p>' :
-        '<p><a href="/game/index.html">Back to solo play</a> · <a href="/game/guest">Free casual race</a> · <a href="/">Member sign-in</a></p><p id="new-pickups" role="status" hidden>New weapons live</p>')
-    .replace('<ul id="roster" aria-label="Racers"></ul>', '<ul id="roster" aria-label="Racers"></ul><small id="ai-legend" hidden></small>')
-    .replace(/<label>Racer name .*?<\/label>/, label => guest ? '<input id="alias" type="hidden" value="Guest">' : label)
-    .replace("Join local queue", guest ? "Join free casual race" : "Join online race");
-}
-
-/**
- * Mounts only the game route given the site's existing, trusted member
- * verifier. Does not issue accounts/cookies, read a wallet, or touch site data.
- * Pilot state is process-local; deploy on one game-serving instance.
- */
-export function createLolnbaRoute({ origin, verifyMember, readPage = () => readFile(
-  new URL("./site/game/tournament/pilot-3d.html", import.meta.url), "utf8"),
-  makeRace = () => createPilot({ minionsEnabled: true, fillMultiplayerSeats: true, populationSettings: true, maxActiveRooms: 3 }),
-  now = Date.now, autoTick = true } = {}) {
-  const members = new Map();
-  const guest = createLolnbaGuestRoute({origin, now, readPage: async () => gamePage(await readPage(),true), autoTick});
-  let race, ticker, broken = false;
-  const getRace = () => {
-    if (broken) fail("GAME_UNAVAILABLE");
-    if (!race) {
-      race = makeRace();
-      if (autoTick) {
-        ticker = setInterval(() => {
-          try { race.advance(); }
-          catch { broken = true; clearInterval(ticker); }
-        }, 1000 / 60);
-        ticker.unref();
-      }
-    }
-    return race;
+export function createLolnbaRoute({ origin, verifyMember, identify, load, save, locked, award,
+  confirmAwards = async () => {}, canSave = async () => true, race = siteRace, now = Date.now, checkEvery = 15000 }) {
+  const peers = new Map(), grace = new Map(), pending = new Map();
+  const chat = createGameChat({load,save,locked,now});
+  const PAUSED = {t:'notice',join:true,error:'New races are paused while we fix saving. Please try again in a few minutes.'};
+  // Checked again as each round is about to start, not only when somebody joins.
+  race.startWhen?.(()=>canSave());
+  const tell = (p, obj) => {
+    if (p.ws.readyState === 1 && p.ws.bufferedAmount < 65536) p.ws.send(typeof obj === 'string' ? obj : JSON.stringify(obj));
   };
-  async function handle(req, res, url) {
-    if (guest.matches(url.pathname)) return guest.handle(req,res,url);
+  const room = p => {
+    const s = race.view(p.uid);
+    return p.hoops && !(s.state === 'racing' && s.phase === 'race')
+      ? 'hoops' : s.state === 'racing' ? 'race' : 'lobby';
+  };
+  function drop(uid) {
+    grace.delete(uid);
+    race.leave(uid);
+    const p = peers.get(uid);
+    if (p) {
+      peers.delete(uid);
+      tell(p, {t:'blocked'});
+      p.ws.close(4003,'Game access closed');
+    }
+  }
+  async function check(p) {
+    if (peers.get(p.uid) !== p) return false;
+    if (await verifyMember(p.req) !== p.uid || await chat.blocked(p.uid)) {
+      if (peers.get(p.uid) === p) drop(p.uid);
+      return false;
+    }
+    return peers.get(p.uid) === p;
+  }
+  async function refresh(p, channel = room(p)) {
+    if (p.staff) p.staff = (await identify(p.uid,p.req)).staff === true;
+    const data = await chat.snapshot(p,channel);
+    if (peers.get(p.uid) === p && room(p) === channel) tell(p,data);
+  }
+  function lobby(p) {
+    const v = race.view(p.uid);
+    tell(p,v);
+    const channel = room(p);
+    if (channel !== p.channel) {
+      p.channel = channel;
+      refresh(p,channel).catch(()=>p.ws.close(1011));
+    }
+    if (v.state !== 'racing' || !race.heat) p.round = null;
+  }
+  async function command(p,m) {
+    if (!await check(p)) return;
+    if (m.t === 'join') {
+      if (await canSave() !== true) return tell(p,PAUSED);
+      if (peers.get(p.uid) !== p) return;
+      if (!race.join(p.uid,m.avatar,m.live===true)) return tell(p,{t:'notice',join:true,error:'That did not work. Please try again.'});
+      p.hoops = false;
+    } else if (m.t === 'leave') race.leave(p.uid);
+    else if (m.t === 'hoops') p.hoops = m.open === true;
+    else {
+      const channel = room(p);
+      if (channel !== m.room) return;
+      // Only staff can moderate. Verify permissions again at the action.
+      p.staff = (await identify(p.uid,p.req)).staff === true;
+      if (peers.get(p.uid) !== p || room(p) !== channel) return;
+      const res = await chat.handle(p,channel,m);
+      if (res.blocked) drop(res.blocked);
+      if (res.reply) tell(p,res.reply);
+      if (res.changed || res.blocked) for (const q of peers.values())
+        if (room(q) === channel || q.staff) refresh(q).catch(()=>q.ws.close(1011));
+      return;
+    }
+    lobby(p);
+  }
+  function hear(p, raw, binary) {
+    if (peers.get(p.uid) !== p || binary) return;
+    const at = now();
+    if (at - p.window >= 1000) { p.window = at; p.count = 0; }
+    if (++p.count > 60) return p.ws.close(1008);
+    let m;
+    try { m=JSON.parse(String(raw)); } catch { return; }
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'ping') return tell(p,{t:'pong',c:Number(m.c)||0});
+    if (m.t === 'input' || m.t === 'fire') return race.control(p.uid,m);
+    if (!['join','leave','hoops','say','report','del','review','block'].includes(m.t)) return;
+    if (p.jobs >= 12) return;
+    p.jobs++;
+    p.work = p.work.then(()=>command(p,m)).catch(()=>p.ws.close(1011)).finally(()=>p.jobs--);
+  }
+
+  async function upgrade(req, raw, head) {
+    const reject = status => raw.end('HTTP/1.1 '+status+' Rejected\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
     try {
-      const method = req.method || "GET";
-      if (url.search) fail("UNKNOWN_ROUTE");
-      if (url.pathname === GAME_ONLINE) {
-        if (method !== "GET" && method !== "HEAD") fail("METHOD_NOT_ALLOWED");
-        const content = await readPage();
-        res.writeHead(200, { ...safeHeaders, "content-type": "text/html; charset=utf-8" });
-        return res.end(method === "HEAD" ? undefined : gamePage(content));
+      if (!origin() || req.headers.origin !== origin()) return reject(403);
+      const uid = await verifyMember(req);
+      if (!uid) return reject(401);
+      if (await chat.blocked(uid)) return reject(403);
+      const info = await identify(uid,req);
+      if (peers.size >= 600) return reject(429);
+      if (raw.destroyed) return;
+      wss.handleUpgrade(req,raw,head,ws=>{
+        const previous = peers.get(uid);
+        const p = {uid,req,ws,name:info.name,staff:info.staff===true,work:Promise.resolve(),jobs:0,
+          alive:true,window:now(),count:0,channel:null,round:null,hoops:false};
+        peers.set(uid,p);
+        grace.delete(uid);
+        previous?.ws.close(4001,'Another tab connected');
+        ws.on('error',()=>ws.terminate());
+        ws.on('pong',()=>{ p.alive=true; });
+        ws.on('message',(raw,binary)=>hear(p,raw,binary));
+        ws.on('close',()=>{
+          if (peers.get(uid) !== p) return;
+          peers.delete(uid);
+          if (race.clock.forMember(uid).state === 'racing') grace.set(uid,now()+10000);
+          else race.leave(uid);
+        });
+        lobby(p);
+      });
+    } catch { if (!raw.destroyed) reject(403); }
+  }
+  // A successful in-memory write can still be waiting for a disk or DB
+  // commit. Batch one flush per heat and keep retrying the same award IDs.
+  function receipt({uid,...row}, delayed = false) {
+    const p=peers.get(uid);
+    if (!p || p.lastResult !== row.raceId) return;
+    tell(p,{t:'result',...row,tokens:delayed ? null : row.tokens});
+  }
+  async function credit(key, job) {
+    if (job.busy || now() < job.retry) return;
+    job.busy = true;
+    try {
+      await Promise.all(job.rows.map(row=>award(row)));
+      await confirmAwards();
+      pending.delete(key);
+      for (const row of job.rows) receipt(row);
+    } catch {
+      if (!job.retry) {
+        for (const row of job.rows) receipt(row,true);
+        console.error('Game token save deferred');
       }
-
-      const route = url.pathname.slice(API.length);
-      if (route !== "join" && route !== "state" && !actions.has(route)) fail("UNKNOWN_ROUTE");
-      if (method !== (route === "state" ? "GET" : "POST")) fail("METHOD_NOT_ALLOWED");
-      if (method === "POST") {
-        const expected = origin?.();
-        if (!expected) fail("GAME_UNAVAILABLE");
-        if (req.headers.origin !== expected) fail("BAD_ORIGIN");
-      }
-      const member = await verifyMember(req);
-      if (typeof member !== "string" || !member) fail("MEMBERSHIP_REQUIRED");
-      const race = getRace();
-      const stamp = now();
-      for (const [key, bound] of members) {
-        if (stamp - bound.touched > IDLE_MS) members.delete(key);
-      }
-      if (route === "join") {
-        const body = await requestBody(req);
-        const bound = members.get(member);
-        if (bound) {
-          try {
-            const state = race.state(bound.token);
-            bound.touched = stamp;
-            return json(res, 201, { token: bound.token, state });
-          } catch (error) {
-            if (error?.code !== "SESSION_REQUIRED") throw error;
-            members.delete(member);
-          }
-        }
-        if (members.size >= MAX_SESSIONS) fail("PILOT_FULL");
-        const result = race.join(body.alias, body.population);
-        members.set(member, { token: result.token, touched: stamp });
-        return json(res, 201, result);
-      }
-      const bound = members.get(member);
-      const token = /^Bearer ([A-Za-z0-9_-]{32})$/.exec(req.headers.authorization || "")?.[1];
-      if (!bound || !token || token !== bound.token) fail("SESSION_REQUIRED");
-      bound.touched = stamp;
-      return json(res, 200, route === "state"
-        ? race.state(token) : race.apply(token, route, await requestBody(req)));
-    } catch (error) {
-      if (res.destroyed || res.headersSent) return;
-      const code = error?.code;
-      if (error instanceof TournamentError) return json(res, statusFor(code), { error: code });
-      return json(res, 500, { error: "GAME_SERVER_ERROR" });
+      job.retry = now()+5000;
+    } finally {
+      job.busy = false;
     }
   }
-  return {
-    matches: pathname => pathname === GAME_ONLINE || pathname.startsWith(API) || guest.matches(pathname),
-    handle,
-    close: () => { if (ticker) clearInterval(ticker); guest.close(); },
-  };
+
+  let lastView = 0, nextFrame = 0, full = false, previousRound = null, wss;
+  function tick() {
+    const at = now();
+    for (const [uid, expiry] of grace) {
+      if (at < expiry) continue;
+      // Preserve completed places until settlement. If still offline in the
+      // lounge, release the seat before the next level.
+      if (race.heat?.seats.get(uid)?.sim.finished) continue;
+      race.leave(uid);
+      grace.delete(uid);
+    }
+    race.advance(at);
+    for (const uid of race.refused?.() ?? []) {
+      const p = peers.get(uid);
+      if (p) { lobby(p); tell(p,PAUSED); }
+    }
+    const results = race.drain();
+    for (const row of results) {
+      const p = peers.get(row.uid);
+      if (p) p.lastResult=row.raceId;
+      if (!row.tokens) { receipt(row); continue; }
+      if (!pending.has(row.raceId)) pending.set(row.raceId,{rows:[],retry:0});
+      pending.get(row.raceId).rows.push(row);
+    }
+    for (const [key,job] of pending) void credit(key,job);
+    if (results.length || at-lastView >= 1000 || previousRound !== race.heat) {
+      lastView = at;
+      if (previousRound !== race.heat) nextFrame = at;
+      previousRound = race.heat;
+      for (const p of peers.values()) lobby(p);
+    }
+    const h = race.heat;
+    if (!h) return;
+    // In a small field everybody hears about the others twice as often, and whoever was just bumped or hit by a rocket hears it at once.
+    const small = h.racers.length <= 20, news = h.shaken?.() ?? [], shaken = new Set(small ? news : []), due = at >= nextFrame;
+    if (!due && !shaken.size) return;
+    if (due) {
+      // A steady beat under timer jitter, skipping missed snapshots.
+      const beat = small ? 50 : 100;
+      nextFrame += (1 + Math.floor((at-nextFrame)/beat))*beat;
+      full = beat === 100 || !full;
+    }
+    const field = Buffer.from(JSON.stringify({t:'field',raceId:race.id,...h.frame()}));
+    for (const r of h.racers) {
+      const p = peers.get(r.uid);
+      if (!p || r.dnf || !due && (!shaken.has(r.uid) || p.round !== race.id)) continue;
+      if (p.ws.bufferedAmount > 32768) continue;
+      if (p.round !== race.id) {
+        p.round = race.id;
+        p.lastResult = null;
+        p.hoops = false;
+        tell(p,{ t:'start',raceId:race.id,seat:r.seat,seed:h.seed,track,
+          roster:h.racers.map(x=>[x.seat,x.avatar]) });
+      }
+      // Both messages leave in one go: half the work for the server, and they arrive together.
+      const line = p.ws._socket;
+      line?.cork?.();
+      if (p.ws.readyState===1) p.ws.send(field,{binary:false});
+      if (due && full || shaken.has(r.uid)) tell(p,{t:'self',raceId:race.id,tick:h.tick,...h.self(r)});
+      line?.uncork?.();
+    }
+  }
+
+  function install(http) {
+    if (wss) throw new Error('Race already installed');
+    wss = new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:false});
+    const on = (req,raw,head) => {
+      if (req.url === SOCKET) upgrade(req,raw,head);
+      else if (http.listenerCount('upgrade')===1) raw.destroy();
+    };
+    http.on('upgrade',on);
+    // 50 looks a second while a race is on or coming up. Members who only sit in the lobby need four, and with nobody here one is enough.
+    let updates=null, pace=0;
+    const keepPace=()=>{
+      const want = race.heat || race.resting !== true ? 20 : peers.size || grace.size || pending.size ? 250 : 1000;
+      if (want === pace) return;
+      pace = want; clearInterval(updates);
+      updates = setInterval(()=>{ tick(); keepPace(); },pace); updates.unref();
+    };
+    keepPace();
+    const auth=setInterval(()=>{
+      for(const p of peers.values()) {
+        if (!p.alive) { p.ws.terminate(); continue; }
+        p.alive=false; p.ws.ping();
+        check(p).catch(()=>p.ws.terminate());
+      }
+    },checkEvery);
+    auth.unref();
+    http.once('close',()=>{
+      clearInterval(auth); clearInterval(updates);
+      http.off('upgrade',on);
+      for(const p of peers.values()) p.ws.terminate();
+      wss.close();
+    });
+  }
+  return { install, blocked:chat.blocked, matches:url=>url===SOCKET };
 }

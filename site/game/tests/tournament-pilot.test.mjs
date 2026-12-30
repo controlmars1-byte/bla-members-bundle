@@ -29,7 +29,7 @@ async function fixture() {
     assert.equal(a.state.self.queued, true);
     assert.equal(a.state.room, null);
     const b = (await post("join", null, { alias: "Right Lane" })).out;
-    assert.equal(b.state.avatars.length, 8);
+    assert.equal(b.state.avatars.length, 13);
     assert.equal(b.state.room.roster.length, 2);
     const l = await get(a.token);
     assert.equal(l.room.id, b.state.room.id);

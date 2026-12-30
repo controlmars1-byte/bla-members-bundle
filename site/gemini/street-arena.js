@@ -121,7 +121,7 @@
     root.CKStreetHoop?.attach(stage, ball);
     paintTokens();
     fullScreen(shell);
-    img.src = "/art/ladder/street-steps-3.webp";
+    img.src = "/art/ladder/street-steps-4.webp";
   }
   // The treasure shows the game's own tokens. It has nothing to do with the website's Play Coins.
   let held = 0;
@@ -194,7 +194,7 @@
     document.addEventListener("keydown", (e) => { if (full && e.key === "Escape" && !document.querySelector(".sa-pop:not([hidden])")) set(false); });
     root.addEventListener("resize", () => arena.classList.toggle("is-turned", turned()));
     let from = null;
-    arena.addEventListener("pointerdown", (e) => { from = full && !e.target.closest("button,.sa-ball,.sa-pop,.sa-level") ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
+    arena.addEventListener("pointerdown", (e) => { from = full && !e.target.closest("button,.sa-ball,.sa-pop,.sa-level,.lc-chat") ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
     const end = (e) => {
       if (!from || e.pointerId !== from.id) return;
       const [x, y] = local(e.clientX - from.x, e.clientY - from.y); from = null;
@@ -211,7 +211,7 @@
     const x = (centre(Math.max(1, seatOf(shown) || shown.level || 1))[0] - VIEW[0]) / VIEW[2];
     let left = x * stage.offsetWidth - scroller.clientWidth / 2;
     // Low levels sit far left: slide over as far as the ball allows, so the treasure is in view too.
-    if (treasure && !treasure.hidden) left = Math.max(left, Math.min(0.84 * stage.offsetWidth - scroller.clientWidth, x * stage.offsetWidth - 48));
+    if (treasure && !treasure.hidden) left = Math.max(left, Math.min(stage.offsetWidth - scroller.clientWidth, x * stage.offsetWidth - 34));
     scroller.scrollTo({ left, behavior: smooth ? "smooth" : "auto" });
   }
   function news(text, state) {

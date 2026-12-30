@@ -1,5 +1,6 @@
+import { mediumFor, mediumId, asAltSelection } from './prop-choices.mjs';
 import { kingPropRows } from './king-props.mjs';
-import { cacheSessionSlate } from './slate-session-cache.mjs';
+
 import { resolveDefaultProp } from './default-prop-preview.mjs';
 import { paceMeterView } from './pace-meter.mjs';
 import { breakdownScorePresentation, propIndicatorTone } from './breakdown-style.mjs';
@@ -7,7 +8,7 @@ import { austinPropsPortraitFor } from './austin-props-portrait.mjs';
 import { curryPropsPortraitFor } from './curry-props-portrait.mjs';
 import { jokicPropsPortraitFor } from './jokic-props-portrait.mjs';
 import { hoodiePropsPortraitFor } from './hoodie-props-portraits.mjs';
-import { queenPicks, queenLeaders, queenResearchLabel, genuineQueenAlt, exactLineHitRate, proAltRowHtml, altAllGreen, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-10';
+import { queenPicks, queenLeaders, queenResearchLabel, eligibleAltPrice, genuineQueenAlt, exactLineHitRate, proAltRowHtml, altAllGreen, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-10';
 // COURT KINGZ — Dual-Mode (Beginner & Pro) Interactive Statistical Prop Board, 3D Cards & Universal Tray
 // Shares ONE verified statistical calculation engine (scoring.mjs + player-stats.mjs) across both modes.
 import {
@@ -57,6 +58,7 @@ import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 import { nativePortraitFor } from './approved-native-portraits.mjs?v=1';
 import { dvpMark } from './dvp-grade.mjs';
 import { createStableRenderer } from './stable-render.mjs';
+import { alike, moment, readList } from './fresh-list.mjs';
 
 const WATCHLIST_KEY = 'ck.stats.watchlist.v1';
 const LOCAL_LIST_KEY = 'ck.universal.props.v1';
@@ -226,7 +228,6 @@ const CK_QUALIFIED_KING_MURAL = `<img class="cks-qualified-king-mural" src="/cou
 function withQualifiedKingPortrait(avatar, mural) {
   return mural ? `<span class="cks-avatar-with-king">${avatar}${mural}</span>` : avatar;
 }
-const CK_CROWN_SVG = '<svg class="cks-crown-ico" viewBox="0 0 64 44" aria-hidden="true" focusable="false"><path fill="currentColor" d="M32 2c3 5 6 7 6 13 0 3-2 5-6 7-4-2-6-4-6-7 0-6 3-8 6-13zM6 8c5 3 9 7 9 13 0 2-1 4-3 5l-5-4c-2-3-2-9-1-14zm52 0c1 5 1 11-1 14l-5 4c-2-1-3-3-3-5 0-6 4-10 9-13zM8 30l8-5 8 5 8-8 8 8 8-5 8 5-3 10H11L8 30zm5 12h38v2H13v-2z"/><circle cx="20" cy="37" r="2" fill="#0b1a12"/><circle cx="32" cy="37" r="2.6" fill="#0b1a12"/><circle cx="44" cy="37" r="2" fill="#0b1a12"/></svg>';
 async function apiJson(path, method = 'GET', payload = undefined) {
   const opts = {
     method,
@@ -237,6 +238,10 @@ async function apiJson(path, method = 'GET', payload = undefined) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(payload);
   }
+  // A second tab may have signed in since the public shell loaded.
+  const publicResults = document.documentElement.dataset.ckOwner === 'guest' &&
+    path.split('?')[0] === 'court-kings/scorecard';
+  if (publicResults) Object.assign(opts, { credentials: 'omit', cache: 'no-store' });
   const res = await fetch(`/api/${path}`, opts);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -244,6 +249,7 @@ async function apiJson(path, method = 'GET', payload = undefined) {
     err.status = res.status;
     throw err;
   }
+  if (publicResults && data?.guest !== true) throw new Error('Public results unavailable');
   return data;
 }
 
@@ -259,7 +265,10 @@ function fetchSharedPlayerStats() {
     return sharedPlayerStatsPromise;
   }
   sharedPlayerStatsUntil = now + 60_000;
-  sharedPlayerStatsPromise = apiJson('court-kings/player-stats').catch(err => {
+  sharedPlayerStatsPromise = apiJson('court-kings/player-stats').then(stats => {
+    if (stats?.players?.length) sharedPlayerStatsUntil = Date.now() + 10 * 60_000; // season averages: they change after a night of games
+    return stats;
+  }).catch(err => {
     sharedPlayerStatsUntil = 0;
     throw err;
   });
@@ -396,8 +405,13 @@ function resolveActiveCourtZone(row, pickedZoneId) {
   return bestId;
 }
 
+function hasShotZoneData(row) {
+  return CK_ZONES.some(zone => (row.zoneMode !== 'three' || zone.isThree) &&
+    Number.isFinite(row.zones?.[zone.id]?.fga) && row.zones[zone.id].fga > 0);
+}
+
 function renderInteractiveCourtStage(row, pickedZoneId, isBeginner = false) {
-  if (!row.isScoringMarket) return '';
+  if (!hasShotZoneData(row)) return '';
   const z = row.zones || {};
   const side = row.side;
   const isThreeOnly = row.zoneMode === 'three';
@@ -652,7 +666,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   // Visitors see the same cards and breakdown as members; filters, slip and saving stay members-only.
-  const PUBLIC_PAGE = location.pathname.replace(/\/+$/, '') === '/props';
+  const guestPreview = () => document.documentElement.dataset.ckOwner === 'guest';
+  const memberActions = () => !guestPreview() && !guestVisitor();
+  const PUBLIC_PAGE = !guestPreview() && location.pathname.replace(/\/+$/, '') === '/props';
   const GUEST_BLOCKED_ACTS = new Set(['toggle-list','star','toggle-dock','toggle-slip','open-filters','toggle-filter','reset-filters','toggle-pro-alt','quick-start','ps-leaderboard','pick-market','sort-select','sort-col']);
   const GUEST_BLOCKED_VIEWS = new Set(['movers', 'mylist', 'watchlist']);
   const GUEST_BLOCKED_QS = new Set(['leaders', 'cushion', 'minutes_up', 'threes', 'form', 'defense', 'saved']);
@@ -711,8 +727,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     scorecardTab: 'all', // misses must be visible under the full-slate counts
     scorecardGrade: 'all',
     scorecardDate: '',
+    scorecardPinned: false,
     scorecardSignal: '',
     chartLineModeByProp: {},
+    mediumOfferByProp: {},
     savedBoardScrollY: 0,
     filtersScrollY: null,
     loading: true,
@@ -790,7 +808,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   const headerEl = document.createElement('header');
   headerEl.className = 'cks-topbar';
   headerEl.innerHTML = `
-    <h1 class="cks-sr-only">Court Kings</h1>
+    <h1 class="cks-sr-only">${guestPreview() && location.pathname === '/' ? 'COURT KINGZ NBA Player Props' : 'Court Kings'}</h1>
     <div class="cks-topbar-head">
       <div class="cks-top-actions">
         <div class="cks-search-filter-row">
@@ -983,6 +1001,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   container.replaceChildren(root);
 
   let scorecardRequest = 0;
+  const publicBoard = guestPreview();
+  let lastResultRequestAt = 0;
   let lastScorecardHtml = '';
   let lastScorecardPayload = '';
   function scorecardPayloadKey(data) {
@@ -996,27 +1016,30 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         hits: Array.isArray(data.hits) ? data.hits : [],
         allResults: Array.isArray(data.allResults) ? data.allResults : [],
         summary: data.summary || null,
+        settledHistory: data.settledHistory,
+        signalsBreakdown: data.signalsBreakdown,
       });
     } catch {
       return '';
     }
   }
+  let weekInFlight;
   let weekResultsAt = 0;
   async function loadWeekResults() {
-    if (guestVisitor() || Date.now() - weekResultsAt < 60000) return;
-    weekResultsAt = Date.now();
+    if (publicBoard || guestVisitor() || Date.now() - weekResultsAt < 55000) return;
     try {
       const week = await apiJson('court-kings/week-results');
       if (disposed || week?.ok !== true) return;
-      state.scorecardWeek = week;
-      render();
+      return week;
     } catch {
       weekResultsAt = 0;
     }
   }
   async function loadScorecardData(dateParam = state.scorecardDate) {
-    void loadWeekResults();
+    // Join overlapping requests. Publish the matching history and totals in one paint.
+    const totals = weekInFlight ??= loadWeekResults().finally(() => { weekInFlight = null; });
     const request = ++scorecardRequest;
+    lastResultRequestAt = Date.now();
     const dateMismatch = Boolean(
       dateParam && state.scorecardData?.slateDate && dateParam !== state.scorecardData.slateDate
     );
@@ -1034,8 +1057,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     try {
       const qs = dateParam ? `?date=${encodeURIComponent(dateParam)}` : '';
-      const res = await apiJson(`court-kings/scorecard${qs}`);
+      const [res, week] = await Promise.all([apiJson(`court-kings/scorecard${qs}`), totals]);
       if (disposed || request !== scorecardRequest) return;
+      if (guestPreview() !== publicBoard) return;
+      if (week) { state.scorecardWeek = week; weekResultsAt = Date.now(); }
       const payload = scorecardPayloadKey(res);
       const unchanged = Boolean(state.scorecardData) && payload === lastScorecardPayload;
       if (!unchanged) {
@@ -1047,7 +1072,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       }
       state.scorecardError = '';
       state.scorecardLoading = false;
-      if (initialLoad || !unchanged) render();
+      if (initialLoad || !unchanged || week) render();
     } catch (err) {
       if (disposed || request !== scorecardRequest) return;
       if (!state.scorecardData) {
@@ -1086,12 +1111,15 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   // Pro only: Alt Lines switch. On by default; the member's choice is kept on this device and never reaches Beginner.
+  function canSeePremium() {
+    return !guestVisitor() && Boolean(state.slate) && (document.documentElement.hasAttribute('data-ck-owner') ? state.slate.premiumSignals === true : state.slate.premiumSignals !== false);
+  }
   function proAltLinesOn() {
-    return state.mode === 'pro' && !guestVisitor() && state.proAltLines;
+    return state.mode === 'pro' && canSeePremium() && state.proAltLines;
   }
   // Top of the filters: Pro gets the one Remove Alt Lines switch here. Beginner, Queen and guests keep the count.
   function altSwitchOrCount(count, isBeginner) {
-    if (state.mode !== 'pro' || guestVisitor() || state.queenSignal) {
+    if (state.mode !== 'pro' || !canSeePremium() || state.queenSignal) {
       return `<div class="cks-sub" style="margin:0 0 8px;">${count} matching ${isBeginner ? 'results' : 'props'}</div>`;
     }
     const removed = !state.proAltLines;
@@ -1099,9 +1127,15 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
   // Queen shows the genuine alternate quote in both modes. Otherwise only Pro with Alt Lines on does.
   function rowAltLine(r) {
-    if (guestVisitor()) return '';
-    if (state.mode === 'pro') return state.queenSignal || proAltLinesOn() ? proAltRowHtml(r, sourceLogsOf(r), state.queenSignal ? 'Queen Alt Line' : 'Alt Line') : '';
-    return state.queenSignal ? queenResearchLabel(r) : '';
+    if (!canSeePremium()) return '';
+    if (!state.queenSignal && !proAltLinesOn()) return '';
+    const mid = !state.slate?.stale && mediumFor(r);
+    const name = state.queenSignal ? 'Queen Alt Line' : 'Alt Line';
+    const low = state.mode === 'pro'
+      ? proAltRowHtml(r, sourceLogsOf(r), mid ? 'Low' : name)
+      : queenResearchLabel(r, mid ? 'Low' : name);
+    if (!mid) return low;
+    return low + `<small class="cks-queen-research cks-mid-caption">Medium · Over ${esc(mid.line)} · ${esc(mid.decimalOdds.toFixed(2))} · ${esc(mid.bookmaker)}</small>`;
   }
   // The slate's own game logs keep the void markers that scoring removes.
   function sourceLogsOf(r) {
@@ -1124,7 +1158,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       if (state.threePmSignal) setFilterFlag('threePmSignal', false);
       if (state.arSignal) setFilterFlag('arSignal', false);
       state.market = 'all';
-      state.side = 'Both';
+      state.side = 'Over';
     }
     state[key] = val;
     const signalKeys = ['queenSignal', 'reboundSignal', 'blockSignal', 'stealSignal', 'kingSignal', 'threePmSignal', 'arSignal'];
@@ -1190,7 +1224,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         return !Number.isFinite(tip) || tip > nowMs;
       })
       .map(r => psContext.enrichRow(scorePropRow(r, { paceWindow: state.paceWindow, includePace: state.includePace })));
-    const combined = guestVisitor() ? [] : kingPropRows(state.slate, nowMs);
+    const combined = !canSeePremium() ? [] : kingPropRows(state.slate, nowMs);
     return { now, psContext, preScored, kingIds: new Set(combined.map(r => r.id)) };
   }
 
@@ -1258,13 +1292,18 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       idsOnly: allowedIds,
     }).map(r => {
       const rich = byId.get(r.id);
-      return rich ? { ...r, nbaStats: rich.nbaStats, toughEval: rich.toughEval, queenAltLine: r.queenAltLine || rich.queenAltLine || null } : r;
+      return rich ? { ...r, nbaStats: rich.nbaStats, toughEval: rich.toughEval, queenAltLine: r.queenAltLine || rich.queenAltLine || null, queenAltMedium: rich.queenAltMedium || null } : r;
     });
 
     const isAltListRow = r => Boolean(r?.isQueenAltLine === true || r?.isAltLine === true || r?.selectionKind === 'alt');
-    const visibleRanked = proAltLinesOn() && !state.queenSignal ? ranked : ranked.filter(r => !isAltListRow(r));
+    const visibleRanked = ranked.filter(r => !isAltListRow(r) || (proAltLinesOn() && !state.queenSignal && eligibleAltPrice(r.decimalOdds)));
 
     if (state.queenSignal) {
+      if (!canSeePremium()) {
+        const ids=new Set(state.slate.regularQueenIds || []);
+        ds.signalIds=ids;
+        return {ranked:visibleRanked.filter(r=>r.side==='over' && ids.has(r.id)),diagnostics,ds};
+      }
       const picks = queenPicks(visibleRanked, { postedRows: state.slate.props, includePace: state.includePace,
         slateStale: Boolean(state.slate?.stale), nowMs: ds.now.getTime(),
         leaders: ds.psContext.statsAvailable && state.statsData?.status === 'fresh' ? queenLeaders(state.statsData) : null });
@@ -1272,7 +1311,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return { ranked: picks, diagnostics, ds };
     }
     if (state.kingSignal) {
-      const picks = visibleRanked.filter(r => ds.kingIds.has(r.id));
+      const picks = visibleRanked.filter(r => r.side === 'over' && r.market === 'pts' && !isAltListRow(r) && ds.kingIds.has(r.id));
       ds.signalIds = ds.kingIds;
       return { ranked: picks, diagnostics, ds };
     }
@@ -1285,7 +1324,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         market: 'all',
       }).map(r => {
         const rich = preById.get(r.id);
-        return rich ? { ...r, nbaStats: rich.nbaStats, toughEval: rich.toughEval, queenAltLine: r.queenAltLine || rich.queenAltLine || null } : r;
+        return rich ? { ...r, nbaStats: rich.nbaStats, toughEval: rich.toughEval, queenAltLine: r.queenAltLine || rich.queenAltLine || null, queenAltMedium: rich.queenAltMedium || null } : r;
       });
       const sigMatches = signalPicks(fullSlateRanked, ds.psContext.statsAvailable ? state.statsData.players : [], {
         includePace: state.includePace, slateStale: Boolean(state.slate?.stale),
@@ -1388,6 +1427,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       decimalOdds: row.decimalOdds,
       americanOdds: row.americanOdds,
       bookmaker: row.bookmaker,
+      ...(row.isQueenAltLine ? { isQueenAltLine:true, selectionKind:'alt', altTier:row.altTier, quoteId:row.quoteId, quotedAt:row.quotedAt, source:row.source } : {}),
       score: row.score,
       rankDelta: row.rankDelta,
       coinEligible: row.coinEligible,
@@ -1661,6 +1701,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   // Presentation only: keep full qualification wording accessible; never alter the passed checks.
+  // Presentation only: keep full qualification wording accessible; never alter the passed checks.
   function renderCompactCardChecks(checks) {
     return checks.map(c => {
       const short = c === 'Green Matchup' ? 'Matchup' : c === 'Green Shot Zones' ? 'Zones' : c === 'Green Pace' ? 'Pace' : c.replace(/^(L5 \d+%) \(\d+\/\d+\)$/, '$1');
@@ -1669,10 +1710,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   // Two or three plain points about the player, on the Beginner card and in Player Details.
-  function renderThingsToKnow(r) {
+  function renderThingsToKnow(r, onCard = false) {
     const points = buildBeginnerConsiderations(r).slice(0, 3);
-    return points.length ? `
-      <div class="cks-know" data-testid="ck-things-to-know">
+    return points.length || onCard ? `
+      <div class="cks-know${onCard ? ' cks-card-know' : ''}" data-testid="ck-things-to-know">
         <div class="cks-bcard-consider-title">Things to know</div>
         <ul class="cks-bcard-consider">${points.map(c => `<li><span class="cks-dot is-${c.tone}" aria-hidden="true"></span><span>${esc(c.text)}</span></li>`).join('')}</ul>
       </div>` : '';
@@ -1725,7 +1766,22 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     `;
   }
 
-  // Desktop Beginner card, three across. Everything else about the player opens in Player Details.
+  function renderCardScore(score) {
+    const { value, label, tone } = breakdownScorePresentation(score);
+    return `<div class="cks-card-score is-${tone}">
+      <span class="cks-sr-only">Score</span>
+      <div class="cks-card-score-track"${value == null ? ' aria-hidden="true"' : ` role="meter" aria-label="Court Kings Score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"`}>
+        <span style="width:${value ?? 0}%"></span>
+      </div>
+      <strong>${label}</strong>
+    </div>`;
+  }
+
+  function renderCardZonesButton(r) {
+    return hasShotZoneData(r) ? `<button type="button" class="cks-btn cks-btn-touch cks-zones-action" data-act="open-mobile-breakdown" data-id="${esc(r.id)}">Zones</button>` : '';
+  }
+
+  // Beginner cards share one layout at every width.
   function renderBeginnerCard(r, selected, locallyQualifiedKing) {
     const b = r.breakdown;
     const ns = r.nbaStats;
@@ -1742,18 +1798,17 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const tile = (label, value, tone, title) =>
       `<div class="is-${tone}" title="${esc(title)}"><strong>${value}</strong><span>${label}</span></div>`;
     return `
-      <article class="cks-bcard cks-b3 ${r.isKingSignal ? 'is-king-signal' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-testid="ck-beginner-card" data-act="view-details" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" data-id="${esc(r.id)}" style="--card-team:${esc(NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed')};">
+      <article class="cks-bcard cks-b3 ${r.isKingSignal ? 'is-king-signal' : ''}" data-testid="ck-beginner-card" data-act="view-details" data-id="${esc(r.id)}" style="--card-team:${esc(NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed')};">
         <div class="cks-b3-top" data-testid="ck-card-teamhead">
-          <span class="cks-b3-score is-${scoreTone}"><span class="cks-sr-only">Rank </span>${rankArt(r.displayRank, { green: 'good', red: 'bad' }[scoreTone] || 'mid')} <b><span class="cks-sr-only">Score </span>${r.score.toFixed(1)}</b></span>
-          ${r.isPinnedTopGroup ? `<span class="cks-elite-stamp" role="img" aria-label="Elite Props" title="Elite Props: ${esc((r.topGroup?.passedChecks || []).join(' + '))}" data-testid="ck-pinned-badge"></span>` : ''}
-          <button type="button" class="cks-star ${starred ? 'is-on' : ''}" data-act="star" data-id="${esc(r.id)}" aria-label="Bookmark ${esc(r.player)}">${starred ? '★' : '☆'}</button>
+          <span class="cks-b3-score is-${scoreTone}"><span class="cks-sr-only">Rank </span>${rankArt(r.displayRank, { green: 'good', red: 'bad' }[scoreTone] || 'mid')} </span>
+          ${memberActions() ? `<button type="button" class="cks-star ${starred ? 'is-on' : ''}" data-act="star" data-id="${esc(r.id)}" aria-label="Bookmark ${esc(r.player)}">${starred ? '★' : '☆'}</button>` : ''}
         </div>
         <div class="cks-bcard-head">
           <div class="cks-player-cell">
-            ${withQualifiedKingPortrait(renderPlayerAvatar(r, 'cks-avatar-lg', state.view === 'rankings' ? 'beginner-card' : ''), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
+            ${withQualifiedKingPortrait(renderPlayerAvatar(r, 'cks-avatar-lg', 'beginner-card'), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
             <div>
               <div class="cks-player-name">
-                <span><button type="button" class="cks-b3-name" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button></span>
+                <span><button type="button" class="cks-b3-name cks-prop-player-label" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button></span>
                 ${r.questionable ? '<span class="cks-q-badge" title="Questionable on the injury report">Questionable</span>' : ''}
               </div>
               <div class="cks-b3-team">${esc(teamCityName(r.team))}</div>
@@ -1774,10 +1829,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ${tile('Last 5', l5.pct === null ? '—' : l5.pct + '%', heat(l5.pct === null ? NaN : l5.pct), l5.pct === null ? 'Not enough decided games' : `${l5.hits} of ${l5.decided} decided games`)}
         </div>
         ${state.ps.threePaMode && ns?.fg3aPerGame != null ? `<div class="cks-sub">3-point shots: <b>${ns.fg3aPerGame.toFixed(1)}</b> tried · <b>${ns.fg3mPerGame?.toFixed(1) ?? '—'}</b> made</div>` : ''}
-        ${renderThingsToKnow(r)}
-        <button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}" data-testid="ck-beginner-add-slip">
-          ${inList ? '✓ In Slip' : '<span class="cks-plus">+</span> Add to Slip'}
-        </button>
+        ${renderCardScore(r.score)}
+        ${renderThingsToKnow(r, true)}
+        <div class="cks-card-actions">
+          ${renderCardZonesButton(r)}
+          ${memberActions() ? `<button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}" data-testid="ck-beginner-add-slip">
+            ${inList ? '✓ In Slip' : '<span class="cks-plus">+</span> Add to Slip'}
+          </button>` : ''}
+        </div>
       </article>
     `;
   }
@@ -1800,16 +1859,16 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const thirdValue = selected.isScoringMarket ? b.zonePts : b.pacePts;
     const thirdTone = propIndicatorTone(thirdAvailable, thirdValue, 0.05);
     const ns = selected.nbaStats;
-    const altObj =
-      selected.side === 'over' &&
-      selected.queenAltLine &&
-      Number.isFinite(selected.queenAltLine.line) &&
-      Number.isFinite(selected.queenAltLine.decimalOdds) &&
-      selected.queenAltLine.decimalOdds > 1.001
-        ? selected.queenAltLine
-        : null;
+    const showZones = hasShotZoneData(selected);
+    const low = genuineQueenAlt(selected) ? selected.queenAltLine : null;
+    const medium = low && canSeePremium() && !state.slate?.stale ? mediumFor(selected) : null;
     const savedChartMode = state.chartLineModeByProp[selected.id];
-    const activeLineMode = altObj && savedChartMode === 'alt' ? 'alt' : 'main';
+    const mediumChanged = savedChartMode === 'medium' && (!medium ||
+      state.mediumOfferByProp[selected.id] !== mediumId(selected.id, medium));
+    const tier = medium && !mediumChanged && savedChartMode === 'medium' ? 'medium' :
+      low && savedChartMode === 'alt' ? 'alt' : 'main';
+    const altObj = tier === 'medium' ? medium : low;
+    const activeLineMode = tier === 'main' ? 'main' : 'alt';
     const mainLine = Number.isFinite(selected.line) ? selected.line : null;
     const activeLine = activeLineMode === 'alt' && altObj ? altObj.line : mainLine;
     const altOddsText = altObj
@@ -1827,25 +1886,20 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     // The Last Ten chart shows decimal prices.
     const chartOdds = (dec, other) => Number(dec) > 1 ? `$${Number(dec).toFixed(2)}` : other;
     const mainShortPrice = chartOdds(selected.decimalOdds, selected.americanOdds || '');
-    const altShortPrice = altObj ? chartOdds(altObj.decimalOdds, altObj.americanOdds || '') : '';
+    const altShortPrice = low ? chartOdds(low.decimalOdds, low.americanOdds || '') : '';
     const activeOddsText = activeLineMode === 'alt' && altObj ? altOddsText : oddsText;
     const activeBookmaker = activeLineMode === 'alt' && altObj ? (altObj.bookmaker || selected.bookmaker) : selected.bookmaker;
-    const activeSlipTarget =
-      activeLineMode === 'alt' && altObj
-        ? {
-            ...selected,
-            id: `${selected.id}::alt-${altObj.line}`,
-            line: altObj.line,
-            decimalOdds: altObj.decimalOdds,
-            americanOdds: altObj.americanOdds,
-            bookmaker: activeBookmaker,
-            isQueenAltLine: true,
-          }
-        : selected;
+    const activeSlipTarget = tier === 'main' ? selected : asAltSelection(selected,tier);
     const inList = slipCtrl.has(activeSlipTarget);
     const mainInList = slipCtrl.has(selected);
-    const altInList = Boolean(altObj) && slipCtrl.has({ ...selected, id: `${selected.id}::alt-${altObj.line}`, line: altObj.line,
-      decimalOdds: altObj.decimalOdds, americanOdds: altObj.americanOdds, bookmaker: altObj.bookmaker || selected.bookmaker, isQueenAltLine: true });
+    const altInList = Boolean(altObj) && slipCtrl.has(asAltSelection(selected,tier));
+    const tierName = tier === 'medium' ? 'Medium' : medium ? 'Low' : 'Alt';
+    const lineChoices = medium ? `<div class="cks-tier-options" role="group" aria-label="Choose a line" data-testid="ck-line-tiers">${[
+        ['alt','Low',low],['medium','Medium',medium],['main','Regular',selected]
+      ].map(([mode,label,q]) => `<button type="button" class="cks-tier-choice" data-act="pick-chart-line" data-mode="${mode}" data-id="${esc(selected.id)}"
+        aria-pressed="${tier===mode && !mediumChanged}" aria-label="${label} Over ${esc(q.line)}, ${esc(chartOdds(q.decimalOdds,q.americanOdds))} at ${esc(q.bookmaker || selected.bookmaker)}">
+        <small>${label}</small><strong>${esc(q.line)}</strong><span>${esc(chartOdds(q.decimalOdds,q.americanOdds))}</span><span>${esc(q.bookmaker || selected.bookmaker)}</span>
+      </button>`).join('')}</div>` : '';
     const isStarred = state.watchlist.has(selected.id);
     const statPlain = beginnerMarketLabel(selected.market, selected.marketLabel);
     const targetExplain = explainTargetLine({ side: selected.side, line: activeLine, marketId: selected.market });
@@ -1895,7 +1949,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       1
     );
     const mainLineBottomPct = mainLine == null ? null : Math.max(0, Math.min(100, (mainLine / maxLogVal) * 100));
-    const altLineBottomPct = altObj == null ? null : Math.max(0, Math.min(100, (altObj.line / maxLogVal) * 100));
+    const altLineBottomPct = low == null ? null : Math.max(0, Math.min(100, (low.line / maxLogVal) * 100));
+    const mediumBottom = medium ? (medium.line/maxLogVal)*100 : null;
     const logHits = evaluatedLogs.filter(g => g.activeOutcome === 'hit').length;
     const logMisses = evaluatedLogs.filter(g => g.activeOutcome === 'miss').length;
     const logDecisions = logHits + logMisses;
@@ -1926,10 +1981,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const propLineFirstBoxHtml = `
       <div class="cks-card-box cks-breakdown-line-plaque" data-testid="ck-breakdown-line-first">
         <div class="cks-breakdown-quote">
-          <strong><span class="${selected.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${selected.side === 'under' ? 'Under' : 'Over'} ${esc(activeLine ?? '—')}</span> ${esc(isBeginner ? statPlain : selected.marketLabel)}${activeLineMode === 'alt' && altObj ? ' <small class="cks-queen-alt-pill">~30% Alt</small>' : ''}</strong>
+          <strong><span class="${selected.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${selected.side === 'under' ? 'Under' : 'Over'} ${esc(activeLine ?? '—')}</span> ${esc(isBeginner ? statPlain : selected.marketLabel)}${activeLineMode === 'alt' && altObj ? ` <small class="cks-queen-alt-pill">${medium ? tierName : '~30% Alt'}</small>` : ''}</strong>
           <strong style="white-space:nowrap;">${esc(activeOddsText)}</strong>
         </div>
-        <div class="cks-sub">${activeBookmaker ? `Best listed price at ${esc(activeBookmaker)}` : esc(selected.source || 'Court Kingz Research')}${activeLineMode === 'alt' && altObj ? ` · Opening Over ${esc(mainLine)} (${esc(altObj.reductionPct)}% reduction)` : ''}${selected.coinEligible && activeLineMode === 'main' ? ' · <span class="cks-coin-tag">Coins Ready</span>' : ''}</div>
+        <div class="cks-sub">${activeBookmaker ? `Listed at ${esc(activeBookmaker)}` : esc(selected.source || 'Court Kingz Research')}${activeLineMode === 'alt' && altObj ? ` · Opening Over ${esc(mainLine)} (${esc(altObj.reductionPct)}% reduction)` : ''}${selected.coinEligible && activeLineMode === 'main' ? ' · <span class="cks-coin-tag">Coins Ready</span>' : ''}</div>
         <div class="cks-bcard-target-plain" data-testid="ck-detail-target-rule" style="margin-top:6px;">${esc(targetExplain.short || targetExplain.body)}</div>
         ${tilesInDetails ? renderBeginnerStatTiles(selected) : ''}
         ${isBeginner ? renderThingsToKnow(selected) : ''}
@@ -1963,11 +2018,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                       : 'Awaiting game logs'
           }</span>
         </div>
-        <p class="cks-sub cks-breakdown-alt-note">${altObj ? 'Tap a line on the chart, then press Add.' : 'No alternate line for this prop.'}</p>
+        ${lineChoices}
+        ${mediumChanged ? '<p role="status" class="cks-sub">Medium changed. Pick an available line again.</p>' : ''}
+        <p class="cks-sub cks-breakdown-alt-note">${medium ? 'Choose a line, then press Add.' : altObj ? 'Tap a line on the chart, then press Add.' : 'No alternate line for this prop.'}</p>
         ${evaluatedLogs.length ? `
-          <div class="cks-l10-chart" style="--ck-log-count:${evaluatedLogs.length}" data-active-line-mode="${activeLineMode}">
+          <div class="cks-l10-chart" style="--ck-log-count:${evaluatedLogs.length}" data-active-line-mode="${tier}">
             ${mainLineBottomPct == null ? '' : `<button type="button" class="cks-l10-line is-main ${activeLineMode === 'main' ? 'is-selected' : ''}" style="bottom:${mainLineBottomPct}%" data-act="pick-chart-line" data-id="${esc(selected.id)}" data-mode="main" aria-pressed="${activeLineMode === 'main'}" title="Regular line ${selected.side === 'under' ? 'Under' : 'Over'} ${esc(mainLine)} (${esc(chartOdds(selected.decimalOdds, oddsText))})" aria-label="Select regular blue line ${selected.side === 'under' ? 'Under' : 'Over'} ${esc(mainLine)} (${esc(chartOdds(selected.decimalOdds, oddsText))})"><span class="cks-l10-line-tag">Reg ${esc(mainLine)}${mainShortPrice ? ' · ' + esc(mainShortPrice) : ''}</span></button>`}
-            ${altLineBottomPct == null ? '' : `<button type="button" class="cks-l10-line is-alt ${activeLineMode === 'alt' ? 'is-selected' : ''}" style="bottom:${altLineBottomPct}%" data-act="pick-chart-line" data-id="${esc(selected.id)}" data-mode="alt" aria-pressed="${activeLineMode === 'alt'}" title="Alternate ~${esc(altObj.reductionPct)}% reduced line Over ${esc(altObj.line)} (${esc(chartOdds(altObj.decimalOdds, altOddsText))})" aria-label="Select alternate green line Over ${esc(altObj.line)} (${esc(chartOdds(altObj.decimalOdds, altOddsText))})"><span class="cks-l10-line-tag">Alt ${esc(altObj.line)}${altShortPrice ? ' · ' + esc(altShortPrice) : ''}</span></button>`}
+            ${altLineBottomPct == null ? '' : `<button type="button" class="cks-l10-line is-alt ${tier === 'alt' ? 'is-selected' : ''}" style="bottom:${altLineBottomPct}%" data-act="pick-chart-line" data-id="${esc(selected.id)}" data-mode="alt" aria-pressed="${tier === 'alt'}" title="Alternate ~${esc(low.reductionPct)}% reduced line Over ${esc(low.line)} (${esc(altShortPrice)})" aria-label="Select alternate green line Over ${esc(low.line)} (${esc(altShortPrice)})"><span class="cks-l10-line-tag">${medium ? 'Low' : 'Alt'} ${esc(low.line)}${altShortPrice ? ' · ' + esc(altShortPrice) : ''}</span></button>`}
+            ${medium ? `<button type="button" class="cks-l10-line is-medium ${tier==='medium' ? 'is-selected' : ''}" style="bottom:${mediumBottom}%" data-act="pick-chart-line" data-id="${esc(selected.id)}" data-mode="medium" aria-pressed="${tier==='medium'}" aria-label="Select Medium Over ${esc(medium.line)} at ${esc(medium.bookmaker)}, ${esc(medium.decimalOdds.toFixed(2))}"><span class="cks-l10-line-tag">Med ${esc(medium.line)}</span></button>` : ''}
             ${evaluatedLogs
               .map((g, idx) => {
                 const hasStat = typeof g.stat === 'number' && Number.isFinite(g.stat);
@@ -1983,28 +2041,26 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ${pickedLog ? `<div class="cks-sub">${esc(pickedLog.date || 'Game')}${pickedLog.opp ? ` vs ${esc(pickedLog.opp)}` : ''}${pickedLog.minutes != null ? ` · ${pickedLog.minutes} min` : ''} · <b>${typeof pickedLog.stat === 'number' && Number.isFinite(pickedLog.stat) ? pickedLog.stat : '—'} ${esc(isBeginner ? statPlain.toLowerCase() : selected.marketLabel)}</b> (${pickedLog.activeOutcome === 'hit' ? 'HIT' : pickedLog.activeOutcome === 'miss' ? 'MISS' : pickedLog.activeOutcome === 'push' ? 'PUSH' : pickedLog.activeOutcome === 'void' ? 'VOID' : 'UNAVAILABLE'} vs ${esc(activeLine)})</div>` : ''}
         ` : `<div class="cks-sub">Recent game bars appear automatically when verified appearances load.</div>`}
         <div class="cks-breakdown-chart-slip-row">
-          <p class="cks-slip-pick" data-testid="ck-chart-picked-line" aria-live="polite">${activeLineMode === 'alt' && altObj ? 'Alt' : selected.side === 'under' ? 'Under' : 'Over'} ${esc(activeLine ?? '—')} ${esc(pickedStat)}</p>
-          <button type="button" class="cks-btn cks-slip-3d ${inList ? 'cks-btn-green' : ''}" data-act="toggle-list" data-id="${esc(selected.id)}" data-line-mode="${activeLineMode}" data-testid="ck-chart-add-slip" aria-label="${inList ? 'Remove from slip:' : 'Add to slip:'} ${activeLineMode === 'alt' && altObj ? 'alternate ' : ''}${selected.side === 'under' ? 'Under' : 'Over'} ${esc(activeLine ?? '—')} ${esc(pickedStat)}, ${esc(activeOddsText)}${activeBookmaker ? ' at ' + esc(activeBookmaker) : ''}">${inList ? '✓ Added' : 'Add'}</button>
+          <p class="cks-slip-pick" data-testid="ck-chart-picked-line" aria-live="polite">${activeLineMode === 'alt' && altObj ? tierName : selected.side === 'under' ? 'Under' : 'Over'} ${esc(activeLine ?? '—')} ${esc(pickedStat)}</p>
+          ${memberActions() ? `<button type="button" class="cks-btn cks-slip-3d ${inList ? 'cks-btn-green' : ''}" data-act="toggle-list" data-id="${esc(selected.id)}" data-line-mode="${tier}" ${mediumChanged ? 'disabled' : ''} data-testid="ck-chart-add-slip" aria-label="${inList ? 'Remove from slip:' : 'Add to slip:'} ${activeLineMode === 'alt' && altObj ? 'alternate ' : ''}${selected.side === 'under' ? 'Under' : 'Over'} ${esc(activeLine ?? '—')} ${esc(pickedStat)}, ${esc(activeOddsText)}${activeBookmaker ? ' at ' + esc(activeBookmaker) : ''}">${inList ? '✓ Added' : 'Add'}</button>` : ''}
         </div>
       </div>
     `;
 
-    // A lone filtered Elite Props card opens up in place: the line details and the Last Ten chart.
     if (inline) return propLineFirstBoxHtml + last10BoxHtml;
 
     const heroTeamColor = NBA_TEAM_COLORS[String(selected.team || '').toUpperCase()] || '#7c3aed';
     return `
       <div class="cks-drawer-topbar">
-        <strong style="font-size:0.95rem;">${isBeginner ? 'Player details' : 'Prop breakdown'}</strong>
+        <strong style="font-size:0.95rem;">${isBeginner ? 'Player details' : 'Players cards'}</strong>
         <div style="display:flex;gap:6px;align-items:center;">
-          <button type="button" aria-pressed="${isStarred}" class="cks-star ${isStarred ? 'is-on' : ''}" data-act="star" data-id="${esc(selected.id)}" aria-label="Save to Watchlist">${isStarred ? '★' : '☆'}</button>
+          ${memberActions() ? `<button type="button" aria-pressed="${isStarred}" class="cks-star ${isStarred ? 'is-on' : ''}" data-act="star" data-id="${esc(selected.id)}" aria-label="Save to Watchlist">${isStarred ? '★' : '☆'}</button>` : ''}
           <button type="button" class="cks-btn cks-btn-sm cks-drawer-close-desktop" data-act="close-drawer" aria-label="Close prop breakdown"><span aria-hidden="true">×</span></button>
         </div>
       </div>
 
       <div class="cks-drawer-hero" style="--hero-team:${esc(heroTeamColor)};--bd-score:${heat.fill}%;" data-score-tone="${heat.tone}" data-testid="ck-breakdown-player-header">
         <div class="cks-drawer-hero-top">
-          ${selected.isPinnedTopGroup ? `<span class="cks-breakdown-elite">${CK_CROWN_SVG}<span>Elite<br>Props</span></span>` : ''}
           ${selected.isKingSignal ? CK_KING_SIGNAL_BADGE : ''}
           ${state.queenSignal ? `<span class="cks-breakdown-queen">${QUEEN_CROWN} Queen Alt Lines</span>` : ''}
         </div>
@@ -2022,11 +2078,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <span class="cks-breakdown-heat-badge" aria-hidden="true">${heat.label}</span>
         </div>
         <div class="cks-breakdown-slip-row">
-          <button type="button" class="cks-btn cks-btn-sm ${mainInList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(selected.id)}" data-line-mode="main">
+          ${memberActions() ? `<button type="button" class="cks-btn cks-btn-sm ${mainInList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(selected.id)}" data-line-mode="main">
             ${mainInList ? '<span class="cks-gfx-word">✓ In Slip</span>' : isBeginner ? '<span class="cks-gfx-word">Save Player</span>' : '<span class="cks-gfx-word">+ Add to Slip</span>'}
-          </button>
-          ${altObj && selected.side === 'over' ? `<button type="button" class="cks-btn cks-btn-sm ${altInList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(selected.id)}" data-line-mode="alt" aria-label="${altInList ? 'Remove from slip:' : 'Add to slip:'} alternate Over ${esc(altObj.line)}, ${esc(altOddsText)}">
-            ${altInList ? '<span class="cks-gfx-word">✓ Alt in Slip</span>' : '<span class="cks-gfx-word">+ Add Alt</span>'}
+          </button>` : ''}
+          ${memberActions() && altObj && selected.side === 'over' ? `<button type="button" class="cks-btn cks-btn-sm ${altInList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(selected.id)}" data-line-mode="${tier==='medium' ? 'medium' : 'alt'}" aria-label="${altInList ? 'Remove from slip:' : 'Add to slip:'} alternate Over ${esc(altObj.line)}, ${esc(altOddsText)}">
+            <span class="cks-gfx-word">${altInList ? '✓ ' + tierName + ' in Slip' : '+ Add ' + tierName}</span>
           </button>` : ''}
         </div>
         <div class="cks-drawer-hero-pills" aria-label="Quick matchup highlights">
@@ -2049,12 +2105,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
       ${last10BoxHtml}
 
-      ${selected.isScoringMarket ? `
-        <div class="cks-card-box cks-graffiti-shotzones" data-testid="ck-breakdown-shotzones-under-last10">
+      ${showZones ? `
+        <div class="cks-card-box cks-graffiti-shotzones" tabindex="-1" data-testid="ck-breakdown-shotzones-under-last10">
           <div class="cks-graffiti-sz-head">
             <span class="cks-sr-only">${isBeginner ? 'Where this player takes their shots' : 'Shot zones'}</span>
             <img class="cks-graffiti-sz-banner" src="/court-kings/court-art/Shot-Zones-Header.webp" alt="Shot Zones · Court-Kingz.com" width="851" height="382">
-            <span class="cks-graffiti-sz-pts ${b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesAvailable ? `${fmtSigned(b.zonePts)} pts` : 'Unavailable'}</span>
+            <span class="cks-graffiti-sz-pts ${b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}${b.zonesAvailable && !b.zonesSkipped ? '' : ' cks-sz-context'}">${b.zonesAvailable && !b.zonesSkipped ? `${fmtSigned(b.zonePts)} pts` : 'Context only'}</span>
           </div>
           ${renderInteractiveCourtStage(selected, state.pickedZoneId, isBeginner)}
           ${topZoneNote}
@@ -2225,9 +2281,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               <input type="checkbox" data-act="toggle-autotv" ${state.autoTvSync ? 'checked' : ''}> Auto-sync TV Mode
             </label>
             <button type="button" class="cks-btn cks-btn-sm" data-act="go-page" data-page="tv">Watch TV Mode ↗</button>
-            <button type="button" class="cks-btn cks-btn-sm cks-btn-gold" data-act="toggle-dock">
+            ${memberActions() ? `<button type="button" class="cks-btn cks-btn-sm cks-btn-gold" data-act="toggle-dock">
               ${state.dockOpen ? 'Hide Saved Tray' : isBeginner ? `Open Saved Tray (${items.length})` : `Open Multi & Kelly (${items.length})`}
-            </button>
+            </button>` : ''}
           </div>
         </div>
 
@@ -2253,7 +2309,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                         <li class="cks-tray-item">
                           <label style="display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer;">
                             <input type="checkbox" data-act="tick-leg" data-id="${esc(item.id)}" ${state.tickedIds.has(item.id) ? 'checked' : ''}>
-                            ${renderPlayerAvatar(item, 'cks-avatar-sm')}
+                            ${renderPlayerAvatar(item, 'cks-avatar-sm', 'props-drawer')}
                             <span>
                               <b>${esc(item.player)}</b> · <span class="${item.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${item.side === 'under' ? 'Under' : 'Over'} ${item.line}</span> ${esc(isBeginner ? beginnerMarketLabel(item.market, item.marketLabel) : item.marketLabel)}
                               <small class="cks-neu">(${esc(item.game)}${item.score != null ? ` · Score ${item.score}` : ''})</small>
@@ -2340,19 +2396,19 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                     </span>
                   </div>
                   ${state.coinsEnabled && !state.coinsAccount ? `
-                    <button type="button" class="cks-btn cks-btn-sm cks-btn-gold" data-act="open-coins">Open Free Coins Wallet</button>
+                    ${memberActions() ? `<button type="button" class="cks-btn cks-btn-sm cks-btn-gold" data-act="open-coins">Open Free Coins Wallet</button>` : ''}
                   ` : `
                     <div class="cks-field-row">
                       <label class="cks-field">
                         <span>Coins Stake</span>
                         <input type="number" step="1" min="1" value="${esc(state.coinsStake)}" data-act="coins-stake">
                       </label>
-                      <button type="button" class="cks-btn cks-btn-sm cks-btn-gold" data-act="stake-coins-single" ${!coinReadyLegs.length || state.busyAction ? 'disabled' : ''}>
+                      ${memberActions() ? `<button type="button" class="cks-btn cks-btn-sm cks-btn-gold" data-act="stake-coins-single" ${!coinReadyLegs.length || state.busyAction ? 'disabled' : ''}>
                         Stake Single (${coinReadyLegs.length})
-                      </button>
-                      <button type="button" class="cks-btn cks-btn-sm" data-act="stake-coins-multi" ${coinReadyLegs.length < 2 || state.busyAction ? 'disabled' : ''}>
+                      </button>` : ''}
+                      ${memberActions() ? `<button type="button" class="cks-btn cks-btn-sm" data-act="stake-coins-multi" ${coinReadyLegs.length < 2 || state.busyAction ? 'disabled' : ''}>
                         Stake Coins Multi
-                      </button>
+                      </button>` : ''}
                       <button type="button" class="cks-btn cks-btn-sm" data-act="go-page" data-page="slip">Bet Slip ↗</button>
                     </div>
                     ${renderInfoDropdown(
@@ -2655,13 +2711,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   // BEGINNER MODE FILTERS: 3D Category Tabs + Smart Paired Related Groups + Plain Everyday English
   function renderKingQueenFilters() {
     return `<div class="cks-side-pace">
-        <button type="button" class="cks-btn cks-btn-sm cks-king-filter" data-act="quick-filter" data-filter="kingSignal"
+        ${canSeePremium() ? `<button type="button" class="cks-btn cks-btn-sm cks-king-filter" data-act="quick-filter" data-filter="kingSignal"
           aria-pressed="${state.kingSignal}" title="King Props">
           ${CK_KING_CROWN_SVG} King Props${state.kingSignal ? ' ✓' : ''}
-        </button>
+        </button>` : ''}
         <button type="button" class="cks-btn cks-btn-sm cks-queen-filter" data-act="quick-filter" data-filter="queenSignal"
-          aria-pressed="${state.queenSignal}" title="Queen Alt Lines">
-          ${QUEEN_CROWN} Queen Alt Lines${state.queenSignal ? ' ✓' : ''}
+          aria-pressed="${state.queenSignal}" title="${canSeePremium() ? 'Queen Alt Lines' : 'Queen Signals'}">
+          ${QUEEN_CROWN} ${canSeePremium() ? 'Queen Alt Lines' : 'Queen Signals'}${state.queenSignal ? ' ✓' : ''}
         </button>
       </div>`;
   }
@@ -2689,35 +2745,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ` : `
           <div class="cks-side-pace-row">${renderWhatButton('score', 'What does Matchup Score mean?')}</div>
         `}
-        <button type="button" class="cks-btn cks-btn-sm" data-act="quick-filter" data-filter="blockSignal"
-          aria-pressed="${state.blockSignal}" title="Block Signal"
-          style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #c3a6ff;background:${state.blockSignal ? '#c3a6ff' : '#201538'};color:${state.blockSignal ? '#041624' : '#dac6ff'};">
-          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 22 7v10l-10 5-10-5V7L12 2Zm0 20V12L2 7m10 5 10-5" stroke-linejoin="round"/></svg>
-          Block Signal${state.blockSignal ? ' ✓' : ''}
-        </button>
-        <button type="button" class="cks-btn cks-btn-sm" data-act="quick-filter" data-filter="stealSignal"
-          aria-pressed="${state.stealSignal}" title="Steal Signal"
-          style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #ffc467;background:${state.stealSignal ? '#ffc467' : '#301f0b'};color:${state.stealSignal ? '#041624' : '#ffda93'};">
-          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 12V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-7a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v6l2-2c2-1 3 1 2 2l-5 7c-2 3-9 3-11-1l-4-7c-1-2 1-3 2-2l2 2Z" stroke-linejoin="round"/></svg>
-          Steal Signal${state.stealSignal ? ' ✓' : ''}
-        </button>
-        <button type="button" class="cks-btn cks-btn-sm cks-threePm-filter" data-act="quick-filter" data-filter="threePmSignal"
-          aria-pressed="${state.threePmSignal}" title="3PM Signal"
-          style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #81c784;background:${state.threePmSignal ? 'linear-gradient(180deg,#43a047,#2e7d32)' : '#0a2e0c'};color:${state.threePmSignal ? '#fff' : '#a5d6a7'};">
-          🏀 3PM Signal${state.threePmSignal ? ' ✓' : ''}
-        </button>
-        <button type="button" class="cks-btn cks-btn-sm cks-ar-filter" data-act="quick-filter" data-filter="arSignal"
-          aria-pressed="${state.arSignal}" title="A+R Signal"
-          style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #ef9a9a;background:${state.arSignal ? 'linear-gradient(180deg,#e53935,#b71c1c)' : '#2e0a0a'};color:${state.arSignal ? '#fff' : '#ef9a9a'};">
-          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14 2 9.27l6.91-1.01L12 2z" stroke-linejoin="round"/></svg>
-          A+R Signal${state.arSignal ? ' ✓' : ''}
-        </button>
-        <button type="button" class="cks-btn cks-btn-sm" data-act="quick-filter" data-filter="reboundSignal"
-          aria-pressed="${state.reboundSignal}" title="Rebound Signal"
-          style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #42dcfa;background:${state.reboundSignal ? '#42dcfa' : '#072333'};color:${state.reboundSignal ? '#041624' : '#72eaff'};">
-          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 12 19 5"/><circle cx="8" cy="15" r="1" fill="currentColor"/></svg>
-          Rebound Signal${state.reboundSignal ? ' ✓' : ''}
-        </button>
       </div>
     `;
     return renderCollapsibleSection('s00', '00', 'Over / Under & pace', state.queenSignal || state.reboundSignal || state.blockSignal || state.stealSignal || state.kingSignal || state.threePmSignal || state.arSignal || state.side !== 'Both' || !state.includePace || state.paceWindow !== 10, '', html);
@@ -3317,17 +3344,27 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   function renderFiltersSectionsHtml(ds, ranked, diagnostics, isBeginner) {
-    return renderKingQueenFilters() + renderViewsShortcutsSection(isBeginner) + (isBeginner
+    if (guestVisitor() && !guestPreview()) return '';
+    const sections = renderKingQueenFilters() + renderViewsShortcutsSection(isBeginner) + (isBeginner
       ? renderBeginnerFiltersHtml(ds, ranked, diagnostics)
       : renderProFiltersHtml(ds, ranked, diagnostics));
+    if (!guestPreview()) return sections;
+    // Public filters mirror the free layout. Private actions remain unavailable.
+    const preview = document.createElement('template');
+    preview.innerHTML = sections;
+    for (const field of preview.content.querySelectorAll('button,input,select,textarea')) {
+      field.disabled = true;
+      field.title = 'Sign in to use member filters';
+    }
+    return preview.innerHTML;
   }
 
   function renderInlineRailFilters(ds, ranked, diagnostics, totalActiveFilters, isBeginner) {
     if (state.filtersModalOpen && typeof window !== 'undefined' && window.innerWidth <= 1160) return '';
     return `
-      <div class="cks-rail-filters" aria-label="Filters and sorting">
+      <div class="cks-rail-filters" aria-label="Filters">
         <div class="cks-rail-head">
-          <span>Filters &amp; sorting${totalActiveFilters ? ` (${totalActiveFilters})` : ''}</span>
+          <span>Filters${totalActiveFilters ? ` (${totalActiveFilters})` : ''}</span>
           ${totalActiveFilters || state.q || state.market !== 'all' ? `<button type="button" class="cks-th-btn" style="color:var(--cks-gold);" data-act="reset-filters">${isBeginner ? 'Clear filters' : 'Reset all'}</button>` : ''}
         </div>
         ${altSwitchOrCount(ranked.length, isBeginner)}
@@ -3346,10 +3383,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (!state.filtersModalOpen) return '';
     return `
       <div class="cks-modal-backdrop cks-filters-backdrop" data-act="backdrop-close" data-testid="ck-filters-backdrop">
-        <div class="cks-modal cks-filters-dialog" role="dialog" aria-modal="true" aria-label="Filters and sorting" data-testid="ck-filters-dialog">
+        <div class="cks-modal cks-filters-dialog" role="dialog" aria-modal="true" aria-label="Filters" data-testid="ck-filters-dialog">
           <div class="cks-filters-dialog-head">
             <div>
-              <strong>Filters &amp; sorting${totalActiveFilters ? ` (${totalActiveFilters} active)` : ''}</strong>
+              <strong>Filters${totalActiveFilters ? ` (${totalActiveFilters} active)` : ''}</strong>
               ${altSwitchOrCount(ranked.length, isBeginner)}
             </div>
             <button type="button" class="cks-btn cks-btn-sm" data-act="close-modals" data-testid="ck-filters-close">Close</button>
@@ -3438,7 +3475,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (String(ps.l10RaMin || '').trim() !== '' && Number(ps.l10RaMin) > 0) {
       chips.push({ kind: 'ps:l10RaMin', label: isBeginner ? `Last 10 Reb+Ast ≥ ${ps.l10RaMin}` : `L10 RA ≥ ${ps.l10RaMin}/G` });
     }
-    if (state.queenSignal) chips.push({ kind: 'flag:queenSignal', label: 'Queen Alt Lines' });
+    if (state.queenSignal) chips.push({ kind: 'flag:queenSignal', label: canSeePremium() ? 'Queen Alt Lines' : 'Queen Signals' });
     if (state.reboundSignal) chips.push({ kind: 'flag:reboundSignal', label: 'Rebound Signal' });
     if (state.blockSignal) chips.push({ kind: 'flag:blockSignal', label: 'Block Signal' });
     if (state.stealSignal) chips.push({ kind: 'flag:stealSignal', label: 'Steal Signal' });
@@ -3488,18 +3525,17 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const priceLabel = formatCardDecimalOdds(r);
     const rowContextHtml = renderNbaRowContext(r, state.ps);
     return `
-      <tr class="cks-row ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-row' : ''}" data-act="select-row" data-id="${esc(r.id)}" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}">
+      <tr class="cks-row ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''}" data-act="select-row" data-id="${esc(r.id)}">
         <td style="white-space:nowrap;">
           <span class="cks-neu">${r.displayRank}</span>
-          <button type="button" class="cks-star ${starred ? 'is-on' : ''}" data-act="star" data-id="${esc(r.id)}" aria-label="Star ${esc(r.player)}">${starred ? '★' : '☆'}</button>
+          ${memberActions() ? `<button type="button" class="cks-star ${starred ? 'is-on' : ''}" data-act="star" data-id="${esc(r.id)}" aria-label="Star ${esc(r.player)}">${starred ? '★' : '☆'}</button>` : ''}
         </td>
         <td>
           <div class="cks-player-cell">
-            ${withQualifiedKingPortrait(renderPlayerAvatar(r, '', state.view === 'rankings' ? 'pro-desktop-row' : ''), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
+            ${withQualifiedKingPortrait(renderPlayerAvatar(r, '', 'pro-desktop-row'), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
             <div>
               <div class="cks-player-name">
-                <span>${`<button type="button" class="cks-pro-name-link" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button>`}</span>
-                ${r.isPinnedTopGroup ? `<span class="cks-top-pin-tag cks-elite-stamp" role="img" aria-label="Elite Props" title="Elite Props: ${esc((r.topGroup?.passedChecks || []).join(' + '))}"></span>` : ''}
+                <span>${`<button type="button" class="cks-pro-name-link cks-prop-player-label" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button>`}</span>
                 <small class="cks-neu">${esc(teamCityName(r.team))}</small>
                 ${r.questionable ? '<span class="cks-q-badge" title="Questionable on the injury report">Questionable</span>' : ''}
                 ${r.coinEligible ? '<span class="cks-coin-tag">Coins</span>' : ''}
@@ -3519,15 +3555,15 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <td><span class="${paceTone}" data-ck-indicator="${propIndicatorTone(state.includePace && b.paceAvailable, b.pacePts, 0.05)}">${!b.paceAvailable ? '—' : fmtSigned(b.pacePts)}</span></td>
         <td>${fmtRankDelta(r.rankDelta)}</td>
         <td style="text-align:right;">
-          <span class="cks-score-cell">
-            <span class="cks-score-val" data-ck-indicator="${breakdownScorePresentation(r.score).tone}">${breakdownScorePresentation(r.score).label}</span>
-            <span class="cks-score-bar ${r.score > 60 ? 'is-hi' : r.score >= 50 ? 'is-low' : 'is-bad'}"><span style="width:${Math.round(r.score)}%"></span></span>
-          </span>
+          ${renderCardScore(r.score)}
         </td>
-        <td style="text-align:right;">
-          <button type="button" class="cks-btn cks-btn-sm cks-compact-slip ${inList ? 'cks-btn-green' : ''}" data-act="toggle-list" data-id="${esc(r.id)}">
-            ${inList ? '✓ In Slip' : '+ Add'}
-          </button>
+        <td class="cks-table-card-actions">
+          <div class="cks-card-actions">
+            ${renderCardZonesButton(r)}
+            ${memberActions() ? `<button type="button" class="cks-btn cks-btn-sm cks-compact-slip ${inList ? 'cks-btn-green' : ''}" data-act="toggle-list" data-id="${esc(r.id)}">
+              ${inList ? '✓ In Slip' : '+ Add'}
+            </button>` : ''}
+          </div>
         </td>
       </tr>
     `;
@@ -3542,9 +3578,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const heatPct = Number.isFinite(r.score) ? Math.max(0, Math.min(100, r.score)) : null;
     const heatTone = heatPct == null ? 'unknown' : heatPct > 60 ? 'green' : heatPct >= 50 ? 'amber' : 'red';
     return `
-      <article class="cks-mcard ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-act="view-details" data-id="${esc(r.id)}" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" style="--card-team:${esc(cardTeamColor)};">
+      <article class="cks-mcard ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''}" data-act="view-details" data-id="${esc(r.id)}" style="--card-team:${esc(cardTeamColor)};">
         <div class="cks-card-teamhead" data-testid="ck-card-teamhead">
-          <strong>${esc(teamCityName(r.team))}${r.isPinnedTopGroup ? ` <span class="cks-card-crown" title="Elite Props" aria-label="Elite Props">${CK_CROWN_SVG}</span>` : ''}</strong>
+          <strong>${esc(teamCityName(r.team))}</strong>
           <span class="cks-rank-pill">${rankArt(r.displayRank, heatTone === 'green' ? 'good' : heatTone === 'red' ? 'bad' : 'mid')}</span>
         </div>
         ${r.isPinnedTopGroup ? `
@@ -3554,10 +3590,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ` : ''}
         <div class="cks-mcard-top">
           <div class="cks-player-cell">
-            ${withQualifiedKingPortrait(renderPlayerAvatar(r, '', state.view === 'rankings' ? 'pro-mobile-card' : ''), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
+            ${withQualifiedKingPortrait(renderPlayerAvatar(r, '', 'pro-mobile-card'), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
             <div>
               <div class="cks-player-name">
-                <span>${esc(r.player)}</span>
+                <span class="cks-prop-player-label">${esc(r.player)}</span>
                 ${r.questionable ? '<span class="cks-q-badge" title="Questionable on the injury report">Questionable</span>' : ''}
                 ${r.coinEligible ? '<span class="cks-coin-tag">Coins</span>' : ''}
               </div>
@@ -3575,22 +3611,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <span>Zones: <b class="${!b.zonesSkipped && b.zonesAvailable && b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesSkipped ? '<span aria-hidden="true">N/A</span><span class="cks-sr-only">Shot zones not applicable to this market</span>' : !b.zonesAvailable ? 'Unavailable' : fmtSigned(b.zonePts)}</b></span>
           <span>Pace: <b data-ck-indicator="${propIndicatorTone(state.includePace && b.paceAvailable, b.pacePts, 0.05)}">${b.paceAvailable ? fmtSigned(b.pacePts) : '—'}</b></span>
         </div>
-        <div class="cks-mobile-heat" data-heat-tone="${heatTone}" style="--ck-fill:${heatPct ?? 0}%">
-          <div class="cks-mobile-heat-row">
-            <span>Score Heat</span>
-            <b>${heatPct == null ? 'Unavailable' : heatPct.toFixed(1)}</b>
-          </div>
-          <div class="cks-mobile-heat-bar"${heatPct == null ? ' aria-hidden="true"' : ` role="meter" aria-label="Score Heat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${heatPct}"`}>
-            <i aria-hidden="true" style="width:var(--ck-fill)"></i>
-            <span class="cks-heat-tick" style="--tick:50%" aria-hidden="true">50</span>
-            <span class="cks-heat-tick" style="--tick:60%" aria-hidden="true">60</span>
-          </div>
-        </div>
-        <div class="cks-mcard-actions">
-          <button type="button" class="cks-btn cks-btn-touch cks-zones-action" style="flex:1;" data-act="open-mobile-breakdown" data-id="${esc(r.id)}">Zones</button>
-          <button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" style="flex:1;" data-act="toggle-list" data-id="${esc(r.id)}">
+        ${renderCardScore(r.score)}
+        ${renderThingsToKnow(r, true)}
+        <div class="cks-mcard-actions cks-card-actions">
+          ${renderCardZonesButton(r)}
+          ${memberActions() ? `<button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}">
             ${inList ? '✓ In Slip' : '<span class="cks-plus">+</span> Add to Slip'}
-          </button>
+          </button>` : ''}
         </div>
       </article>
     `;
@@ -3604,7 +3631,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     captureOpenDrops();
     state.mode = getExperienceMode();
     const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 760;
-    const isBeginner = state.mode === 'beginner' && !isMobileViewport;
+    const showBeginnerCards = state.mode === 'beginner';
+    const isBeginner = showBeginnerCards && !isMobileViewport;
 
     // Separate Postgame Prop Scorecard sub-page (reachable from Court Kings without adding a main nav tab)
     if (state.subPage === 'scorecard') {
@@ -3620,6 +3648,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         error: state.scorecardError,
         tab: state.scorecardTab,
         gradeFilter: state.scorecardGrade,
+        selectedWeek: state.resultsWeek,
         selectedDate: state.scorecardDate,
         selectedSignal: state.scorecardSignal,
         isBeginner,
@@ -3677,10 +3706,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       slateStale: Boolean(state.slate?.stale),
       pinByDefault,
     });
-    const orderedRows = pinKingSignal(partitioned.ordered, ds.kingIds);
+    const orderedRows = pinByDefault
+      ? [...pinKingSignal(partitioned.pinned, ds.kingIds), ...pinKingSignal(partitioned.remaining, ds.kingIds)]
+      : partitioned.ordered;
     const visible = orderedRows.slice(0, state.visibleLimit);
-    const visiblePinned = pinByDefault ? visible.filter(r => r.isPinnedTopGroup) : [];
-    const visibleRemaining = pinByDefault ? visible.filter(r => !r.isPinnedTopGroup) : visible;
     const uniquePlayers = new Set(orderedRows.map(r => r.playerKey || r.player)).size;
 
     const explicitSelection = orderedRows.find(r => r.id === state.explicitSelectedId);
@@ -3766,11 +3795,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         : `<div class="cks-sub" style="padding:4px 0;text-align:center;width:100%;">Upcoming NBA games appear here automatically as schedules post.</div>`;
     }
 
-    const activeChips = buildActiveFilterChips(ds.now, isBeginner);
+    const unavailable = !state.loading && !state.error && !visible.length && (state.kingSignal || state.queenSignal);
+    const activeChips = unavailable ? [] : buildActiveFilterChips(ds.now, isBeginner);
     const conflicts = collectConflictExplanations(diagnostics, orderedRows.length, ds, isBeginner);
 
     stableBody.render(`
-      <div class="cks-grid ${isBeginner ? 'is-beginner' : ''}">
+      <div class="cks-grid ${showBeginnerCards ? 'is-beginner' : ''}">
         <!-- Left Navigation & Zero-Scrollbar Simple-English / Pro Filters Rail -->
         <aside class="cks-rail" aria-label="Court Kings views and filters">
           ${PUBLIC_PAGE ? '' : renderInlineRailFilters(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}
@@ -3817,6 +3847,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <div class="cks-card-box"><p role="status" style="margin:0;">Loading Court Kings player statistics…</p></div>
           ` : state.error ? `
             <div class="cks-card-box"><p role="alert" style="margin:0;color:var(--cks-red);">${esc(state.error)}</p></div>
+          ` : unavailable ? `
+            <div role="status" data-testid="ck-props-unavailable" style="display:grid;place-items:center;padding:12px 0;">
+              <img src="/court-kings/scorecard-art/${state.kingSignal ? 'King' : 'Queen'}-Unavailable.webp"
+                alt="${state.kingSignal ? 'Court-Kingz Props unavailable' : canSeePremium() ? 'Queen Alt Lines unavailable' : 'Queen Signals unavailable'}"
+                style="display:block;width:min(100%,680px);height:auto;max-height:clamp(220px,40vh,410px);object-fit:contain;">
+            </div>
           ` : !visible.length ? `
             <div class="cks-card-box">
               <p style="margin:0 0 8px;font-weight:600;">${isBeginner ? 'No players match your selected filters right now.' : 'No props match your active filters right now.'}</p>
@@ -3828,29 +3864,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               `).join('') : `<p class="cks-sub" style="margin:0 0 10px;">${state.slate.props.length === 0 ? 'No active pre-game NBA targets are posted yet for this window. Court Kings refreshes automatically every 15 minutes as the next NBA schedule opens.' : 'Clear filters or switch Over / Under / Both to see all available players.'}</p>`}
               ${activeFilterCount || state.q || state.market !== 'all' || state.view !== 'rankings' ? `<button type="button" class="cks-btn cks-btn-sm" data-act="reset-filters">${isBeginner ? 'Clear filters' : 'Reset filters'}</button>` : ''}
             </div>
-          ` : isBeginner ? `
-            <!-- BEGINNER MODE: Clean 3D Guided Player Cards with Pinned Top Group -->
+          ` : showBeginnerCards ? `
+            <!-- BEGINNER MODE: Clean 3D Guided Player Cards -->
             <div data-testid="ck-beginner-results">
-              ${visiblePinned.length ? `
-                ${visiblePinned.length === 1 && visibleRemaining.length && (activeFilterCount || state.q || state.market !== 'all') ? `
-                <div class="cks-elite-solo" data-testid="ck-elite-solo">
-                  <div class="cks-bcard-grid">${renderBeginnerCard(visiblePinned[0], selected, ds.kingIds.has(visiblePinned[0].id))}</div>
-                  <div class="cks-drawer cks-breakdown-royal cks-elite-solo-details">${renderBreakdownPanel(visiblePinned[0], true, true)}</div>
-                </div>` : `
-                <div class="cks-bcard-grid" style="margin-bottom:14px;">
-                  ${visiblePinned.map(r => renderBeginnerCard(r, selected, ds.kingIds.has(r.id))).join('')}
-                </div>`}
-                ${visibleRemaining.length ? `
-                  <div class="cks-group-banner is-remaining" data-testid="ck-remaining-group-section">
-                    <span>Other Results (${partitioned.remaining.length})</span>
-                  </div>
-                ` : ''}
-              ` : ''}
-              ${visibleRemaining.length ? `
-                <div class="cks-bcard-grid">
-                  ${visibleRemaining.map(r => renderBeginnerCard(r, selected, ds.kingIds.has(r.id))).join('')}
+              <div class="cks-bcard-grid">
+                  ${visible.map(r => renderBeginnerCard(r, selected, ds.kingIds.has(r.id))).join('')}
                 </div>
-              ` : ''}
             </div>
 
             ${orderedRows.length > state.visibleLimit ? `
@@ -3859,7 +3878,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               </div>
             ` : ''}
           ` : `
-            <!-- PRO MODE: Desktop Dense Statistical Table with Pinned Top Group -->
+            <!-- PRO MODE: Desktop Dense Statistical Table -->
             <div class="cks-table-wrap" data-testid="ck-pro-table">
               <table class="cks-table">
                 <thead>
@@ -3871,37 +3890,18 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                     <th><button type="button" class="cks-th-btn" data-act="sort-col" data-col="pace">Pace ${state.sort === 'pace' ? (state.dir === 'asc' ? '↑' : '↓') : ''}</button></th>
                     <th><button type="button" class="cks-th-btn" data-act="sort-col" data-col="move">Rank Δ ${state.sort === 'move' ? (state.dir === 'asc' ? '↑' : '↓') : ''}</button></th>
                     <th style="text-align:right;"><button type="button" class="cks-th-btn" data-act="sort-col" data-col="score">Score ${state.sort === 'score' ? (state.dir === 'asc' ? '↑' : '↓') : ''}</button></th>
-                    <th style="text-align:right;">Slip</th>
+                    <th class="cks-table-card-actions">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${visiblePinned.length ? `
-                    ${visiblePinned.map(r => renderProTableRow(r, selected, ds.kingIds.has(r.id))).join('')}
-                    ${visibleRemaining.length ? `
-                      <tr class="cks-group-sep is-remaining" data-testid="ck-remaining-group-header">
-                        <td colspan="8">Remaining Props (${partitioned.remaining.length})</td>
-                      </tr>
-                    ` : ''}
-                  ` : ''}
-                  ${visibleRemaining.map(r => renderProTableRow(r, selected, ds.kingIds.has(r.id))).join('')}
+                  ${visible.map(r => renderProTableRow(r, selected, ds.kingIds.has(r.id))).join('')}
                 </tbody>
               </table>
             </div>
 
-            <!-- PRO MODE: Mobile App Touch Card Stack with Pinned Top Group -->
+            <!-- PRO MODE: Mobile App Touch Card Stack -->
             <div class="cks-mobile-cards">
-              ${visiblePinned.length ? `
-                ${visiblePinned.map(r => renderProMobileCard(r, selected, ds.kingIds.has(r.id))).join('')}
-                ${isMobileViewport && state.mode === 'beginner' && visiblePinned.length === 1 && visibleRemaining.length && (activeFilterCount || state.q || state.market !== 'all') ? `
-                  <div class="cks-elite-solo" data-testid="ck-elite-solo"><div class="cks-drawer cks-breakdown-royal cks-elite-solo-details">${renderBreakdownPanel(visiblePinned[0], true, true)}</div></div>
-                ` : ''}
-                ${visibleRemaining.length ? `
-                  <div class="cks-group-banner is-remaining">
-                    <span>Remaining Props (${partitioned.remaining.length})</span>
-                  </div>
-                ` : ''}
-              ` : ''}
-              ${visibleRemaining.map(r => renderProMobileCard(r, selected, ds.kingIds.has(r.id))).join('')}
+              ${visible.map(r => renderProMobileCard(r, selected, ds.kingIds.has(r.id))).join('')}
             </div>
 
             ${orderedRows.length > state.visibleLimit ? `
@@ -4002,14 +4002,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   function hydrateSessionCache() {
     try {
-      const rawSlate = sessionStorage.getItem(SLATE_SESSION_KEY);
-      if (rawSlate) {
-        const parsed = JSON.parse(rawSlate);
-        if (parsed?.data?.props && Date.now() - (parsed.at || 0) < 15 * 60_000) {
-          state.slate = parsed.data;
-          state.loading = false;
-        }
-      }
+      // A previous account's slate must never appear before server authorization.
+      sessionStorage.removeItem(SLATE_SESSION_KEY);
       const rawStats = sessionStorage.getItem(STATS_SESSION_KEY);
       if (rawStats) {
         const parsed = JSON.parse(rawStats);
@@ -4022,18 +4016,33 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   hydrateSessionCache();
 
+  // Nothing new came in. The cards are drawn again only when the clock changes them: a card goes when its game starts. Every five minutes to be sure.
+  let drawnFor = '', drawnAt = 0;
+  function drawNow() {
+    drawnFor = moment(state.slate, formatEtSlateDate);
+    drawnAt = Date.now();
+    render();
+  }
+  function stillTheSame() {
+    if (moment(state.slate, formatEtSlateDate) !== drawnFor || Date.now() - drawnAt > 5 * 60_000) drawNow();
+  }
+
+  let slateRequest = 0, homeSizing = null;
   function loadAllData() {
+    const attempt=++slateRequest;
     // Progressive independent fetches so slow NBA.com stats never block rendering the prop board
-    apiJson('court-kings/slate')
+    readList(state.slate)
       .then(slateRes => {
-        if (disposed) return;
+        if (disposed || attempt!==slateRequest) return;
+        if (slateRes === state.slate) return stillTheSame();
         if (slateRes && typeof slateRes === 'object') {
           state.slate = slateRes;
+          slipCtrl.reconcileSlate(slateRes);
           state.error = '';
-          cacheSessionSlate(() => sessionStorage, SLATE_SESSION_KEY, { ...slateRes, kingProps: undefined });
+          if (!canSeePremium()) state.kingSignal=false;
         }
         state.loading = false;
-        render();
+        drawNow();
       })
       .catch(err => {
         if (disposed) return;
@@ -4044,7 +4053,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
     fetchSharedPlayerStats()
       .then(statsRes => {
-        if (disposed) return;
+        if (disposed || statsRes === state.statsData) return;
         if (statsRes && typeof statsRes === 'object') {
           state.statsData = statsRes;
           try { sessionStorage.setItem(STATS_SESSION_KEY, JSON.stringify({ at: Date.now(), data: statsRes })); } catch {}
@@ -4078,7 +4087,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     apiJson('court-kings/list')
       .then(listRes => {
         if (disposed) return;
-        if (Array.isArray(listRes?.items) && listRes.items.length) {
+        if (Array.isArray(listRes?.items) && listRes.items.length && !alike(listRes.items, state.universalList)) {
           state.universalList = listRes.items;
           for (const item of state.universalList.slice(0, 4)) state.tickedIds.add(item.id);
           broadcastUniversalList();
@@ -4089,7 +4098,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
     apiJson('home')
       .then(homeRes => {
-        if (disposed || !homeRes?.sizing) return;
+        if (disposed || !homeRes?.sizing || alike(homeRes.sizing, homeSizing)) return;
+        homeSizing = homeRes.sizing;
         if (typeof homeRes.sizing.available === 'number' && homeRes.sizing.available > 0) {
           state.bankroll = homeRes.sizing.available;
         } else if (typeof homeRes.sizing.bankroll === 'number' && homeRes.sizing.bankroll > 0) {
@@ -4110,6 +4120,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     apiJson('blt')
       .then(bltRes => {
         if (disposed || !bltRes || typeof bltRes !== 'object') return;
+        if (alike([Boolean(bltRes.enabled), bltRes.account || null], [state.coinsEnabled, state.coinsAccount])) return;
         state.coinsEnabled = Boolean(bltRes.enabled);
         state.coinsAccount = bltRes.account || null;
         render();
@@ -4350,7 +4361,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const el = ev.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act;
-    if (guestVisitor() && GUEST_BLOCKED_ACTS.has(act)) {
+    if (guestVisitor() && GUEST_BLOCKED_ACTS.has(act) && !(guestPreview() && act === 'open-filters')) {
       ev.preventDefault();
       return;
     }
@@ -4396,22 +4407,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       const { ranked } = activeRankedRows();
       const row = ranked.find(r => r.id === el.dataset.id) || state.slate.props.find(r => r.id === el.dataset.id);
       if (row) {
-        const useAlt =
-          el.dataset.lineMode === 'alt' &&
-          row.side === 'over' &&
-          row.queenAltLine &&
-          Number.isFinite(row.queenAltLine.line);
-        const target = useAlt
-          ? {
-              ...row,
-              id: `${row.id}::alt-${row.queenAltLine.line}`,
-              line: row.queenAltLine.line,
-              decimalOdds: row.queenAltLine.decimalOdds,
-              americanOdds: row.queenAltLine.americanOdds,
-              bookmaker: row.queenAltLine.bookmaker || row.bookmaker,
-              isQueenAltLine: true,
-            }
-          : row;
+        const mode = el.dataset.lineMode;
+        const alt = mode === 'alt' || mode === 'medium';
+        if (alt && !genuineQueenAlt(row)) return;
+        if (mode === 'medium' && (!canSeePremium() || state.slate?.stale || !mediumFor(row) ||
+            state.mediumOfferByProp[row.id] !== mediumId(row.id, row.queenAltMedium))) return;
+        const target = alt ? asAltSelection(row,mode) : row;
+        if (!target) return;
         void toggleUniversalProp(target);
       }
       return;
@@ -4440,6 +4442,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       }
       render();
       filtersPortalEl.querySelector('.cks-drawer [data-act="close-drawer"]')?.focus({ preventScroll: true });
+      if (act === 'open-mobile-breakdown') {
+        const zonesPanel = filtersPortalEl.querySelector('[data-testid="ck-breakdown-shotzones-under-last10"]');
+        zonesPanel?.focus({ preventScroll: true });
+        zonesPanel?.scrollIntoView({ block: 'start' });
+      }
       return;
     }
     if (act === 'close-drawer') {
@@ -4611,28 +4618,33 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       state.savedBoardScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
       state.subPage = 'scorecard';
       setScorecardHash(true);
-      render();
+      state.scorecardData = null;
       if (typeof window !== 'undefined') window.scrollTo(0, 0);
-      void loadScorecardData(state.scorecardDate);
+      weekResultsAt = 0;
+      void loadScorecardData(state.scorecardPinned ? state.scorecardDate : '');
       return;
     }
     if (act === 'close-scorecard') {
       state.subPage = 'board';
       setScorecardHash(false);
       render();
+      loadAllData();
       if (typeof window !== 'undefined') {
         window.scrollTo(0, state.savedBoardScrollY || 0);
       }
       return;
     }
     if (act === 'refresh-scorecard') {
-      void loadScorecardData(state.scorecardDate);
+      weekResultsAt = 0;
+      void loadScorecardData(state.scorecardPinned ? state.scorecardDate : '');
       return;
     }
+    if (act === 'results-week') { state.resultsWeek = el.dataset.weekStart; render(); return; }
     if (act === 'scorecard-step-date') {
       const date = String(el.dataset.date || '');
-      if (!date || !state.scorecardData?.availableDates?.includes(date)) return;
+      if (date !== 'all' && !state.scorecardData?.availableDates?.includes(date)) return;
       state.scorecardDate = date;
+      state.scorecardPinned = Boolean(date);
       void loadScorecardData(date);
       return;
     }
@@ -4711,7 +4723,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (act === 'pick-log') { state.pickedLogIndex = Number(el.dataset.idx) || 0; render(); return; }
     if (act === 'pick-chart-line') {
       const pid = el.dataset.id || state.selectedId;
-      const mode = el.dataset.mode === 'alt' ? 'alt' : 'main';
+      const mode = ['alt','medium'].includes(el.dataset.mode) ? el.dataset.mode : 'main';
+      if (mode === 'medium') {
+        const prop = state.slate.props.find(p => p.id === pid);
+        const q = mediumFor(prop);
+        if (!q || !canSeePremium() || state.slate.stale) return;
+        state.mediumOfferByProp[pid] = mediumId(pid,q);
+      }
       if (pid) state.chartLineModeByProp[pid] = mode;
       render();
       return;
@@ -4857,8 +4875,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   const onChange = ev => {
     const el = ev.target;
     const act = el.dataset?.act;
+    if (act === 'results-week-picker') { state.resultsWeek = el.value; render(); return; }
     if (act === 'scorecard-date') {
       state.scorecardDate = String(el.value || '');
+      state.scorecardPinned = Boolean(state.scorecardDate);
       void loadScorecardData(state.scorecardDate);
     } else if (act === 'pace-window') {
       state.paceWindow = Number(el.value) === 5 ? 5 : 10;
@@ -4952,9 +4972,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const nextSub = readHashSubPage();
     if (nextSub !== state.subPage) {
       state.subPage = nextSub;
-      render();
-      if (nextSub === 'scorecard' && !state.scorecardData && !state.scorecardLoading) {
+      if (nextSub === 'scorecard') {
+        state.scorecardData = null;
         void loadScorecardData(state.scorecardDate);
+      } else {
+        render();
+        loadAllData();
       }
     }
   };
@@ -5115,9 +5138,19 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const active = document.activeElement;
     if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) && active.type !== 'checkbox' && active.type !== 'radio' && active.type !== 'button') return;
     // render() keeps the scroll position itself; never move the page again after the data arrives.
-    void loadAllData();
-    if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardDate);
+    if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardPinned ? state.scorecardDate : '');
+    else loadAllData();
   }
+  // A final may arrive without a dashboard event. Follow the latest slate
+  // unless the viewer explicitly selected a past date. Guests never load the member feed.
+  function refreshPublicResults() {
+    if (disposed || guestPreview() !== publicBoard || document.hidden || state.subPage !== 'scorecard' ||
+        Date.now() - lastResultRequestAt < 55000) return;
+    weekResultsAt = 0;
+    void loadScorecardData(state.scorecardPinned ? state.scorecardDate : '');
+  }
+  const resultTimer = window.setInterval(refreshPublicResults, 60000);
+  document.addEventListener('visibilitychange', refreshPublicResults);
   window.addEventListener('ck:live-refresh', onLiveRefresh);
   window.addEventListener('hashchange', onHashChange);
   window.addEventListener('popstate', onDrawerPopState);
@@ -5134,22 +5167,27 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   // Automatic 15-minute slate poll; filter & mode changes never trigger NBA.com or paid AI requests
   const pollTimer = window.setInterval(() => {
-    if (!document.hidden && !disposed) {
-      apiJson('court-kings/slate')
+    if (!document.hidden && !disposed && state.subPage !== 'scorecard') {
+      const attempt=++slateRequest;
+      readList(state.slate)
         .then(slate => {
-          if (!disposed && slate?.props) {
+          if (!disposed && attempt===slateRequest && slate === state.slate) return stillTheSame();
+          if (!disposed && attempt===slateRequest && slate?.props) {
+            if (slate.premiumSignals===false) state.kingSignal=false;
             state.slate = slate;
-            render();
+            slipCtrl.reconcileSlate(slate);
+            drawNow();
           }
         })
         .catch(() => {});
     }
   }, 15 * 60 * 1000);
 
-  render();
-  void loadAllData();
   if (state.subPage === 'scorecard') {
     void loadScorecardData(state.scorecardDate);
+  } else {
+    render();
+    loadAllData();
   }
 
   return () => {
@@ -5158,6 +5196,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     unlockBreakdownBackground();
     unsubSlip();
     window.clearInterval(pollTimer);
+    if (resultTimer !== null) window.clearInterval(resultTimer);
+    document.removeEventListener('visibilitychange', refreshPublicResults);
     root.removeEventListener('click', onClick);
     root.removeEventListener('keydown', onKeyDown);
     root.removeEventListener('input', onInput);

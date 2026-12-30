@@ -64,8 +64,11 @@ try {
         const response = await context.request.post(origin + "/api/auth/test-login", { headers: { origin }, data: { username: admin ? "boss@example.com" : "member@example.com", password } });
         assert.equal(response.status(), 200);
         await page.goto(origin + "/dashboard", { waitUntil: "domcontentloaded" });
-        const nav = page.locator(profile.isMobile ? ".mb-tabbar" : ".mb-side");
-        await nav.getByRole("button", { name: "Settings", exact: true }).click();
+        if (profile.isMobile) {
+          await page.locator(".mb-tabbar").getByRole("button", { name: "Settings", exact: true }).click();
+        } else {
+          await page.locator('#ck-public-nav nav:not(.ck-nav-drawer) a[data-ck-member-settings-tab]:visible, .mb-side button:visible').filter({ hasText: /^Settings$/i }).first().click();
+        }
         await page.getByTestId("settings-bot-ai-tabs").getByRole("tab", { name: "AI Watching", exact: true }).click();
         const area = page.locator('[data-box="live-alerts"]');
         const demo = area.getByTestId("rt-shot-chart-demo");

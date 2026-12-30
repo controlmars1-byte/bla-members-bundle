@@ -42,8 +42,11 @@ test('hostile text in a pick is shown as text, never as page code', async () => 
 });
 
 test('approved heading and art are in place', () => {
-  const head = html.match(/<h2 data-days-title>[\s\S]*?<\/h2>/)[0];
-  assert.match(head, /alt="AI LADDER CHALLENGE PROPS"/); assert.doesNotMatch(head, /Rocket|Tiffany/);
+  const head = html.match(/<h2 data-days-title[^>]*>[\s\S]*?<\/h2>/)[0];
+  assert.match(head, /aria-label="AI LADDER CHALLENGE PROPS"/); assert.doesNotMatch(head, /Rocket|Tiffany/);
+  assert.match(head, /class="lp-title-plaque"/);
+  assert.match(head, /data-ck-ball3d="lp-title-ball"/);
   for (const f of ['title', 'frame-hit', 'frame-neutral', 'prop-row', 'hit', 'pending', 'miss', 'void']) assert.ok(existsSync(new URL(`../site/art/ladder-props/${f}.webp`, import.meta.url)), f);
   assert.match(css, /repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.lp-title-plaque\s*\{/);
 });

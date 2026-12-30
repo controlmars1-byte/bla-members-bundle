@@ -19,6 +19,7 @@ const evidence=[
   ['rj barrett','2026-11-29','DEN','TOR','TOR'],
   ['rj barrett','2026-11-27','BKN','TOR','TOR'],
   ['rj barrett','2026-11-23','MIL','TOR','TOR'],
+  ['rj barrett','2026-11-20','TOR','DET','TOR'],
   ['rj barrett','2026-11-18','WAS','TOR','TOR'],
   ['alperen sengun','2026-10-28','HOU','MIL','HOU'],
   ['alperen sengun','2026-10-30','HOU','DAL','HOU'],

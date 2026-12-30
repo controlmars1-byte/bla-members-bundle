@@ -53,85 +53,75 @@ export function playTokens(saved, events, seats, nowMs) {
 export const mineOf = (s) => ({ tokens: s?.tokens || 0, best: s?.best || 0, used: s?.used || {}, cards: s?.cards || [] });
 export const rankTokens = (rows) => rows.filter((r) => r.tokens > 0).sort((a, b) => b.tokens - a.tokens || b.best - a.best || String(a.name).localeCompare(b.name)).map((r, i) => ({ ...r, rank: i + 1 }));
 
-// Profile Card 3D Basketball Token Spins: game-only tokens (zero Play Coins).
-// Small ball unlocks once every UTC day + 1 bonus spin per winning bet hit.
-// Big Crown ball unlocks on every Ladder Challenge level-up + 1 bonus spin per 7-day daily spin streak, and always pays higher tokens.
-const emptySpin = () => ({ lastDailyDay: null, streak: 0, hitSpinsUsed: 0, levelSpinsUsed: 0, streakBigGranted: 0, peakHits: 0, peakLevelUps: 0, totalSpinTokens: 0, lastWin: null });
-const streakMultiplier = (streak) => (streak >= 5 ? 2 : streak >= 3 ? 1.5 : 1);
-function normalizeSpin(saved, ctx) {
-  const sp = { ...emptySpin(), ...(saved?.spin || {}) };
-  const hits = Math.max(0, Math.floor(Number(ctx?.hits) || 0));
-  const levelUps = Math.max(0, Math.floor(Number(ctx?.levelUps) || 0));
-  sp.peakHits = Math.max(Math.max(0, Math.floor(Number(sp.peakHits) || 0)), hits);
-  sp.peakLevelUps = Math.max(Math.max(0, Math.floor(Number(sp.peakLevelUps) || 0)), levelUps);
-  sp.hitSpinsUsed = Math.max(0, Math.floor(Number(sp.hitSpinsUsed) || 0));
-  sp.levelSpinsUsed = Math.max(0, Math.floor(Number(sp.levelSpinsUsed) || 0));
-  sp.streakBigGranted = Math.max(0, Math.floor(Number(sp.streakBigGranted) || 0));
-  sp.streak = Math.max(0, Math.floor(Number(sp.streak) || 0));
-  sp.totalSpinTokens = Math.max(0, Math.floor(Number(sp.totalSpinTokens) || 0));
+// Profile basketball spins (owner, 29 Dec 2026). Game-only tokens: nothing here reads or writes Play Coins.
+// Small ball: 10 hits in a row on settled bets (up to 1,000). A level passed in a ladder, or the first spin of the day, also spins it (up to 100).
+// Big ball: finishing Level 10 of a ladder (up to 10,000).
+// How the prize is worked out stays on the site: the browser only sends the swipe, and no answer or page says what a swipe is worth.
+export const SPIN_SINCE = Date.parse('2026-12-28T16:00:00Z');
+export const SPIN_MAX = { big: 10000, ten: 1000, level: 100, daily: 100 };
+const CARRY = 10, IN_A_ROW = 10, whole = (v) => Math.max(0, Math.floor(Number(v) || 0));
+const emptySpin = () => ({ v: 2, big: 0, ten: 0, level: 0, lastDailyDay: null, follows: {}, lastLog: '', lastTen: null, totalSpinTokens: 0, lastWin: null });
+// Spins not yet used under the first version of the balls come across as level spins, so nobody loses them all.
+function carried(old, before) {
+  const sp = { ...emptySpin(), lastDailyDay: old?.lastDailyDay ?? null, totalSpinTokens: whole(old?.totalSpinTokens), lastWin: old?.lastWin || null };
+  const hits = Math.max(whole(old?.peakHits), whole(before?.hits)) - whole(old?.hitSpinsUsed);
+  const ups = Math.max(whole(old?.peakLevelUps), whole(before?.levelUps)) + whole(old?.streakBigGranted) - whole(old?.levelSpinsUsed);
+  sp.level = Math.min(CARRY, Math.max(0, hits) + Math.max(0, ups));
   return sp;
 }
-export function profileSpinView(saved, ctx, nowMs = Date.now()) {
-  const sp = normalizeSpin(saved, ctx);
-  const today = Math.floor(nowMs / 864e5);
-  const activeStreak = sp.lastDailyDay === today || sp.lastDailyDay === today - 1 ? sp.streak : 0;
-  const dailyReady = sp.lastDailyDay !== today;
-  const hitBonus = Math.max(0, sp.peakHits - sp.hitSpinsUsed);
-  const bigTotal = sp.peakLevelUps + sp.streakBigGranted;
-  const bigReady = Math.max(0, bigTotal - sp.levelSpinsUsed);
-  const level = Math.max(1, Math.min(10, Math.floor(Number(ctx?.level) || 1)));
-  const bigMin = 150 + (level - 1) * 20;
-  const nextDailyMs = Math.max(0, (today + 1) * 864e5 - nowMs);
-  return {
-    tokens: Math.max(0, Math.floor(Number(saved?.tokens) || 0)),
-    streak: activeStreak,
-    streakMult: streakMultiplier(activeStreak),
-    nextStreakBigIn: 7 - (activeStreak % 7),
-    totalSpinTokens: sp.totalSpinTokens,
-    lastWin: sp.lastWin || null,
-    small: { ready: (dailyReady ? 1 : 0) + hitBonus, dailyReady, hitBonus, min: 15, max: 75, lucky: 150, nextDailyMs },
-    big: { ready: bigReady, levelUps: sp.peakLevelUps, streakBonus: sp.streakBigGranted, min: bigMin, max: 500, jackpot: 1000 },
-  };
-}
-export function claimProfileSpin(saved, ctx, which, nowMs = Date.now(), roll = Math.random) {
-  if (which !== 'small' && which !== 'big') return { ok: false, error: 'Choose small or big basketball.' };
-  const s = { ...emptyTokens(), ...(saved || {}) };
-  s.used = { ...(s.used || {}) }; s.run = { ...(s.run || { makes: 0, clean: 0, times: 1 }) }; s.cards = [...(s.cards || [])];
-  const sp = normalizeSpin(s, ctx);
-  const today = Math.floor(nowMs / 864e5);
-  const dailyReady = sp.lastDailyDay !== today;
-  const hitBonus = Math.max(0, sp.peakHits - sp.hitSpinsUsed);
-  const bigReady = Math.max(0, sp.peakLevelUps + sp.streakBigGranted - sp.levelSpinsUsed);
-  const r1 = Math.max(0, Math.min(0.999999, Number(roll()) || 0));
-  const r2 = Math.max(0, Math.min(0.999999, Number(roll()) || 0));
-  let won = 0, jackpot = false, mult = 1, unlockedBigFromStreak = false;
-  if (which === 'small') {
-    if (!dailyReady && hitBonus <= 0) return { ok: false, error: 'No small ball spins ready right now. Come back tomorrow or hit a bet to unlock one!' };
-    if (dailyReady) {
-      sp.streak = sp.lastDailyDay === today - 1 ? sp.streak + 1 : 1;
-      sp.lastDailyDay = today;
-      if (sp.streak % 7 === 0) { sp.streakBigGranted += 1; unlockedBigFromStreak = true; }
-    } else {
-      sp.hitSpinsUsed += 1;
-    }
-    const curStreak = sp.lastDailyDay === today || sp.lastDailyDay === today - 1 ? sp.streak : 0;
-    mult = streakMultiplier(curStreak);
-    const lucky = r1 >= 0.92;
-    const base = lucky ? 150 : 15 + Math.floor(r2 * 61); // 15..75 base, or 150 lucky pop
-    won = Math.round(base * mult);
-    jackpot = lucky;
-  } else {
-    if (bigReady <= 0) return { ok: false, error: 'Level up on the Ladder Challenge or hit a 7-day spin streak to unlock the Mega Crown Ball!' };
-    sp.levelSpinsUsed += 1;
-    const level = Math.max(1, Math.min(10, Math.floor(Number(ctx?.level) || 1)));
-    const floor = 150 + (level - 1) * 20; // 150 at L1 up to 330 at L10
-    const isJackpot = r1 >= 0.90;
-    won = isJackpot ? 1000 : floor + Math.floor(r2 * (500 - floor + 1)); // 150..500 or 1000 jackpot
-    jackpot = isJackpot;
+// facts: bets [{ id, hit, at }] settled bets, log [{ postedAt, tipUTC, level, status }] their own ladder, follows [{ key, joinedAt, joined, wins, base }].
+export function earnSpins(saved, facts = {}) {
+  const s = { ...emptyTokens(), ...(saved || {}) }, ms = (v) => Date.parse(v) || 0;
+  const bets = (facts.bets || []).filter((b) => ms(b.at)), log = facts.log || [], follows = facts.follows || [], old = (f) => ms(f.joinedAt) < SPIN_SINCE;
+  const sp = s.spin?.v === 2 ? { ...emptySpin(), ...s.spin, follows: { ...s.spin.follows } } : carried(s.spin, {
+    hits: bets.filter((b) => b.hit && ms(b.at) < SPIN_SINCE).length,
+    levelUps: log.filter((x) => x.status === 'HIT' && ms(x.tipUTC) < SPIN_SINCE).length + follows.filter(old).reduce((n, f) => n + whole(f.wins), 0),
+  });
+  const passed = (level) => { if (level === 10) sp.big += 1; else if (level < 10) sp.level += 1; };
+  for (const f of follows) {
+    const seen = sp.follows[f.key] ?? (old(f) ? whole(f.wins) : whole(f.base)), now = Math.max(seen, whole(f.wins));
+    for (let w = seen + 1; w <= now; w++) passed((whole(f.joined) || 1) + w - 1);
+    delete sp.follows[f.key]; sp.follows[f.key] = now;
   }
-  s.tokens = Math.max(0, Math.floor(Number(s.tokens) || 0)) + won;
-  sp.totalSpinTokens += won;
-  sp.lastWin = { ball: which, tokens: won, jackpot, mult, streak: sp.streak, unlockedBigFromStreak, at: nowMs };
+  sp.follows = Object.fromEntries(Object.entries(sp.follows).slice(-30));
+  for (const x of log) if (x.status === 'HIT' && ms(x.tipUTC) >= SPIN_SINCE && String(x.postedAt) > sp.lastLog) passed(whole(x.level) || 1);
+  sp.lastLog = log.reduce((m, x) => ms(x.tipUTC) >= SPIN_SINCE && String(x.postedAt) > m ? String(x.postedAt) : m, sp.lastLog);
+  // A run is counted from the hit after the last one that paid, so a long run pays again at 20, 30 and so on.
+  const sorted = [...bets].sort((a, b) => ms(a.at) - ms(b.at) || String(a.id).localeCompare(String(b.id)));
+  const from = sp.lastTen ? sorted.findIndex((b) => String(b.id) === sp.lastTen.id) : -1;
+  let run = 0;
+  for (const b of from >= 0 ? sorted.slice(from + 1) : sorted.filter((x) => !sp.lastTen || ms(x.at) > ms(sp.lastTen.at))) {
+    run = b.hit ? run + 1 : 0;
+    if (run === IN_A_ROW) { run = 0; if (ms(b.at) >= SPIN_SINCE) { sp.ten += 1; sp.lastTen = { id: String(b.id), at: b.at }; } }
+  }
   s.spin = sp;
-  return { ok: true, state: s, won, jackpot, mult, streak: sp.streak, unlockedBigFromStreak, view: profileSpinView(s, ctx, nowMs) };
+  return s;
+}
+const nextSmall = (sp, today) => sp.ten > 0 ? 'ten' : sp.level > 0 ? 'level' : sp.lastDailyDay !== today ? 'daily' : null;
+export function spinView(s, nowMs = Date.now()) {
+  const sp = { ...emptySpin(), ...(s?.spin || {}) }, today = Math.floor(nowMs / 864e5), next = nextSmall(sp, today);
+  return { tokens: whole(s?.tokens), small: { ready: sp.ten + sp.level + (sp.lastDailyDay !== today ? 1 : 0), max: SPIN_MAX[next || 'ten'] }, big: { ready: sp.big, max: SPIN_MAX.big } };
+}
+// How hard the ball was really swiped, 0 to 1. d: straight distance, path: distance the finger moved, ms: time. No swipe (the button, a keyboard) is a usual spin.
+const USUAL = 0.45, HARD = 0.8;
+export function swipeForce(f, mouse) {
+  if (!f || typeof f !== 'object') return USUAL;
+  const n = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0), d = n(f.d), ms = n(f.ms), path = Math.max(d, n(f.path));
+  if (d < 12 || d > 3000 || ms < 16 || ms > 2000) return 0;
+  return Math.pow(Math.min(1, d / ms / (mouse === true ? 7 : 4)), 0.7) * (d / path) ** 2 * Math.min(1, d / 70);
+}
+// The share of the top prize. rare is true only when the site has given out one of its few top spins for the week.
+export function spinShare(force, roll, rare) {
+  if (rare) return 0.9 + 0.1 * roll();
+  const p = Math.max(0, Math.min(1, force)), base = p < USUAL ? 0.3 + 0.2 * (p / USUAL) : p < HARD ? 0.5 + 0.2 * ((p - USUAL) / (HARD - USUAL)) : 0.8;
+  const lucky = base < 0.7 && p >= 0.25 && roll() >= 0.85;
+  return Math.max(0.28, Math.min(0.82, (lucky ? 0.7 : base) + (roll() - 0.5) * 0.04));
+}
+export async function claimSpin(s, which, force, nowMs = Date.now(), roll = Math.random, rareLeft = async () => false) {
+  const sp = { ...s.spin }, today = Math.floor(nowMs / 864e5), kind = which === 'big' ? (sp.big > 0 ? 'big' : null) : nextSmall(sp, today);
+  if (!kind) return { ok: false, error: which === 'big' ? 'Finish Level 10 of a ladder to unlock the big ball.' : 'No spins ready. Get 10 hits in a row or pass a ladder level to unlock one.' };
+  if (kind === 'daily') sp.lastDailyDay = today; else sp[kind] -= 1;
+  const rare = force >= HARD && roll() < 0.05 && await rareLeft(), won = Math.round(SPIN_MAX[kind] * spinShare(force, roll, rare));
+  sp.totalSpinTokens += won; sp.lastWin = { ball: which, kind, tokens: won, at: nowMs };
+  return { ok: true, won, state: { ...s, tokens: whole(s.tokens) + won, spin: sp } };
 }

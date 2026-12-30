@@ -108,7 +108,7 @@ test(
       await page.locator('.mb-top .ck-logo[data-ck-ui-logo]').waitFor();
       await page.waitForFunction(() => {
         const logo=document.querySelector('.mb-top .ck-logo[data-ck-ui-logo]');
-        return logo?.complete && logo.naturalWidth===2048 && logo.naturalHeight===2048;
+        return logo?.complete && logo.naturalWidth===384 && logo.naturalHeight===384;
       });
 
       const viewports = [
@@ -178,7 +178,7 @@ test(
         // 1. Owner-approved green Concept 2 art in default theme; original legacy PNG
         // is still independently checked unmodified above. Preserve the new square asset ratio.
         assert.equal(m.logoSrc, '/gemini/design-art/ck-logo-green-2k.webp');
-        assert.deepEqual(m.logoNatural, { w: 2048, h: 2048 });
+        assert.deepEqual(m.logoNatural, { w: 384, h: 384 });
         const expectedRatio = 1;
         assert.ok(
           Math.abs(m.logoRect.width / m.logoRect.height - expectedRatio) < 0.035,

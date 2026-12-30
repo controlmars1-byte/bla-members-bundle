@@ -79,7 +79,7 @@ test('computeExactLineLastTen & findClosestQueenAltLine preserve quote provenanc
 });
 
 test('pipeline records BALLDONTLIE quoteId/vendor/time provenance, rejects wrong game_id, and purges cache on 401', async () => {
-  let bdlUnauthorized = false;
+  let bdlUnauthorized = false, withdraw = false;
   const mockFetch = async url => {
     const u = String(url);
     if (u.includes('espn.com') && u.includes('/scoreboard')) {
@@ -145,6 +145,11 @@ test('pipeline records BALLDONTLIE quoteId/vendor/time provenance, rejects wrong
           ok: true,
           json: async () => ({
             data: [
+              ...withdraw ? [] : [
+                { id: 5003, game_id: 888, player_id: 132, prop_type: 'points', line_value: '26.5', vendor: 'BetMGM', market: { type:'over_under', over_odds:-150 } },
+                { id: 5004, game_id: 888, player_id: 132, prop_type: 'points', line_value: '25.5', vendor: 'Other book', suspended: true, market: { type:'over_under', over_odds:-125 } },
+                { id: 5005, game_id: 999, player_id: 132, prop_type: 'points', line_value: '26', vendor: 'Wrong game', market: { type:'over_under', over_odds:-180 } },
+              ],
               { id: 5001, game_id: 999, player_id: 132, prop_type: 'points', line_value: '21.5', vendor: 'DraftKings', updated_at: '2026-12-23T20:00:00Z', market: { type: 'over_under', over_odds: -280, under_odds: 210 } },
               { id: 5002, game_id: 888, player_id: 132, prop_type: 'points', line_value: '22', vendor: 'FanDuel', updated_at: '2026-12-23T20:05:00Z', market: { type: 'milestone', odds: -390 } },
             ],
@@ -171,6 +176,16 @@ test('pipeline records BALLDONTLIE quoteId/vendor/time provenance, rejects wrong
   assert.equal(over1.queenAltLine.quotedAt, '2026-12-23T20:05:00Z');
   assert.equal(over1.queenAltLine.line, 21.5);
 
+  assert.equal(over1.queenAltMedium.line,26.5);
+  assert.equal(over1.queenAltMedium.quoteId,'5003');
+  assert.equal(over1.queenAltMedium.bookmaker,'BetMGM');
+  assert.equal(over1.queenAltMedium.decimalOdds.toFixed(2),'1.67');
+  assert.equal(slate1.props.some(p => p.side==='under' && p.queenAltMedium),false);
+  withdraw=true;
+  curNow = new Date('2026-12-23T20:12:00Z');
+  const refreshed = (await svc.buildSlate({kv:{get:async()=>null},forceRefresh:true})).props.find(p=>p.side==='over');
+  assert.equal(refreshed.queenAltLine.quoteId,'5002');
+  assert.equal(refreshed.queenAltMedium,undefined, 'official withdrawal is effective on refresh');
   bdlUnauthorized = true;
   curNow = new Date('2026-12-23T20:15:00Z');
   const slate2 = await svc.buildSlate({ kv: { get: async () => null }, forceRefresh: true });
