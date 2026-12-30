@@ -127,7 +127,7 @@ export function renderPlayerPage(p, stats, neighbours = []) {
   const team = p.team === "TOT" ? "multiple teams" : p.team;
   const updated = updatedIso(stats);
   const title = `${p.name} Stats ${season}: ${fmt(ppg)} PPG, ${fmt(rpg)} RPG, ${fmt(apg)} APG | COURT KINGZ`;
-  const description = `${p.name} (${team}) ${season} NBA player stats: ${fmt(ppg)} points, ${fmt(rpg)} rebounds and ${fmt(apg)} assists per game across ${gp} games. Season totals and recent form when available.`;
+  const description = `${p.name} (${team}) ${season} NBA player stats: ${fmt(ppg)} points, ${fmt(rpg)} rebounds, ${fmt(apg)} assists and ${fmt(mpg)} minutes per game across ${gp} games. Season totals and recent form when available.`;
   const path = playerPath(p);
   const portrait = publicPortrait(p);
   const img = portrait ? `<img src="${esc(portrait.path)}" alt="${esc(portrait.alt)}" width="96" height="96" decoding="async">` : "";
