@@ -49,6 +49,21 @@ test('history lists show the 30 newest results and every open pick; the hit rate
   assert.equal(latest([...make(60), ...open]).rows.filter(x => x.status === 'pending').length, 25, 'open picks are never capped');
 });
 
+test('unknown and pending results never displace the 30 newest decided results on a busy day', () => {
+  const picks = Array.from({ length: 35 }, (_, i) => ({
+    id: i, auto: true, result: ['WON', 'LOST', 'VOID'][i % 3],
+    createdAt: `2026-12-08T02:${String(i).padStart(2, '0')}:00Z`,
+  }));
+  picks.push({ id: 'open', auto: true, result: 'PENDING', createdAt: '2026-12-09' },
+    { id: 'unknown', auto: true, result: 'UNCONFIRMED', createdAt: '2026-12-10' });
+  const { counted } = memberPro({ picks });
+  const { rows, hidden, finished } = latest(counted);
+  assert.equal(finished, 35); assert.equal(hidden, 5);
+  assert.deepEqual(rows.map(r => r.id), ['m-pro-unknown', 'm-pro-open',
+    ...Array.from({ length: 30 }, (_, i) => `m-pro-${34-i}`)]);
+  assert.equal(tally(counted).settled, 24);
+});
+
 test('member detail history uses the same limit on the Bot and Challenge Center pages', () => {
   for (const f of ['bot.js', 'challenge-ladder.js']) {
     const src = read(`site/gemini/${f}`), at = src.indexOf('  function latestHistory('), body = src.slice(at, src.indexOf('\n  }\n', at) + 5);

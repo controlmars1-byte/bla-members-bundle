@@ -47,17 +47,20 @@ export function memberPro(answer) {
   const counted = [], byHand = [];
   for (const p of answer?.picks || []) {
     const legs = p.legs?.length ? p.legs.map(legText) : [legText(p)];
-    (p.auto === true ? counted : byHand).push({ id: `m-pro-${p.id}`, kind: 'pro', step: 'Pro Bettor', date: dayOf(p.createdAt), legs, odds: num(p.odds), status: statusOf(p.result || 'PENDING'), coins: num(p.coins), note: '' });
+    (p.auto === true ? counted : byHand).push({ id: `m-pro-${p.id}`, kind: 'pro', step: 'Pro Bettor', date: dayOf(p.createdAt), createdAt: p.createdAt, legs, odds: num(p.odds), status: statusOf(p.result || 'PENDING'), coins: num(p.coins), note: '' });
   }
   return { counted, byHand };
 }
 
-// What a history list shows: every open pick, plus the 30 newest finished ones. Display only; hit rates use every record.
+// What a history list shows: every unresolved pick, plus the 30 newest finished ones. Display only; hit rates use every record.
 export const HISTORY_MAX = 30;
 export function latest(slips, max = HISTORY_MAX) {
-  const byDate = (a, b) => String(b.date || '').localeCompare(String(a.date || ''));
-  const done = slips.filter(s => s.status !== 'pending').sort(byDate), keep = new Set(done.slice(0, max));
-  return { rows: slips.filter(s => s.status === 'pending' || keep.has(s)).sort(byDate), finished: done.length, hidden: Math.max(0, done.length - max) };
+  // Preserve source order when only the day is known; use genuine timestamps when available.
+  const time = s => /T/.test(s.createdAt || '') ? Date.parse(s.createdAt) || 0 : 0;
+  const byDate = (a, b) => String(b.date || '').localeCompare(String(a.date || '')) || time(b) - time(a);
+  const decided = s => s.status === 'hit' || s.status === 'miss' || s.status === 'void';
+  const done = slips.filter(decided).sort(byDate), keep = new Set(done.slice(0, max));
+  return { rows: slips.filter(s => !decided(s) || keep.has(s)).sort(byDate), finished: done.length, hidden: Math.max(0, done.length - max) };
 }
 
 export function tally(slips) {
