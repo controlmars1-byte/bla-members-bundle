@@ -147,7 +147,9 @@
   }
 
   // One status block follows the chat the member can actually see.
+  let placingStatus = false;
   function placeLadderStatus() {
+    if (placingStatus) return;
     const status = qs("[data-ladder-combined]");
     const dock = qs("[data-lobby-chat-dock]");
     const arena = qs(".sa-arena");
@@ -155,11 +157,11 @@
     if (!status || !dock) return;
 
     const chatInArena = Boolean(chat && arena && arena.contains(chat) && chatIsShowing(chat) && !desktop.matches);
-    if (chatInArena) {
-      if (chat.previousElementSibling !== status) chat.before(status);
-      return;
-    }
-    if (dock.previousElementSibling !== status) dock.before(status);
+    const anchor = chatInArena ? chat : dock;
+    if (anchor.previousElementSibling === status) return;
+    placingStatus = true;
+    try { anchor.before(status); }
+    finally { placingStatus = false; }
   }
 
   function setActiveNav(key) {

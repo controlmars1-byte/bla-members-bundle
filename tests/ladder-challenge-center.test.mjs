@@ -140,8 +140,9 @@ test("challenge center drops the Top 10 preview while Bot stays Top 5 and the fu
   assert.match(html, /Pending/);
   assert.match(html, /Climb The Ladder/);
   assert.match(html, /Copy AI/);
-  assert.match(html, /street-arena\.css\?v=status-chat-1/);
-  assert.match(html, /challenge-lobby-3d\.js\?v=status-chat-1/);
+  assert.match(html, /street-arena\.css\?v=status-chat-2/);
+  assert.match(html, /challenge-lobby-3d\.js\?v=status-chat-2/);
+  assert.match(html, /challenge-red\.css\?v=status-chat-2/);
   assert.match(html, /data-ladder-status-anchor="chat"/);
   assert.match(preview, /if \(!document\.getElementById\(job\.rocket\)\) return;/);
   assert.match(preview, /class="lb-act is-bell"[\s\S]*fill="currentColor"/);
