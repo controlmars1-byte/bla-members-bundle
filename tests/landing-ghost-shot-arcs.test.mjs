@@ -10,7 +10,7 @@ test("landing page uses interactive Ghost Basketball Shot Arcs with cursor defle
   const js = read("site/install.js");
 
   assert.match(html, /id="ck-wave-canvas"/);
-  assert.match(html, /\/install\.css\?v=ghost-arcs-1/);
+  assert.match(html, /\/install\.css\?v=two-plans-records-1/);
   assert.match(html, /\/install\.js\?v=ghost-arcs-1/);
   // Preserves PR #749 interactive phone alongside research tools
   assert.match(html, /id="research-tools"[\s\S]*data-testid="approved-app-preview"/);

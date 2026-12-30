@@ -66,6 +66,7 @@ test('The dated replay is displayed with losses, never counted twice or copied t
   const html=renderPropScorecardHtml({selectedSignal:'King',week});
   assert.match(html,/83\.3%/);
   assert.match(html,/10 hits · 2 misses/);
+  assert.match(html,/Includes historical opening-line replay|Replays excluded from record/);
   assert.equal((html.match(/data-king-result/g)||[]).length,12);
   assert.ok(html.indexOf('data-signal="King"')<html.indexOf('data-signal="Queen"'));
   assert.doesNotMatch(renderPropScorecardHtml({selectedSignal:'King',scorecardData:{guest:true},week}),/Devin Booker|Replay opening line/);

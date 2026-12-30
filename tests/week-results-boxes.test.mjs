@@ -74,7 +74,7 @@ test('all time: every slate since the fresh start counts, however old, and King 
   const html = renderWeekBoxes({ ...w, signals: { King: { hits: 1, misses: 3 }, Queen: { hits: 9, misses: 1 } } });
   assert.match(html, /ALL TIME RESULTS<small>Since 26 December 2026/);
   assert.deepEqual([...html.matchAll(/data-week="signal-(\w+)"/g)].map(m => m[1]), ['king', 'queen']);
-  assert.ok(html.indexOf('signal-king') < html.indexOf('data-week="best"')); assert.match(html, /Court-Kingz Props<\/span><b>25%<\/b><small>1 of 4 hit/, 'the glow never changes the number');
+  assert.ok(html.indexOf('signal-king') < html.indexOf('data-week="best"')); assert.match(html, /Court-Kingz Props<\/span><b>25%<\/b><small>1 hit · 3 misses/, 'the glow never changes the number');
 });
 
 test('the original Top Prop Results masthead comes first, directly above the member totals', () => {

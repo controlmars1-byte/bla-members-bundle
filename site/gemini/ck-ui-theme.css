@@ -1391,3 +1391,20 @@ html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav)
 }
 
 
+
+/* Leave the navigation row and its link slots at their existing heights. */
+html[data-ck-owner="guest"] body header#ck-public-nav.ck-public-nav {
+  -webkit-backdrop-filter: none !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+html[data-ck-owner="guest"] #ck-public-nav .ck-public-brand {
+  scale: 1.4;
+  translate: 12px 11px;
+  overflow: visible;
+}
+@media (max-width: 900px) {
+  html[data-ck-owner="guest"] #ck-public-nav .ck-public-brand { translate: 18px 13px; }
+}

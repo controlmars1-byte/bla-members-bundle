@@ -1,13 +1,21 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 28 Dec 2026 (AI setup prompt stays members-only on the legacy landing). Keep this file current: update it in the same PR as your change.
+Last updated: 30 Dec 2026 (AI setup prompt stays members-only on the legacy landing). Keep this file current: update it in the same PR as your change.
 
-## AI setup prompt members-only on the legacy landing — 28 Dec 2026
+## AI setup prompt members-only on the legacy landing — 30 Dec 2026
 
 - Main replaced the old **Paste into Grok, ChatGPT, Dot, or Claude** card with the shared four-step AI setup prompt under **Sign in with Whop** in `site/landing.html`. The same picker also ships on the public install landing, guides, Settings, and the AI hub.
 - If `landing.html` is served to a guest, that sign-in prompt card is replaced with a compact **Members only** notice: `Register or sign in to unlock the AI bet-prep prompt.` Signed-in members still get the shared picker unchanged.
 - The server uses the same signed-in paid-member check as `/api/session` (`signedInMember` / `bl_session`). Public `/`, `/home`, `/landing`, and `/landing.html` stay on the current install landing, and signed-in members still go to `/dashboard`.
 - A landing response that depends on the session varies on `Cookie`. `landing.js` also locks the legacy sign-in card if a cached guest/member mismatch appears after `/api/session`.
+
+Last updated: 20 Dec 2026 (Audit: Middling Hub admin stats GET-only, unused foundation nav CSS removed). Keep this file current: update it in the same PR as your change.
+
+## Codebase audit cleanup — 20 Dec 2026
+
+- `GET /api/mh/admin/stats` stays admin-only. `POST` and `PUT` now return `405 GET only` instead of the stats payload. `GET`/`PUT /api/mh/admin/config` are unchanged.
+- Removed unused `site/foundations/entry-nav.css`. No HTML, script, test, CI, or server route referenced that file. Days 1–4 HIT Rocket Ladder legs, Whop sign-in, and live pages are unchanged.
+- CI now runs Node checks on pushes to `main`, and the duplicate TV tracker browser step is gone.
 
 Last updated: 26 Dec 2026 (Settings: Add to bankroll, Saved Setup, and AI Mode). Keep this file current: update it in the same PR as your change.
 
@@ -82,6 +90,7 @@ Last updated: 20 Dec 2026 (TV Mode phone remote 3D UI and live Arena/Pro/Glass s
 - TV Mode publishes `style` / view / size through `POST /api/tv-pairing/tv-sync` when those values change on the TV. The phone applies the matching 3D theme from `phone-state` polling and the `/api/tv-pairing/phone-socket` push, including the first paired load.
 - Pairing, phone-only Disconnect, Views 1–6, size, Refresh, Fullscreen, Exit TV Mode, sleep timer, HIT Sound, and Quick-slip stay in place. The View 2 Ladder Split watch box from main and AI Tiffany Days 1–4 HIT legs stay unchanged.
 
+
 Last updated: 20 Dec 2026 (TV Mode View 2 Ladder Split watch box). Keep this file current: update it in the same PR as your change.
 
 ## TV Mode View 2 Ladder Split watch box — 20 Dec 2026
@@ -91,6 +100,7 @@ Last updated: 20 Dec 2026 (TV Mode View 2 Ladder Split watch box). Keep this fil
 - View 2 CSS keeps the split inside the 16:9 TV frame at 1920×1080 and 1280×720, with the watch box filling the left pane and the ladder panel scrolling internally instead of clipping.
 - Views 1 and 3–6, Days 1–4 HIT Rocket Ladder legs, pairing, and the phone remote stay unchanged.
 
+
 Last updated: 20 Dec 2026 (Challenge Center compact leaderboards show Top 15). Keep this file current: update it in the same PR as your change.
 
 ## Challenge Center Top 15 preview — 20 Dec 2026
@@ -98,6 +108,7 @@ Last updated: 20 Dec 2026 (Challenge Center compact leaderboards show Top 15). K
 - `/challenge-center` compact Rocket Ladder and Professional Bettors leaderboard previews show **Top 15** rows. The heading reads `Top 15 preview`.
 - Landing `/` and `/bot` keep their compact **Top 5** previews. `/leaderboard` stays the full scrollable page.
 - AI Tiffany Days 1–4 HIT legs, the signed-in Challenge Center coin balance from the account bankroll, Whop sign-in, TV Mode pairing, and nav stay unchanged.
+
 
 Last updated: 20 Dec 2026 (TV Mode phone remote, View 2 Ladder Split, auto-confirm pairing). Keep this file current: update it in the same PR as your change.
 

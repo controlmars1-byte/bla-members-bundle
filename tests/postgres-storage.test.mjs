@@ -17,7 +17,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PW = "local-test-only";
 const b64u = (b) => Buffer.from(b).toString("base64url");
 const hash = (pw) => { const salt = randomBytes(16); return `pbkdf2-sha256$100000$${b64u(salt)}$${b64u(pbkdf2Sync(pw, salt, 100000, 32, "sha256"))}`; };
-const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
+const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: { "research/latest": { props: [{ player: "Brandin Podziemski", market: "PTS", line: 9.5, odds: "1.18", game: "GSW @ NOP" }] } } };
 const work = mkdtempSync(join(tmpdir(), "bla-blt-"));
 const src = readFileSync(join(ROOT, "server.mjs"), "utf8");
 const roleLine = '    roles: ["member"],\n    iat: nowSec,';

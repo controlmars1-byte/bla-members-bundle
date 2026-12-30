@@ -35,7 +35,25 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
     if (send(state?.state==='idle'?{t:'join',avatar:avatar(),live:true}:{t:'leave'})) enter.disabled=true;
   };
   function shoot() { if (active && !fire.hidden && !fire.disabled) send({t:'fire',seq:own.nextShot(),raceId:active}); }
-  fire.onclick=shoot;
+  const hand = $('#item-hand');
+  if (hand) {
+    const handKey = 'lolnba.itemHand.v1';
+    try { hand.value = localStorage.getItem(handKey) === 'left' ? 'left' : 'right'; } catch {}
+    fire.dataset.hand = hand.value;
+    hand.addEventListener('change', () => {
+      fire.dataset.hand = hand.value;
+      try { localStorage.setItem(handKey, hand.value); } catch {}
+    });
+  }
+  // A steering thumb can already own the primary pointer. Fire on the second
+  // thumb directly, without relying on a compatibility click after a drag.
+  fire.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    shoot();
+  });
+  fire.addEventListener('click', e => { if (e.detail === 0) shoot(); }); // keyboard / assistive tech
+  fire.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('keydown',e=>{ if (!e.repeat && e.code==='KeyF') shoot(); });
   let tap = -Infinity;
   $('#gl').addEventListener('pointerdown',()=>{
@@ -126,9 +144,12 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
         if(m.raceId!==active) break;
         own.heardSeq(m.seq);
         fire.hidden=!m.held || m.sim.finished;
-        // A rocket goes to whoever is in first, so the racer in first has nobody to fire it at.
-        fire.disabled=m.aim===false; fire.textContent=fire.disabled?'WAIT':'FIRE'; fire.dataset.item=m.held||'';
-        fire.setAttribute('aria-label',fire.disabled?'Rocket: waiting for somebody to be in front of you':'Fire '+(m.held||''));
+        fire.disabled=m.aim===false;
+        fire.dataset.item=m.held||'';
+        const countdown = m.held==='rocket' && m.rocketSeconds > 0 ? String(m.rocketSeconds) : '';
+        if (fire.textContent !== countdown) fire.textContent=countdown;
+        fire.setAttribute('aria-label', (fire.disabled ? 'Waiting for a rival' : 'Use '+(m.held||'item')) +
+          (countdown ? ', automatic launch in '+countdown+(countdown==='1'?' second':' seconds') : ''));
         self(m); break;
       case 'result':
         results.hidden=false; result?.(m);

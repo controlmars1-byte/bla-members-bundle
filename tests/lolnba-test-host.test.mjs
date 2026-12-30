@@ -20,7 +20,7 @@ test('each phone gets its own paid racer, a trial is refused, and nothing else i
   const one = await enter('/', 'GET'), two = await enter('/test/start'), trial = await enter('/test/trial'), name = async (cookie) => (await (await get('/api/session', cookie)).json()).name;
   assert.deepEqual([await name(one), await name(two), await name(trial)], ['Test Racer 1', 'Test Racer 2', 'Free Trial 1']); assert.deepEqual([await socket(one), await socket(two), await socket(trial)], [101, 101, 401]);
   const again = await get('/', one); assert.deepEqual([again.status, again.headers.get('location'), again.headers.getSetCookie().length], [302, '/game/index.html', 0], 'a phone keeps its racer');
-  assert.match(await (await get('/game/index.html', one)).text(), /id="btn-race"[\s\S]*test\/readout\.js/); const no = await (await get('/game/index.html', trial)).text(); assert.match(no, /LOL NBA is for paid members/); assert.doesNotMatch(no, /btn-race/);
+  assert.match(await (await get('/game/index.html', one)).text(), /id="btn-race"[\s\S]*test\/readout\.js/); const no = await (await get('/game/index.html', trial)).text(); assert.match(no, /LOLBAN is for paid members/); assert.doesNotMatch(no, /btn-race/);
   for (const path of ['/leaderboard', '/api/auth/signup', '/api/auth/login', '/test/in/api/auth/login', '/admin', '/api/profile', '/server.mjs']) assert.equal((await get(path, one)).status, 404, path);
   assert.equal((await get('/')).headers.get('x-robots-tag'), 'noindex, nofollow'); assert.doesNotMatch(out, /password|bl_session/i);
 });

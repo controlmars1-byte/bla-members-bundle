@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#090d17">
-  <title>LOL NBA · Race lobby | COURT KINGZ</title>
+  <title>LOLBAN · Race lobby | COURT KINGZ</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="/gemini/street-arena.css">
   <link rel="stylesheet" href="./lobby.css">
@@ -59,12 +59,12 @@
 </head>
 <body>
   <div id="app">
-    <canvas id="gl" aria-label="LOLNBA Streetball City 3D race"></canvas>
+    <canvas id="gl" aria-label="LOLBAN Streetball City 3D race"></canvas>
 
     <!-- HUD (always on top of the canvas) -->
     <div id="hud" class="hud">
       <div class="hud-top">
-        <div class="brand"><span class="brand-ball"></span><div><strong>LOLNBA</strong><small>COURT KINGZ · EVERY GAME HAS A KING</small></div></div>
+        <div class="brand"><span class="brand-ball"></span><div><strong>LOLBAN</strong><small>COURT KINGZ · EVERY GAME HAS A KING</small></div></div>
         <div class="hud-clock">
           <span id="timer">00:00.00</span>
           <span id="status" class="status">READY</span>
@@ -100,7 +100,7 @@
     <div id="overlay" class="overlay rl">
       <div class="rl-hero" id="racer-stage">
         <p class="eyebrow" id="ov-kicker">COURT KINGZ</p>
-        <h1 id="ov-title">LOL NBA</h1>
+        <h1 id="ov-title">LOLBAN</h1>
         <p class="copy" id="ov-copy">100 racers. Four rounds. One king.</p>
         <button id="racer-prev" class="rl-turn" type="button" aria-label="Previous racer"></button>
         <button id="racer-next" class="rl-turn" type="button" aria-label="Next racer"></button>
@@ -149,6 +149,12 @@
             <option value="standard" selected>Standard</option>
             <option value="inverted">Inverted</option>
           </select>
+          <label class="item-hand" for="item-hand">Item controls
+            <select id="item-hand">
+              <option value="right" selected>Right-handed</option>
+              <option value="left">Left-handed</option>
+            </select>
+          </label>
           <p id="steering-hint">Standard follows the screen direction. Inverted reverses left and right.</p>
         </div>
         <p class="hint">You run automatically. Steer left/right (A/D or arrows) · SPACE jump · SHIFT dive · F fire</p>
@@ -160,7 +166,7 @@
   <button id="hud-full" class="hud-full" type="button" hidden aria-label="Full screen">⛶</button>
   <p id="race-pos" class="race-pos" hidden aria-hidden="true"><b></b><span></span></p>
   <p id="finish-note" class="finish-note" role="status" hidden><b></b><span></span></p>
-  <button type="button" id="fire" hidden>FIRE</button>
+  <button type="button" id="fire" aria-label="Use item" hidden></button>
   <button type="button" id="end-practice" hidden>LOBBY</button>
   <dialog id="spam-warning"><p>Please stop sending repeated messages. Further spam will block game access pending review.</p>
     <form method="dialog"><button>OK</button></form>

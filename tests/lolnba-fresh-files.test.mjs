@@ -29,5 +29,8 @@ test('the new files are for members only and are never kept', { timeout: 60000 }
   const s = await site(t, [], { WHOP_TEST_PAID_EMAILS: 'fresh@race.example.com' }), cookie = await s.account('fresh@race.example.com'), get = (path, headers) => fetch(s.origin + path, { headers, redirect: 'manual' });
   for (const path of ['/game/index.html', '/game/main.js?v=2', '/game/shared/sim.js?v=2', '/game/style.css?v=2']) {
     const mine = await get(path, { cookie }), none = await get(path, {}); assert.equal(mine.status, 200, path); assert.equal(mine.headers.get('cache-control'), 'private, no-store', path); assert.notEqual(none.status, 200, path);
+    if (path === '/game/index.html') {
+      for (const res of [mine,none]) assert.equal(res.headers.get('x-ck-race-items'),'v2');
+    }
   }
 });

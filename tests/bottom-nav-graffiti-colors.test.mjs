@@ -17,6 +17,10 @@ test('bottom nav colour patch: four distinct destinations only, desktop sidebar 
   // Guest view: two guards that only act for a guest. Taking exactly those two out must give back the reviewed app byte for byte,
   // so navigation and everything signed-in is untouched. tests/guest-app-browser.test.mjs checks the same in a real browser.
   let bundle = readFileSync(join(ROOT, 'site/assets/index-e710ec1d32.js'), 'utf8');
+  // Restore only the lobby link text before checking the original navigation bundle.
+  const gameLabel = 'children:"LOLBAN 3D Game"';
+  assert.equal(bundle.split(gameLabel).length, 2, 'the display name occurs once');
+  bundle = bundle.replace(gameLabel, 'children:"lolNBA 3D Game"');
   // The new guest root is the same Props entry. Reverse only that pathname check.
   const home = 'if(p==="/"||p==="/props"||p==="/dashboard"';
   assert.equal(bundle.split(home).length, 2);

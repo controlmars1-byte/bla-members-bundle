@@ -7,7 +7,7 @@ import { loadItems } from './graphics/race-models.js';
 import { raceGrid } from './graphics/race-grid.js';
 import { makeBlasts, makeFlame, makePops } from './graphics/race-sparks.js';
 
-const TURTLE = 0, ROCKET = 1, LASER = 2, TOKEN = 3, WALL = 12;
+const TURTLE = 0, ROCKET = 1, LASER = 2, TOKEN = 3;
 
 // Reuse geometry across levels. Distant markers share a single draw call.
 // `say` is told what just happened: a token taken, a rocket on the track, in the air, or on its way here.
@@ -85,7 +85,7 @@ export function fieldView(scene, say = () => {}) {
       for (const [id,x,z] of frame.rockets ?? []) if (!pads.some(p=>p.k===ROCKET && p.i===id)) { pad(ROCKET,id,x,z); say('rocket-here'); }
       used = new Set(pads.filter(p=>p.k===ROCKET && !here.has(p.i)).map(p=>p.i));
       shots = frame.shots.filter(([kind])=>kind!==1);
-      const up = new Map(frame.shots.filter(([kind])=>kind===1).map(s=>[s[4]+':'+s[5],s]));
+      const up = new Map(frame.shots.filter(([kind])=>kind===1).map(s=>[s[4]+':'+s[5]+':'+s[6],s]));
       for (const [key,s] of up) if (!flights.has(key)) { flights.set(key,{ x:s[1]/100, z:s[2]/100, y:s[3]/100, at:s[4], target:s[5] }); say(s[5]===self?'rocket-coming':'rocket-up'); }
       for (const [key,f] of flights) if (!up.has(key)) { flights.delete(key); if (f.seen) blasts.add(f.seen.x,f.seen.y,f.seen.z,performance.now()); }
     },
@@ -138,7 +138,7 @@ export function fieldView(scene, say = () => {}) {
       pops.draw(now,player,reducedMotion); blasts.draw(now,reducedMotion);
       for (const m of [...effects,...rockets]) m.visible=false;
       const ahead = Math.min(20,Math.max(0,mine-shotTick));
-      shots.forEach(([kind,x,z,x1,z1],i)=>{
+      shots.forEach(([kind,x,z,x1,z1,y=0,dy=0,remaining],i)=>{
         if (!effects[i]) effects[i]=piece(kind===2?4:kind,layer);
         const m=effects[i];
         m.visible=true; m.scale.set(1,1,1); m.rotation.set(0,0,0);
@@ -148,10 +148,10 @@ export function fieldView(scene, say = () => {}) {
           m.scale.z=Math.hypot(x1-x,z1-z)/100;
           m.rotation.y=Math.atan2(x1-x,z1-z);
         } else {
-          // A turtle slides on between two pieces of news, and turns round at the wall.
+          // Predict only to the end of the flight. The server decides the hit.
           wear(m,kind);
-          const slid = x/100+(x1??0)/1000*ahead, over = Math.abs(slid)-WALL;
-          m.position.set(over>0?Math.sign(slid)*(WALL-over):slid,1,z/100+(z1??0)/1000*ahead);
+          const lead = Math.min(ahead, remaining ?? ahead);
+          m.position.set(x/100+(x1??0)/1000*lead, 1+y/100+dy/1000*lead, z/100+(z1??0)/1000*lead);
           if (!reducedMotion) m.rotation.y=now*.012;
         }
       });
@@ -162,7 +162,7 @@ export function fieldView(scene, say = () => {}) {
         if (!rockets[n]) { rockets[n]=piece(ROCKET,layer); rockets[n].add(makeFlame()); }
         const m = rockets[n++], go = rocketAt(f,f.y,at,Math.min(1,Math.max(0,(mine-f.at)/FLIGHT_TICKS)));
         f.seen = { x:at.x, y:at.y, z:at.z };
-        m.visible=true; m.position.set(go.x,go.y,go.z); m.rotation.set(go.pitch,0,0); m.scale.setScalar(1.5);
+        m.visible=true; m.position.set(go.x,go.y,go.z); m.rotation.set(go.pitch, Math.atan2(at.x-f.x, at.z-f.z), 0, 'YXZ'); m.scale.setScalar(1.5);
         m.children[0].scale.y=reducedMotion?1:1+.28*Math.sin(now*.045)+.14*Math.sin(now*.11);
       }
     },
