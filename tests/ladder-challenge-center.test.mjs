@@ -102,8 +102,10 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /data-ladder-combined/);
   assert.match(html, /id="ladder-balls"/);
   assert.doesNotMatch(html, /data-compact-leaderboard|data-lb-preview-title|lb-combined-board|challenge-rocket-lb|challenge-pro-lb/);
-  assert.ok(html.indexOf('id="ladder-canvas"') < html.indexOf("data-ladder-combined") && html.indexOf("data-ladder-combined") < html.indexOf("Settled progress"));
-  assert.ok(html.indexOf("data-ladder-combined") < html.indexOf('id="ladder-balls"') && html.indexOf('id="ladder-balls"') < html.indexOf("Settled progress"));
+  assert.ok(html.indexOf('id="ladder-canvas"') < html.indexOf("Settled progress") && html.indexOf("Settled progress") < html.indexOf("data-ladder-combined"));
+  assert.ok(html.indexOf("data-ladder-combined") < html.indexOf('id="ladder-balls"') && html.indexOf('id="ladder-balls"') < html.indexOf("data-lobby-chat-dock"));
+  assert.ok(html.indexOf("10 Level Games") < html.indexOf("Settled progress") && html.indexOf("Settled progress") < html.indexOf("data-ladder-combined"));
+  assert.equal((html.match(/data-ladder-combined/g) || []).length, 1);
   assert.doesNotMatch(html, /Swap this ladder to|data-swap-to|data-swap-go/);
   const boardPanel = html.match(/<article class="glass-card rounded-2xl p-4 ladder-board-panel"[\s\S]*?<\/article>/)?.[0];
   assert.ok(boardPanel);
@@ -129,7 +131,7 @@ test("challenge center drops the Top 10 preview while Bot stays Top 5 and the fu
   const landing = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   const landingJs = readFileSync(join(ROOT, "site/landing.js"), "utf8");
   const leaderboard = readFileSync(join(ROOT, "site/leaderboard.html"), "utf8");
-  const combined = html.match(/<div class="lb-combined" data-ladder-combined>[\s\S]*?<\/div>\s*<\/div>/)?.[0];
+  const combined = html.match(/<div class="lb-combined" data-ladder-combined[^>]*>[\s\S]*?<\/div>\s*<\/div>/)?.[0];
   assert.ok(combined);
   assert.match(combined, /id="ladder-balls"/);
   assert.doesNotMatch(combined, /Top 10 preview|Ladder Challenge|Professional Bettors|View Full Leaderboard|data-compact-leaderboard/);
@@ -138,7 +140,9 @@ test("challenge center drops the Top 10 preview while Bot stays Top 5 and the fu
   assert.match(html, /Pending/);
   assert.match(html, /Climb The Ladder/);
   assert.match(html, /Copy AI/);
-  assert.match(html, /street-arena\.css\?v=no-top10-1/);
+  assert.match(html, /street-arena\.css\?v=status-chat-1/);
+  assert.match(html, /challenge-lobby-3d\.js\?v=status-chat-1/);
+  assert.match(html, /data-ladder-status-anchor="chat"/);
   assert.match(preview, /if \(!document\.getElementById\(job\.rocket\)\) return;/);
   assert.match(preview, /class="lb-act is-bell"[\s\S]*fill="currentColor"/);
   assert.match(preview, /rocket: "bot-rocket-lb", pro: "bot-pro-lb", limit: 5/);

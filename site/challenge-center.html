@@ -243,7 +243,7 @@
     }
     [data-lb-board][hidden] { display: none !important; }
   </style>
-  <link rel="stylesheet" href="/gemini/street-arena.css?v=no-top10-1" />
+  <link rel="stylesheet" href="/gemini/street-arena.css?v=status-chat-1" />
   <link rel="stylesheet" href="/gemini/ladder-props.css?v=3d-heading-1" />
 <link rel="stylesheet" href="/gemini/graffiti-art.css?v=members-1" />
 <link rel="stylesheet" href="/gemini/matchup-font.css" />
@@ -270,7 +270,7 @@
   <script>document.documentElement.setAttribute("data-ck-ui-theme","green-black");document.documentElement.setAttribute("data-ck-page-look","green-black");</script>
   <link rel="stylesheet" href="/gemini/ck-ui-theme.css?v=s4-2" />
   <link rel="stylesheet" href="/gemini/challenge-red.css?v=no-top10-1" />
-  <link rel="stylesheet" href="/gemini/challenge-lobby-3d.css?v=lobby-2" />
+  <link rel="stylesheet" href="/gemini/challenge-lobby-3d.css?v=status-chat-1" />
 </head>
 <body class="p-3 sm:p-5 lg:p-6 ck-challenge-court">
   <header class="ck-page-nav mb-4">
@@ -511,11 +511,6 @@
             </div>
           </div>
         </div>
-
-        <!-- Active ladder summary sits in one box under the 3D court. -->
-        <div class="lb-combined" data-ladder-combined>
-          <div id="ladder-balls"></div>
-        </div>
       </section>
 
       <!-- Settled money is green and pending is orange. A projection is never added to settled Coins. -->
@@ -579,6 +574,11 @@
           <div class="ck-level-cards-grid" data-level-cards-grid></div>
         </div>
       </aside>
+
+      <!-- Ladder status and badges sit above whichever chat is visible. One block only. -->
+      <div class="lb-combined" data-ladder-combined data-ladder-status-anchor="chat">
+        <div id="ladder-balls"></div>
+      </div>
 
       <!-- RIGHT DOCK LIVE CHAT SLOT (Hosts real .lc-chat on desktop; auth-aware prompt otherwise) -->
       <section class="ck-lobby-chat-dock glass-card" aria-label="Live Ladder Chat" data-lobby-chat-dock>
@@ -1606,7 +1606,7 @@
   <script src="/gemini/day7-reference.js" defer></script>
   <script src="/gemini/challenge-ladder.js?v=arena-coins-6" defer></script>
   <script src="/gemini/challenge-center.js?v=lobby-1" defer></script>
-  <script src="/gemini/challenge-lobby-3d.js?v=lobby-2" defer></script>
+  <script src="/gemini/challenge-lobby-3d.js?v=status-chat-1" defer></script>
   <script src="/gemini/profile.js?v=ball3d-1" defer></script>
   <script src="/gemini/ck-tiffany-alerts.js?v=3d-bell-2" defer></script>
   <script src="/gemini/ck-nav.js?v=s4-2" defer></script>

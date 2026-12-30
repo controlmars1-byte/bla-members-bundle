@@ -8,8 +8,8 @@ test("challenge-center.html mounts the green-black 3D Challenge Lobby shell, rai
   const html = read("site/challenge-center.html");
   assert.match(html, /setAttribute\("data-ck-ui-theme","green-black"\)/);
   assert.doesNotMatch(html, /setAttribute\("data-ck-ui-theme","red-black"\)/);
-  assert.match(html, /\/gemini\/challenge-lobby-3d\.css\?v=lobby-\d+/);
-  assert.match(html, /\/gemini\/challenge-lobby-3d\.js\?v=lobby-\d+/);
+  assert.match(html, /\/gemini\/challenge-lobby-3d\.css\?v=status-chat-1/);
+  assert.match(html, /\/gemini\/challenge-lobby-3d\.js\?v=status-chat-1/);
   assert.match(html, /data-ck-lobby-3d/);
   assert.match(html, /data-lobby-rail/);
   assert.match(html, /data-lobby-hud/);
@@ -38,6 +38,7 @@ test("challenge-lobby-3d.js wires live telemetry, real game controls, and full-s
   assert.match(js, /\[data-hoop="sound"\]/);
   assert.match(js, /\.sa-arena \.sa-full/);
   assert.match(js, /syncChatDock/);
+  assert.match(js, /placeLadderStatus/);
   assert.match(js, /is-full/);
 });
 
