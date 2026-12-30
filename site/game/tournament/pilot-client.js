@@ -32,18 +32,29 @@ const canvas = el("court");
 const ctx = canvas.getContext("2d");
 const colourFor = (view, member) => view.avatars.find(a => a.id === member.avatar)?.colour || "#ccc";
 
-async function request(path, payload) {
-  const response = await fetch(apiPrefix + path, {
-    method: payload ? "POST" : "GET",
-    headers: {
-      ...(token ? { Authorization: "Bearer " + token } : {}),
-      ...(payload ? { "Content-Type": "application/json" } : {}),
-    },
-    ...(payload ? { body: JSON.stringify(payload) } : {}),
-  });
-  const out = await response.json();
-  if (!response.ok) throw new Error(out.error || "NETWORK_ERROR");
-  return out;
+async function request(path, payload, timeoutMs) {
+  // A stalled mobile connection must not freeze the only state loop forever.
+  const abort = timeoutMs ? new AbortController() : null;
+  const timer = abort ? setTimeout(() => abort.abort(), timeoutMs) : null;
+  try {
+    const response = await fetch(apiPrefix + path, {
+      method: payload ? "POST" : "GET",
+      headers: {
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+        ...(payload ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(payload ? { body: JSON.stringify(payload) } : {}),
+      ...(abort ? { signal: abort.signal } : {}),
+    });
+    const out = await response.json();
+    if (!response.ok) throw new Error(out.error || "NETWORK_ERROR");
+    return out;
+  } catch (e) {
+    if (abort?.signal.aborted) throw new Error("NETWORK_ERROR");
+    throw e;
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
 }
 function option(value, text) {
   const node = document.createElement("option");
@@ -295,14 +306,42 @@ function render(view) {
 // Static development serves this same client at /pilot.js; keep it
 // dependency-free so both private and hosted routes run it unchanged.
 const remainingPollDelay = elapsed => Math.max(16, 75 - Math.max(0, Number.isFinite(elapsed) ? elapsed : 0));
+// BL-26 (Grok 4.7): on a slow link one serialized poll only lands every
+// RTT+16ms (~145ms at 110ms latency), so playback has to cover long, uneven
+// gaps. When the measured round trip is longer than the 75ms cadence, stagger
+// one extra state request so replies land about every 75ms. Starts are never
+// closer than 75ms (the existing low-latency ceiling), never more than two are
+// in flight, replies older than one already rendered are dropped, and failures
+// back off instead of retrying in a tight loop.
+const POLL_INTERVAL = 75, POLL_TIMEOUT = 4000, POLL_MAX_IN_FLIGHT = 2;
+const pollFailureDelay = failures => Math.min(2000, 75 * 2 ** Math.max(0, Math.min(5, failures - 1)));
+const shouldOverlapPoll = (rtt, inFlight, failures) =>
+  failures === 0 && Number.isFinite(rtt) && rtt > POLL_INTERVAL + 10 && inFlight < POLL_MAX_IN_FLIGHT;
+let pollTimer = null, pollsInFlight = 0, lastPollStart = 0, pollRtt = NaN, pollFailures = 0, pollIssued = 0, pollRendered = 0;
+function schedulePoll(delay) {
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(poll, delay);
+}
 async function poll() {
+  clearTimeout(pollTimer);
+  pollTimer = null;
   if (!token || stopped) return;
-  const started=performance.now();
+  const started = performance.now(), id = ++pollIssued;
+  pollsInFlight++;
+  lastPollStart = started;
+  if (shouldOverlapPoll(pollRtt, pollsInFlight, pollFailures)) schedulePoll(POLL_INTERVAL);
+  let failed = false;
   try {
-    const view = await request("state");
+    const view = await request("state", undefined, POLL_TIMEOUT);
+    const rtt = performance.now() - started;
+    pollRtt = Number.isFinite(pollRtt) ? pollRtt + (rtt - pollRtt) * .25 : rtt;
+    pollFailures = 0;
     if (reconnecting) { reconnecting = false; el("error").textContent = ""; }
-    render(view);
+    if (token && id > pollRendered) { pollRendered = id; render(view); }
   } catch (e) {
+    failed = true;
+    pollFailures++;
+    pollRtt = NaN;
     if (["SESSION_REQUIRED", "MEMBERSHIP_REQUIRED"].includes(e.message)) {
       sessionStorage.removeItem(tokenKey);
       token = null;
@@ -315,8 +354,11 @@ async function poll() {
       reconnecting = true;
       el("error").textContent = "Connection interrupted. Trying to return to the same race…";
     }
+  } finally {
+    pollsInFlight--;
   }
-  if (token && !stopped) setTimeout(poll, remainingPollDelay(performance.now()-started));
+  if (!token || stopped || pollTimer !== null) return;
+  schedulePoll(failed ? pollFailureDelay(pollFailures) : remainingPollDelay(performance.now() - lastPollStart));
 }
 
 el("join").addEventListener("submit", async e => {

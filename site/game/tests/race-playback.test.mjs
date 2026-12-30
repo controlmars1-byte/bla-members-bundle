@@ -138,5 +138,29 @@ test("a burst of backlogged ticks cannot evict the active lower bound and jump t
   const first=p.sample(150);
   for(let tick=12;tick<=72;tick+=6)p.push(frame(tick),150+tick);
   const next=p.sample(220);
-  assert.ok(next.ms-first.ms<57,next.ms-first.ms);
+  // BL-26: the playhead may follow real elapsed time (70ms here, at most the
+  // 1.12 tracking rate) but never leaps into the queued backlog.
+  assert.ok(next.ms-first.ms<=(220-150)*1.12+1e-6,next.ms-first.ms);
+  assert.ok(next.ms<12*STEP,next.ms);
+});
+
+test("BL-26: low phone frame rates keep playback on real time instead of drifting seconds behind",()=>{
+  const speed=30.95;
+  for(const fps of [60,30,20,15,12,8]){
+    const p=makeRacePlayback(STEP);
+    const frameMs=1000/fps;
+    let sent=0, i=0; const packets=[];
+    while(sent<30000){ sent+=145+((i*37)%70)-35; packets.push({at:sent+110,tick:Math.round(sent/STEP)}); i++; }
+    let j=0, last=null, maxStep=0; const lags=[];
+    for(let now=200;now<30000;now+=frameMs){
+      while(packets[j]?.at<=now){ const {tick,at}=packets[j++]; p.push(frame(tick,{z:tick*STEP*speed/1000}),at); }
+      const s=p.sample(now); if(!s) continue;
+      if(now>3000){ lags.push(now-s.ms); if(last!==null) maxStep=Math.max(maxStep,s.ms-last); }
+      last=s.ms;
+    }
+    const early=lags.slice(0,20).reduce((a,b)=>a+b,0)/20, late=lags.slice(-20).reduce((a,b)=>a+b,0)/20;
+    assert.ok(late-early<60,fps+"fps drifted "+(late-early).toFixed(0)+"ms");
+    assert.ok(Math.max(...lags)<700,fps+"fps max lag "+Math.max(...lags).toFixed(0));
+    assert.ok(maxStep<=frameMs*1.12+1e-6,fps+"fps step "+maxStep);
+  }
 });
