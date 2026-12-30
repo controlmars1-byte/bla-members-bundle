@@ -3,15 +3,15 @@ const WIDTH = 12;
 const LASER_TICKS = 72;
 const PICKUP_COOLDOWN = 300;
 const BALL_STEP = 0.95;
-const AIM_STEP = 0.5;
 const MAX_TURTLE_TICKS = 180;
 const TURTLE_RADIUS = 1.15;
 const active = r => r && !r.dnf && !r.sim.finished && !r.sim.falling;
 const types = new Set(["laser", "turtle"]);
 const crosses = (p, previousZ, sim) => previousZ < p.z && p.z <= sim.z && Math.abs(sim.x-p.x) < 1.35;
 
-// `takes` says when a racer reaches a pick-up. `aimed` turtles go straight ahead, or to the side the racer is steering.
-export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites, takes = crosses, aimed = false }) {
+// Online heats use homing turtles. The offline ricochet pilot stays independent.
+export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites, takes = crosses, aimed = false,
+    turtleRoll = () => Math.floor(Math.random() * 10) }) {
   const charges = new Map(), turtles = [], beams = [];
   const pads = sites.map(p => ({ ...p, readyTick: 0 }));
   const sorted = pads.every((p, i) => !i || p.z >= pads[i - 1].z);
@@ -53,6 +53,26 @@ export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites, 
     charges.set(r.id, box.kind);
     return true;
   }
+  // Compare positions on the track. Jump height changes the flight, never the
+  // ranking. A racer leaving the field or gaining protection loses the lock.
+  const eligible = (r, owner, tick) => r?.sim && r.id !== owner && active(r) &&
+    Number.isFinite(r.sim.x) && Number.isFinite(r.sim.z) && Number.isFinite(r.sim.y) &&
+    (r.tick ?? tick) >= (r.sim.clearUntil ?? 0) && (r.tick ?? tick) >= (r.impactUntil ?? 0);
+  function nearest(from, owner, racers, tick) {
+    let best = null, distance = Infinity;
+    for (const r of racers) {
+      if (!eligible(r, owner, tick)) continue;
+      const d = (r.sim.x-from.x)**2 + (r.sim.z-from.z)**2;
+      if (d < distance || (d === distance && r.id < best.id)) { distance = d; best = r; }
+    }
+    return best;
+  }
+  function guide(p, target, remaining) {
+    const goal = target.sim;
+    p.dx = (goal.x + p.offset - p.x) / remaining;
+    p.dy = (goal.y - p.y) / remaining;
+    p.dz = (goal.z - p.z) / remaining;
+  }
   function fire(shooter, racers, kind, tick) {
     if (!active(shooter) || shooter.bot || !types.has(kind) || charges.get(shooter.id) !== kind) return false;
     if (kind === "laser") {
@@ -63,9 +83,19 @@ export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites, 
       if (!target) return false;
       slow(target, tick+LASER_TICKS, shooter.id);
       beams.push({ x,z,toX:target.sim.x,toZ:target.sim.z,expires:tick+7 });
+    } else if (aimed) {
+      const target = nearest(shooter.sim, shooter.id, racers, tick);
+      if (!target) return false;
+      const { x, y, z } = shooter.sim;
+      const duration = Math.min(90, Math.max(10, Math.ceil(Math.hypot(target.sim.x-x, target.sim.z-z)/BALL_STEP)));
+      // One roll for the whole flight. A miss flies wide and cannot hit a bystander.
+      const offset = turtleRoll() < 9 ? 0 : (target.sim.x > 0 ? -3 : 3);
+      const p = {owner:shooter.id, target:target.id, x, y, z, offset, bounces:0, at:tick+duration};
+      guide(p, target, duration);
+      turtles.push(p);
     } else {
       turtles.push({ owner: shooter.id, x: shooter.sim.x, z: shooter.sim.z+0.5,
-        dx: aimed ? (shooter.input.x || 0) * AIM_STEP : shooter.input.x < 0 ? -BALL_STEP : BALL_STEP, dz: BALL_STEP,
+        dx: shooter.input.x < 0 ? -BALL_STEP : BALL_STEP, dz: BALL_STEP,
         expires: tick + MAX_TURTLE_TICKS, bounces: 0 });
     }
     charges.delete(shooter.id);
@@ -91,6 +121,19 @@ export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites, 
     for(let i=beams.length-1;i>=0;i--) if(tick>=beams[i].expires) beams.splice(i,1);
     for (let i=turtles.length-1;i>=0;i--) {
       const p=turtles[i];
+      if (aimed) {
+        let target = racers.find(r => r.id === p.target && eligible(r, p.owner, tick));
+        if (!target && !p.offset) target = nearest(p, p.owner, racers, tick);
+        if (!target || tick >= p.at) {
+          turtles.splice(i,1);
+          if (target && !p.offset) bench(target, "turtle", p.owner);
+          continue;
+        }
+        p.target = target.id;
+        guide(p, target, p.at-tick+1);
+        p.x += p.dx; p.y += p.dy; p.z += p.dz;
+        continue;
+      }
       if (tick >= p.expires || p.z >= finishZ) { turtles.splice(i,1);continue; }
       let from={x:p.x,z:p.z};
       const portion=Math.min(1,(finishZ-p.z)/p.dz);
@@ -114,7 +157,8 @@ export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites, 
     held: id => charges.get(id) ?? null,
     visible: tick => ({
       pads: pads.filter(p => p.readyTick <= tick).map(({x,z,kind})=>({x,z,kind})),
-      turtles: turtles.map(({x,z,bounces,dx,dz})=>({x,z,bounces,dx,dz})),
+      turtles: turtles.map(({x,y,z,bounces,dx,dy,dz,at})=>aimed ?
+        {x,y,z,dx,dy,dz,remaining:at-tick} : {x,z,bounces,dx,dz}),
       beams: beams.map(({x,z,toX,toZ}) => ({x,z,toX,toZ})),
     }),
   };
