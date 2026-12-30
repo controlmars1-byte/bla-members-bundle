@@ -40,6 +40,9 @@ test('real Props chart toggles exact Over lines, excludes push/void/unavailable,
    const drawer=page.locator('.cks-drawer.is-mobile-open');
    await drawer.waitFor();
    const rate=drawer.getByTestId('ck-l10-active-hitrate');
+   assert.equal(await drawer.locator('.cks-l10-line').count(),2);
+   assert.equal(await drawer.locator('.cks-l10-line.is-main[aria-pressed="true"]').count(),1);
+   assert.equal(await drawer.getByTestId('ck-line-tiers').count(),0);
    assert.equal(await rate.innerText(),'1/4 hit (25%)');
    await drawer.locator('.cks-l10-line.is-alt').click();
    assert.equal(await rate.innerText(),'3/4 hit (75%)');
@@ -82,7 +85,9 @@ test('real Props chart toggles exact Over lines, excludes push/void/unavailable,
    await medium.click();
    assert.equal(await medium.getAttribute('aria-pressed'),'true');
    assert.equal(await rate.innerText(),'2/4 hit (50%)');
-   assert.equal(await drawer.locator('.cks-l10-line.is-medium').count(),1);
+   assert.equal(await drawer.locator('.cks-l10-line').count(),3);
+   assert.equal(await drawer.locator('.cks-l10-line[aria-pressed="true"]').count(),1);
+   assert.equal(await drawer.locator('.cks-l10-line.is-medium[aria-pressed="true"]').count(),1);
    assert.ok(await tiers.evaluate(e=>e.scrollWidth<=e.clientWidth+1 && [...e.querySelectorAll('button')].every(b=>b.scrollWidth<=b.clientWidth+1)));
    const add=drawer.locator('.cks-breakdown-chart-slip-row [data-act="toggle-list"]');
    assert.equal(await add.getAttribute('data-line-mode'),'medium');
