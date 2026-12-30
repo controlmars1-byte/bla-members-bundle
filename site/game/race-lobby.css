@@ -51,11 +51,16 @@
 #app .rl-res-go button{min-height:60px;border:0;border-radius:18px;cursor:pointer}#app .rl-res-go .primary{background:linear-gradient(180deg,#ffd45e,#ff8a2b 55%,#f2541b);color:#2a0a00;font:400 27px/1 "CK Matchup Plain",Impact,sans-serif;letter-spacing:.05em;box-shadow:0 5px 0 #8f2408}#app .rl-res-go .secondary{padding:0 18px;background:#2f1764;color:#fff;font:800 14px/1 Inter,system-ui,sans-serif;box-shadow:0 5px 0 #14062f}
 /* racing: your place, the thing you are carrying, and the finish */
 .race-pos{position:fixed;z-index:3;left:14px;top:calc(92px + env(safe-area-inset-top));margin:0;pointer-events:none;color:#fff;text-shadow:0 2px 0 #1b0c24,0 0 12px #000}.race-pos b{display:block;font:400 46px/1 "CK Matchup Plain",Impact,sans-serif;color:#ffcf5c;letter-spacing:.02em}.race-pos span{font:700 14px/1 Inter,system-ui,sans-serif}
-#fire{display:grid;place-items:end center;width:78px;height:84px;padding:0 0 8px!important;border-radius:20px!important;border:3px solid #ffcf5c!important;background:var(--item,none) center 5px/50px no-repeat,linear-gradient(180deg,#5a2ad0,#2a1257)!important;color:#fff!important;font:400 17px/1 "CK Matchup Plain",Impact,sans-serif!important;letter-spacing:.06em;box-shadow:0 0 18px #ff5fae99;animation:rl-pop .28s ease-out}
+#app .rl .item-hand{display:flex;align-items:center;gap:8px;flex-basis:100%;justify-content:center}
+#fire{position:fixed;z-index:4;top:54%;margin:-30px 0 0;right:calc(12px + env(safe-area-inset-right,0px));left:auto;display:grid;place-items:start end;box-sizing:border-box;width:60px;height:60px;min-height:60px;padding:0!important;border:0!important;border-radius:50%!important;background:transparent var(--item,none) center/56px 56px no-repeat!important;box-shadow:none!important;color:#fff!important;font:900 21px/1 system-ui,sans-serif!important;text-shadow:0 1px 3px #080e20,0 0 4px #080e20;-webkit-text-stroke:.8px #160f36;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;animation:rl-pop .18s ease-out}
+#fire[data-hand=left]{right:auto;left:calc(12px + env(safe-area-inset-left,0px))}
+#fire:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#fire:active{scale:.95}
 #fire[data-item=turtle]{--item:url(../art/race/icon/turtle.webp)}#fire[data-item=rocket]{--item:url(../art/race/icon/rocket.webp)}#fire[data-item=laser]{--item:url(../art/race/icon/laser.webp)}#fire[hidden]{display:none!important}
 #fire:disabled{filter:saturate(.25);opacity:.75;cursor:default}
 .obstacle-label.race-note{margin-top:-2px;font:400 23px/1 "CK Matchup Plain",Impact,sans-serif;letter-spacing:.04em;color:#ffcf5c;text-shadow:0 2px 0 #1b0c24,0 0 12px #000}
-@keyframes rl-pop{from{transform:scale(.4)}70%{transform:scale(1.12)}}
+/* Keep the entire touch target available from the first frame. */
+@keyframes rl-pop{from{opacity:.7}to{opacity:1}}
 .finish-note{position:fixed;z-index:3;inset:30% 0 auto;margin:0;text-align:center;pointer-events:none;color:#fff;text-shadow:0 2px 8px #000}.finish-note b{display:block;font:400 clamp(58px,18vw,110px)/1 "CK Matchup",Impact,sans-serif;color:#ffcf5c;filter:drop-shadow(0 0 16px #ff5fae) drop-shadow(0 4px 0 #1b0c24)}.finish-note span{font:800 17px/1.4 Inter,system-ui,sans-serif}
 :is(.race-pos,.finish-note)[hidden]{display:none!important}
 @media(max-height:640px){.rl-hero{height:max(250px,50dvh)}.rl-hero .copy{display:none}#app .rl .character .avatar{width:64px;margin-inline:auto}#app .rl #btn-race{min-height:56px;font-size:27px}}

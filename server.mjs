@@ -9660,6 +9660,8 @@ async function serveStatic(pathname, req, res, head) {
   }
   const memberRace = /^game(?:\/|$)/i.test(p.replace(/^\/+/, ""));
   if (memberRace) {
+    // Identify the race protocol on the entry response, including a guest redirect.
+    if (p === '/game/index.html') res.setHeader('X-CK-Race-Items', 'v2');
     const uid = await raceMember(req);
     if (!uid) {
       // Signed in but not paid (a free trial, a failed payment): say it is for paid members, rather than sending them round the sign-in page.

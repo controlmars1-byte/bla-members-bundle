@@ -149,6 +149,12 @@
             <option value="standard" selected>Standard</option>
             <option value="inverted">Inverted</option>
           </select>
+          <label class="item-hand" for="item-hand">Item controls
+            <select id="item-hand">
+              <option value="right" selected>Right-handed</option>
+              <option value="left">Left-handed</option>
+            </select>
+          </label>
           <p id="steering-hint">Standard follows the screen direction. Inverted reverses left and right.</p>
         </div>
         <p class="hint">You run automatically. Steer left/right (A/D or arrows) · SPACE jump · SHIFT dive · F fire</p>
@@ -160,7 +166,7 @@
   <button id="hud-full" class="hud-full" type="button" hidden aria-label="Full screen">⛶</button>
   <p id="race-pos" class="race-pos" hidden aria-hidden="true"><b></b><span></span></p>
   <p id="finish-note" class="finish-note" role="status" hidden><b></b><span></span></p>
-  <button type="button" id="fire" hidden>FIRE</button>
+  <button type="button" id="fire" aria-label="Use item" hidden></button>
   <button type="button" id="end-practice" hidden>LOBBY</button>
   <dialog id="spam-warning"><p>Please stop sending repeated messages. Further spam will block game access pending review.</p>
     <form method="dialog"><button>OK</button></form>

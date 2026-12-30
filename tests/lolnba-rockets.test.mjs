@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROCKET_SECONDS, makeHeat, track } from '../lolnba-heat.mjs';
+import { makeLeaderPickupRound } from '../site/game/tournament/leader-pickup.js';
 import { playCoinSound } from '../site/game/graphics/coin-sound.js';
 import { DISTRICT_LENGTH, isSafeRespawnPoint } from '../site/game/shared/course.js';
 import { reaches } from '../site/game/shared/race-step.js';
 import { FLIGHT_TICKS, rocketAt } from '../site/game/shared/rocket-flight.js';
 
-const SOLID = 2572, make = (n = 2) => makeHeat(Array.from({ length: n }, (_, i) => ({ uid: 'm' + i, seat: i + 1, avatar: 'nix-orbit' })), 0, 7);
+const SOLID = 2572, make = (n = 2) => makeHeat(Array.from({ length: n }, (_, i) => ({ uid: 'm' + i, seat: i + 1, avatar: 'nix-orbit' })), 0, 7, { turtleRoll: () => 0 });
 const until = (h, seconds) => { while (h.tick < Math.round(seconds * 60)) h.advance((h.tick + 1) * 1000 / 60 + 1); }, put = (p, more) => Object.assign(p.sim, { x: p.seat * 4 - 6, y: 0, vx: 0, vy: 0, vz: 0, grounded: true, falling: false, stun: 0, ...more });
 // Nobody moves while the clock runs on.
 const wait = (h, seconds, places) => { while (h.tick < Math.round(seconds * 60)) { h.racers.forEach((p, i) => put(p, { z: places[i] })); h.advance((h.tick + 1) * 1000 / 60 + 1); } };
@@ -28,10 +29,13 @@ test('a rocket flies to whoever is in first and sends them back to the very star
   const hit = h.tick; while (b.sim.falling) h.advance((h.tick + 1) * 1000 / 60 + 1); assert.ok(h.tick - hit < 75, 'back within a moment'); assert.equal(b.sim.z, 0); assert.equal(b.sim.checkpointReached, false); assert.equal(b.sim.rocketUsed, false); assert.ok(c.sim.z > 900 && !c.blastedAt);
 });
 
-test('the racer in first keeps a rocket until somebody is in front, and one who is falling when it lands does not get away', () => {
+test('the leader can fire backwards at second and the launch lock survives a change of position or a fall', () => {
   const h = make(), [a, b] = h.racers; wait(h, 60.1, [100, 90]); const [[, x, z]] = h.frame().rockets; put(a, { x, z: z - 2, vz: 30.95 }); put(b, { z: 90 }); h.advance((h.tick + 1) * 1000 / 60 + 1);
-  assert.equal(h.self(a).held, 'rocket'); assert.equal(h.self(a).aim, false); assert.equal(h.control('m0', { t: 'fire', seq: 1 }), false); assert.equal(h.self(a).held, 'rocket', 'not wasted');
-  put(a, { z: 100 }); put(b, { z: SOLID, checkpointReached: true }); assert.equal(h.self(a).aim, true); assert.ok(h.control('m0', { t: 'fire', seq: 2 })); const fired = h.tick; while (h.tick < fired + FLIGHT_TICKS) { put(a, { z: 100 }); if (h.tick < fired + 30) put(b, { z: SOLID }); else if (h.tick === fired + 30) Object.assign(b.sim, { falling: true, grounded: false }); h.advance((h.tick + 1) * 1000 / 60 + 1); }
+  assert.equal(h.self(a).held, 'rocket'); assert.equal(h.self(a).aim, true);
+  assert.ok(h.control('m0', {t:'fire',seq:1}));
+  assert.equal(h.frame().shots[0][5], b.seat);
+  assert.equal(h.self(a).held, null);
+  put(a, { z: 100 }); put(b, { z: SOLID, checkpointReached: true }); const fired = h.tick; while (h.tick < fired + FLIGHT_TICKS) { put(a, { z: 100 }); if (h.tick < fired + 30) put(b, { z: SOLID }); else if (h.tick === fired + 30) Object.assign(b.sim, { falling: true, grounded: false }); h.advance((h.tick + 1) * 1000 / 60 + 1); }
   while (b.sim.falling) h.advance((h.tick + 1) * 1000 / 60 + 1); assert.equal(b.sim.z, 0, 'the start, not halfway');
 });
 
@@ -40,8 +44,8 @@ test('the flight goes up, across and down onto the racer, wherever they have got
   assert.ok(way[25].y >= 10 && way[20].z > 150); for (let i = 1; i < way.length; i++) assert.ok(way[i].z >= way[i - 1].z && way[i].pitch >= way[i - 1].pitch && Math.abs(way[i].y - way[i - 1].y) < 1.2, 'no jumps');
 });
 
-test('a turtle goes straight ahead or the way its racer is steering, and only slows', () => {
-  for (const [x, way] of [[0, 0], [1, 1], [-0.5, -1]]) { const h = make(), [a, b] = h.racers, pad = track.items.find((i) => i.kind === 'turtle' && i.z > SOLID - 400 && i.z < SOLID); put(a, { x: pad.x, z: pad.z - 2, vz: 30 }); put(b, { z: 100 }); h.advance(17); assert.equal(h.self(a).held, 'turtle'); h.control('m0', { t: 'input', seq: 1, x }); assert.ok(h.control('m0', { t: 'fire', seq: 2 })); const [shot] = h.frame().shots; assert.equal(Math.sign(shot[3]), way); assert.ok(shot[4] > 0); }
+test('a turtle targets the nearest rival despite steering, and a hit only slows', () => {
+  for (const x of [0,1,-0.5]) { const h = make(), [a, b] = h.racers, pad = track.items.find((i) => i.kind === 'turtle' && i.z > SOLID - 400 && i.z < SOLID); put(a, { x: pad.x, z: pad.z - 2, vz: 30 }); put(b, { z: 100 }); h.advance(17); assert.equal(h.self(a).held, 'turtle'); h.control('m0', { t: 'input', seq: 1, x }); assert.ok(h.control('m0', { t: 'fire', seq: 2 })); const [shot] = h.frame().shots; assert.equal(Math.sign(shot[3]), Math.sign(b.sim.x - a.sim.x)); assert.ok(shot[4] < 0, 'nearest racer is behind'); }
   const h = make(), [a, b] = h.racers; put(b, { x: 0, z: SOLID, checkpointReached: true }); put(a, { x: 0, z: SOLID - 14 }); const pad = track.items.find((i) => i.kind === 'turtle' && i.z < SOLID && i.z > SOLID - 400); put(a, { x: pad.x, z: pad.z - 2, vz: 30 }); h.advance(17); put(a, { x: 0, z: SOLID - 14 }); put(b, { x: 0, z: SOLID }); assert.ok(h.control('m0', { t: 'fire', seq: 1 }));
   for (let i = 0; i < 40 && !b.impactUntil; i++) { put(b, { x: 0, z: SOLID }); h.advance((h.tick + 1) * 1000 / 60 + 1); } assert.ok(b.impactUntil > b.tick && !b.sim.falling && b.sim.z >= SOLID, 'slowed where they are'); assert.equal(a.hits, 1);
 });
@@ -69,4 +73,96 @@ test('a fall brings a racer back at the start of the section they had reached, a
 test('when the clock runs out, finishers come first and the rest are placed by how far along they are', () => {
   const h = make(5), [a, b, c, d, e] = h.racers; put(a, { z: 900 }); put(b, { z: 2310 }); Object.assign(c.sim, { z: 3840, finished: true, finishTime: 200 }); Object.assign(d.sim, { z: 3840, finished: true, finishTime: 190 }); put(e, { z: 3000 }); e.dnf = true;
   assert.deepEqual(h.ranked().map((p) => p.seat), [d.seat, c.seat, b.seat, a.seat], 'somebody who left has no place');
+});
+
+const step = h => h.advance((h.tick + 1) * 1000 / 60 + 1);
+
+function takeRocket(count) {
+  const h = make(count);
+  const places = Array.from({length:count}, (_,i) => 100 + 25*i);
+  wait(h, 60.1, places);
+  const [[,x,z]] = h.frame().rockets;
+  const [a] = h.racers;
+  put(a,{x,z:z-2,vz:30.95});
+  step(h);
+  assert.equal(h.self(a).held,'rocket');
+  assert.equal(h.self(a).rocketSeconds,3);
+  return h;
+}
+
+test('a ten-racer heat counts 3, 2, 1 on the server and launches once at the current leader, including from first', () => {
+  for (const leads of [false,true]) {
+    const h = takeRocket(10), [shooter] = h.racers;
+    const start = h.tick;
+    const positions = h.racers.map((_,i)=>100+25*i);
+    const hold = () => {
+      h.racers.forEach((p,i) => put(p,{x:0,z:positions[i]}));
+      step(h);
+    };
+    // Swap the lead near launch. The target is chosen at the moment of firing.
+    for (let i=0;i<180;i++) {
+      assert.equal(h.self(shooter).rocketSeconds,3-Math.floor(i/60));
+      assert.equal(h.frame().shots.length,0);
+      if (i===171) positions[0]=leads?390:200;
+      if (i===177) positions[5]=350;
+      hold();
+    }
+    const target=h.racers[5];
+    assert.equal(h.tick,start+180);
+    assert.equal(h.self(shooter).held,null);
+    const [shot]=h.frame().shots;
+    assert.equal(shot[0],1);
+    assert.equal(shot[4],h.tick);
+    assert.equal(shot[5],target.seat);
+    assert.equal(shot[6],shooter.seat);
+    assert.equal(h.control('m0',{t:'fire',seq:1}),false);
+    for(let i=0;i<FLIGHT_TICKS;i++) hold();
+    assert.equal(target.blastedAt,h.tick);
+    assert.deepEqual(h.racers.filter(p=>p.blastedAt),[target]);
+    assert.equal(shooter.hits,1);
+    assert.equal(h.frame().shots.length,0);
+  }
+});
+
+test('an early tap one step before timeout spends the rocket exactly once', () => {
+  const h=takeRocket(2), [a,b]=h.racers;
+  const drive=()=>{put(a,{x:0,z:100});put(b,{x:0,z:150});step(h);};
+  for(let i=0;i<179;i++)drive();
+  assert.equal(h.self(a).rocketSeconds,1);
+  assert.equal(h.control('m0',{t:'fire',seq:1}),true);
+  assert.equal(h.control('m0',{t:'fire',seq:2}),false);
+  drive();
+  assert.equal(h.frame().shots.length,1);
+  assert.equal(h.self(a).held,null);
+  for(let i=0;i<FLIGHT_TICKS;i++)drive();
+  assert.equal(a.hits,1);
+  assert.equal(h.frame().shots.length,0);
+});
+
+test('if the only opponent leaves, the timeout retires the rocket without a self-hit',()=>{
+  const h=takeRocket(2), [a,b]=h.racers;
+  b.dnf=true;
+  assert.equal(h.self(a).aim,false);
+  for(let i=0;i<181;i++){put(a,{x:0,z:100});step(h);}
+  assert.equal(h.self(a).held,null);
+  assert.equal(h.frame().shots.length,0);
+  assert.equal(a.hits,0);
+  assert.equal(a.blastedAt,0);
+});
+
+test('two rockets locked on the same leader have distinct flights and never switch to a passing racer', () => {
+  const racers=make(4).racers;
+  racers.forEach((p,i)=>put(p,{x:0,z:100-i*10}));
+  const log=[];
+  const launchers=makeLeaderPickupRound({always:true,bench:(p,kind,from)=>log.push([p.seat,kind,from])});
+  for(const i of [2,3]) {
+    assert.ok(launchers.collect(racers[i],i,180));
+    assert.equal(launchers.fire(racers[i],racers,0).target,racers[0].id);
+  }
+  assert.equal(launchers.flying().length,2);
+  racers[1].sim.z=130;
+  for(const s of launchers.visible(racers,FLIGHT_TICKS/2)) assert.ok(s.y>8);
+  launchers.resolve(racers,FLIGHT_TICKS);
+  assert.deepEqual(log,[2,3].map(i=>[racers[0].seat,'leader-rocket',racers[i].id]));
+  assert.deepEqual(launchers.flying(),[]);
 });
