@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (Analytics) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TBKPG534"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+  <meta charset="UTF-8" />
+  <script>
+    // One settings page (owner, 26 Dec 2026): this address opens it on the dashboard.
+    try { sessionStorage.setItem("bla.tab", "settings"); sessionStorage.setItem("ck.settings.go", JSON.stringify({ tab: "info", at: (location.hash || "#settings-info").slice(1), search: location.search })); } catch (e) {}
+    location.replace("/dashboard#/?member=settings");
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COURT KINGZ — Info</title>
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
+  <link rel="stylesheet" href="/gemini/ck-emerald.css" />
+  <link rel="stylesheet" href="/gemini/profile-setup.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    .ck-info-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; border-bottom: 1px solid rgba(52,211,153,0.18); padding-bottom: 8px; }
+    .ck-info-tab {
+      min-height: 36px; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid rgba(52,211,153,0.22); background: rgba(8,15,12,0.72);
+      color: #cbd5e1; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .ck-info-tab[aria-selected="true"] {
+      border-color: rgba(52,211,153,0.75); background: rgba(16,185,129,0.16); color: #fff;
+    }
+    .ck-info-tab:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+    .ck-info-panel { margin-top: 14px; }
+    .ck-info-panel[hidden] { display: none; }
+    .ck-info-item { border-radius: 12px; border: 1px solid rgba(52,211,153,0.16); background: rgba(8,15,12,0.55); padding: 10px 12px; }
+    .ck-info-item + .ck-info-item { margin-top: 8px; }
+    .ck-info-item summary { font-weight: 800; font-size: 14px; cursor: pointer; color: #f8fafc; }
+    .ck-info-item p, .ck-info-item ul { margin-top: 6px; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
+    .ck-info-item ul { padding-left: 18px; list-style: disc; }
+  </style>
+<link rel="stylesheet" href="/gemini/graffiti-art.css?v=members-1" />
+  <script src="/gemini/ck-ui-theme.js"></script>
+  <link rel="stylesheet" href="/gemini/ck-ui-theme.css?v=s4-2" />
+</head>
+<body class="ck-site-shell ck-settings-ui">
+  <header class="ck-page-nav">
+    <a class="ck-page-brand" href="/"><img src="/brand/ck-logo.png" alt="Court Kingz" /> COURT KINGZ</a>
+    <nav aria-label="Primary">
+      <a href="/" data-ck-home-tab>Home</a>
+      <a href="/dashboard#/?member=court-kings">Props</a>
+      <a href="/challenge-center">Challenge Center</a>
+      <a href="/leaderboard">Leaderboard</a>
+      <a href="/bot">Bot</a>
+      <a href="/hub" hidden data-ck-hub-tab>The Hub</a>
+    </nav>
+    <a class="ck-profile-chip" href="/profile" data-profile-chip>
+      <span class="ck-profile-dp" data-profile-dp></span>
+      <span class="ck-profile-name" data-profile-name>Member</span>
+    </a>
+  </header>
+  <main class="max-w-3xl mx-auto px-4 py-10 flex flex-col gap-5">
+    <p class="text-sm"><a href="/settings" class="text-emerald-300 font-bold">← Back to Settings</a></p>
+
+    <section class="ck-glass rounded-3xl p-6" data-testid="settings-nba-guides" id="settings-info">
+      <p class="text-xs font-black uppercase tracking-widest text-emerald-300">Info</p>
+      <h1 class="text-2xl font-black mt-1">How COURT KINGZ works</h1>
+      <p class="text-sm text-slate-300 mt-2">Short answers for Ladder Challenge, Straight Shot, Props, Coins, and Signal Results. Play Coins are play-only and have no cash value.</p>
+      <div class="ck-info-tabs" role="tablist" aria-label="Settings info topics">
+        <button type="button" class="ck-info-tab" role="tab" id="info-tab-ladder" aria-selected="true" aria-controls="info-panel-ladder" tabindex="0" data-info-tab="ladder">Ladder Challenge</button>
+        <button type="button" class="ck-info-tab" role="tab" id="info-tab-game" aria-selected="false" aria-controls="info-panel-game" tabindex="-1" data-info-tab="game">Straight Shot Game</button>
+        <button type="button" class="ck-info-tab" role="tab" id="info-tab-props" aria-selected="false" aria-controls="info-panel-props" tabindex="-1" data-info-tab="props">Props &amp; Signals</button>
+        <button type="button" class="ck-info-tab" role="tab" id="info-tab-results" aria-selected="false" aria-controls="info-panel-results" tabindex="-1" data-info-tab="results">Signal Results</button>
+      </div>
+      <div class="ck-info-panel" role="tabpanel" id="info-panel-ladder" aria-labelledby="info-tab-ladder" data-info-panel="ladder">
+        <details class="ck-info-item" open>
+          <summary>Ladder Challenge</summary>
+          <p>10 levels, one pick a day: a single at odds of $1.35 or more, or a 2-leg parlay at combined odds of $1.27 or more. Each win moves you up a level; a loss ends the ladder.</p>
+        </details>
+        <details class="ck-info-item">
+          <summary>Entry coins &amp; who can see your picks</summary>
+          <p>You enter the ladder with $50, $100 or $200 in Play Coins. These coins come off your balance. A miss ends the ladder. After 4 hits you can cash out, or go on to Level 10.</p>
+          <p>Everyone in the Ladder Challenge can see each other&#39;s ladder picks, including yours.</p>
+        </details>
+        <details class="ck-info-item">
+          <summary>How the leaderboards work</summary>
+          <ul>
+            <li><strong>Ladder Challenge</strong>: ranked by strike rate, which is the 10-level ladders you completed out of the ladders you finished. A ladder is finished when you complete Level 10 or miss. Cashing out early does not count for or against you. Ties go to the member with more completed ladders, then the higher level.</li>
+            <li><strong>Professional Bettors</strong>: ranked by hit rate, which is winning bets out of all settled bets. Ties go to the member with more weeks in a row in profit.</li>
+            <li><strong>Weeks up in a row</strong>: how many weeks running your weekly P&amp;L was positive. Weeks start on Monday, Sydney time. A week with a loss or no profit starts the count again.</li>
+          </ul>
+          <p>You need at least one hit to be listed. The admin is never ranked.</p>
+        </details>
+        <details class="ck-info-item">
+          <summary>Joining a ladder late</summary>
+          <p>Join Tiffany&#39;s or a member&#39;s ladder any time using the available entry choices shown on screen. You start at the level it&#39;s on that day and grow with each winning day from then.</p>
+        </details>
+        <details class="ck-info-item">
+          <summary>Cash out &amp; Crowns</summary>
+          <p>Cash out opens after 4 wins and pays your full total in Coins. From Level 7 you hold Crowns equal to your level (7, 8, 9). Finish Level 10 to win 20 Crowns. Cashing out or losing keeps none.</p>
+        </details>
+      </div>
+      <div class="ck-info-panel" role="tabpanel" id="info-panel-game" aria-labelledby="info-tab-game" data-info-panel="game" hidden>
+        <details class="ck-info-item">
+          <summary>Game chat</summary>
+          <p>Please don’t spam game chats. Repeated messages or flooding the chat trigger one pop-up warning. Further spam blocks access to games and game chats until an admin reviews it. Reports alone never trigger a block.</p>
+        </details>
+        <details class="ck-info-item" open>
+          <summary>What each level unlocks</summary>
+          <p>Every Ladder level you reach unlocks a new game. You can go back to any game you have unlocked. Tokens are only for the game: they have no cash value and are not Coins.</p>
+          <ol style="list-style:decimal;padding-left:1.6em;font-size:.8rem;line-height:1.5">
+            <li><strong>Straight Shot</strong>: Hold the ball, pull back and let go. Check the wind first. 10 tokens a basket.</li>
+            <li><strong>Play together</strong>: Everyone in the same Ladder Challenge is on one court, each with their own basketball. Shoot at the same time and the balls can knock into each other.</li>
+            <li><strong>Ladder chat</strong>: Pass one level in a ladder and its chat opens under the court. The member who started the ladder runs the chat. It closes for you when you swap, cash out or miss.</li>
+            <li><strong>24-second Blitz</strong>: Tap Start. You have 24 seconds, and the ball jumps to a new step after every shot. Your first go on each level pays 10X. After that it is 10 tokens a basket.</li>
+            <li><strong>Trick shot</strong>: Bounce the ball off the glowing step and into the hoop. The step changes every day. 50 tokens. Your first try on each level pays 20X.</li>
+            <li><strong>Bank shots</strong>: Only shots off the lit square on the backboard count. 25 tokens a basket.</li>
+            <li><strong>On fire</strong>: Three clean baskets in a row light the ball. After five the hoop slides and the wind gets strong. One miss puts it out. 10 tokens, then 2X, then 3X.</li>
+            <li><strong>Wall shots</strong>: Only shots that bounce off the fence wall first count. 100 tokens a basket.</li>
+            <li><strong>Chest jackpot</strong>: Every basket opens the chest for 10 seconds. Then drop the ball in off the right side of the rim. 10 tokens a basket, 100 for the chest.</li>
+            <li><strong>Rebound shot</strong>: When the ball comes off the rim, tap the court as it reaches the top of its bounce. One tap only. 50 tokens a tip-in, 10 for a normal basket.</li>
+            <li><strong>Beat AI Tiffany</strong>: Follow the ghost line and make her shot of the day. Your first try each day pays 10X. After that it is 10 tokens a basket.</li>
+            <li><strong>Money Ball</strong>: Sink the crowned ball. Your first ball is crowned, then every fifth one. 100X for the first one on each ladder, 10X for the others.</li>
+          </ol>
+        </details>
+        <details class="ck-info-item">
+          <summary>Balls, wind and tokens</summary>
+          <ul>
+            <li><strong>Balls</strong>: black paint splatter on Levels 1 and 2, orange on 3 and 4, green on 5 to 9, and gold on Level 10.</li>
+            <li><strong>Wind</strong>: the compass at the top left shows which way it blows and how strong it is. It changes after every shot.</li>
+            <li><strong>Tokens</strong>: saved to your account, so they follow you to any phone or computer.</li>
+            <li><strong>Token Leaders</strong>: the ten members with the most tokens, at the top of the Challenge Center. Tokens have no value and win no prizes.</li>
+            <li><strong>Full screen</strong>: tap Play full screen, and swipe up to go back.</li>
+          </ul>
+        </details>
+      </div>
+      <div class="ck-info-panel" role="tabpanel" id="info-panel-props" aria-labelledby="info-tab-props" data-info-panel="props" hidden>
+        <details class="ck-info-item" open>
+          <summary>Prop scores (0–100)</summary>
+          <p>Every prop starts at 50. Matchup (±20), Last 10 form (±16), Shot zones (±8) and Pace (±6) move it up or down. A score is research, not a win chance.</p>
+        </details>
+        <details class="ck-info-item">
+          <summary>Top Props</summary>
+          <p>Props shown first by default need any 2 greens from Matchup, Shot zones and Pace, a score over 60, and a player averaging 27 or more minutes.</p>
+        </details>
+        <details class="ck-info-item">
+          <summary>Props filters</summary>
+          <ul>
+            <li><strong>Cushion</strong>: last 5 games average beats the line by 15%+.</li>
+            <li><strong>More minutes</strong>: playing 3+ more minutes lately.</li>
+            <li><strong>Big 3pt shooters</strong>: 6+ three-point shots a game.</li>
+            <li><strong>Hot form</strong>: hit the line in 6+ of the last 10.</li>
+            <li><strong>Easy matchup</strong>: weak defence plus a fast pace.</li>
+          </ul>
+        </details>
+        <details class="ck-info-item">
+          <summary>Coins &amp; slips</summary>
+          <p>Coins are play-only and have no real-world value. Each slip has 1 or 2 legs. Up to 2 slips a day. Each stake is your chosen 1–5% of your balance right now, worked out again after every slip, so winnings count towards the next one. Change your bankroll % on <a class="text-emerald-300 underline" href="/profile">Profile</a>. Your balance can lower a slip: up to 500 Coins 1%, up to 1,000 Coins 2%, up to 10,000 Coins 3%, above that 5%.</p>
+        </details>
+        <div class="mt-4">
+          <h2 class="text-sm font-black uppercase tracking-wider text-emerald-300">NBA research guides</h2>
+          <ul class="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <li><a class="text-emerald-300 underline" href="/nba-rebound-props-guide.html">How to research NBA rebound props</a></li>
+            <li><a class="text-emerald-300 underline" href="/nba-last-10-hit-rate-guide.html">How to read NBA last-10 hit rates</a></li>
+            <li><a class="text-emerald-300 underline" href="/nba-props-guides-faq.html">NBA player prop guides and FAQ</a></li>
+          </ul>
+        </div>
+        <p class="mt-4 text-sm text-slate-300 leading-relaxed rounded-xl border border-emerald-400/20 bg-slate-950/55 px-4 py-3">
+          Honest note: No system can promise a win on every bet — COURT KINGZ is built around smart filtering and disciplined bankroll management.
+        </p>
+      </div>
+      <div class="ck-info-panel" role="tabpanel" id="info-panel-results" aria-labelledby="info-tab-results" data-info-panel="results" hidden>
+        <details class="ck-info-item" open>
+          <summary>How My Progress works</summary>
+          <ul>
+            <li><strong>Bankroll</strong>: the Play Coins you have now, after open bets are taken out.</li>
+            <li><strong>Next payout</strong>: what your next bet to finish pays back if it hits.</li>
+            <li><strong>Weekly P&amp;L</strong>: what you won or lost on bets and ladders that finished this week. <strong>Weekly hits</strong> and <strong>Weekly missed</strong> count your winning and losing bets, Ladder Challenge picks included. They start again every Monday, Sydney time.</li>
+            <li><strong>My strike</strong> and <strong>Bot strike</strong>: the share of finished bets that hit, for you and for Tiffany AI. A dash means no results yet.</li>
+            <li><strong>My Bets</strong>: your pending singles, parlays and Ladder Challenge picks. They show as soon as you accept. You can cancel one any time before tip-off, and the stake comes back.</li>
+            <li><strong>Copy Bets</strong>: pending singles, 2-leg parlays and Ladder Challenge picks from the members you copy, counted from when you start copying. You choose what to copy: Pro Bettor, Ladder, or both. Change it or cancel it any time on your Profile, under Members you copy. You get an alert for each new bet you copy. Members who copy you see your picks the same way, but never your stake or winnings.</li>
+            <li><strong>Results</strong>: every bet that hit or missed.</li>
+            <li><strong>Your profile card</strong>: other members can open it from the leaderboard. It shows your weekly P&amp;L, hits and misses, your total strike rate and your total P&amp;L since you joined. It never shows your email, your balance or your open bets.</li>
+          </ul>
+          <p>The $ sign means Play Coins. They have no cash value and can&#39;t be withdrawn.</p>
+        </details>
+        <details class="ck-info-item">
+          <summary>Top Prop Results: the signal cards</summary>
+          <p>Open Top Prop Results from the menu, or from the Props page. Tap a signal card (King or Queen) and the Results box at the top changes to that signal. Tap the same card again to go back to all results.</p>
+          <ul>
+            <li><strong>Total Props</strong>: how many props had that signal, saved before tip-off.</li>
+            <li><strong>Wins</strong> and <strong>Losses</strong>: how many hit or missed. Games still to finish are not counted yet.</li>
+            <li><strong>Hit Rate</strong>: wins divided by finished props. A dash means none have finished.</li>
+            <li><strong>Queen Signal</strong> is marked on its lower ALT line, about 30% under the regular line. The other signals are marked on the regular line.</li>
+          </ul>
+        </details>
+        <details id="signal-results-info" class="ck-info-item" open>
+          <summary>How Signal Results work</summary>
+          <p>We save qualifying props before tip-off with their original line, score and checks. Choose a Signal to see only props matching that Signal. A score is a research indicator, not a chance of winning. We never recalculate scores after tip-off or fill in missing history.</p>
+          <p>Hit rate is wins divided by decided props (wins plus losses). Pending finals, pushes and voids do not count as decisions.</p>
+          <p id="signal-results-audit" aria-live="polite">Open this topic from Signal Results to see the selected slate and its counts.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <script src="/gemini/profile.js?v=ball3d-1" defer></script>
+  <script src="/gemini/ck-tiffany-alerts.js?v=3d-bell-2" defer></script>
+  <script src="/gemini/ck-nav.js?v=s4-2" defer></script>
+  <script src="/gemini/info.js" defer></script>
+  <script type="module" src="/court-kings/results-settings-info.js"></script>
+<script src="/gemini/graffiti-art.js?v=members-1" defer></script>
+</body>
+</html>

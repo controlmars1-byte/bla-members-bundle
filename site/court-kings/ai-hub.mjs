@@ -1,7 +1,11 @@
+import { PROVIDER_PROMPT } from './provider-prompts.mjs';
 // COURT KINGZ AI — Pure Engine (Zero I/O)
 // Powers 7-step onboarding, virtual coin tracking (non-custodial), 2%–5% conservative unit sizing,
 // sportsbook alt-line enforcement, personalised Grok bot prompt generation, decision tracking,
 // Challenge Center sync (Live 3PM Challenge & Rocket Ladder Challenge), and AI notifications.
+
+// Entries saved before 24 Dec 2026 use the old name. They are shown under the new one and left as saved.
+export const currentChallengeName = text => String(text ?? '').replace(/Rocket Ladder(?: Challenge)?/g, 'Ladder Challenge');
 
 export const SPORTSBOOK_OPTIONS = Object.freeze([
   { id: 'sportsbet', label: 'Sportsbet', defaultAltLines: true },
@@ -85,7 +89,7 @@ export function normalizeAiProfile(raw = {}) {
     typeof input.supportsAltLines === 'boolean' ? input.supportsAltLines : sbMatch.defaultAltLines;
 
   // Hard rule: sportsbooks without alternate lines MUST use AI Single-Leg Bets
-  const requestedFormat = input.betFormat === 'single_leg' ? 'single_leg' : 'two_leg_alt_parlay';
+  const requestedFormat = ['single_leg', 'both'].includes(input.betFormat) ? input.betFormat : 'two_leg_alt_parlay';
   const betFormat = supportsAltLines ? requestedFormat : 'single_leg';
   const betFormatLockedReason = supportsAltLines
     ? null
@@ -107,14 +111,14 @@ export function normalizeAiProfile(raw = {}) {
         : round2(rawBudget)
       : round2(startingCoins * 0.15);
 
-  const mode = input.mode === 'autopilot' ? 'autopilot' : 'manual';
+  const mode = input.mode === 'autopilot' && betFormat !== 'both' ? 'autopilot' : 'manual';
 
   return {
     sportsbookId,
     sportsbookName,
     supportsAltLines,
     betFormat,
-    betFormatLabel: betFormat === 'two_leg_alt_parlay' ? '2-Leg Alt-Line Parlays' : 'AI Single-Leg Bets',
+    betFormatLabel: betFormat === 'both' ? 'Both (Research only)' : betFormat === 'two_leg_alt_parlay' ? '2-Leg Alt-Line Parlays' : 'AI Single-Leg Bets',
     betFormatLockedReason,
     referenceBankroll,
     startingCoins,
@@ -133,67 +137,15 @@ export function normalizeAiProfile(raw = {}) {
   };
 }
 
-/**
- * Generates a personalised, copy-ready Grok Research Assistant prompt wired to the member's
- * COURT KINGZ settings, unit size, sportsbook alt-line rule, Challenge Center, and safety guardrails.
- */
-export function buildGrokAssistantPrompt(rawProfile, { memberName = 'Member', topProps = [], challengeStatus = null } = {}) {
-  const p = normalizeAiProfile(rawProfile);
-  const challenges = [];
-  if (p.connectRocketLadder) challenges.push('Rocket Ladder Challenge');
-
-  const topPropsLines = Array.isArray(topProps) && topProps.length
-    ? topProps
-        .slice(0, 5)
-        .map(
-          (r, i) =>
-            `  ${i + 1}. ${r.player} (${r.team || 'NBA'}) — ${r.side === 'under' ? 'Under' : 'Over'} ${r.line} ${r.marketLabel || r.market} | Score ${Number(r.score || 0).toFixed(1)}${r.topGroup?.l5HitPct != null ? ` | L5 ${Math.round(r.topGroup.l5HitPct)}%` : ''}`
-        )
-        .join('\n')
-    : '  - Pull live qualifying COURT KINGZ Top Props (2 green stats + Score 60+ + Last 5 70%+ hit rate).';
-
-  const ladderLine = challengeStatus?.rocketLevel
-    ? `Rocket Ladder Challenge: Level ${challengeStatus.rocketLevel}/10`
-    : 'Rocket Ladder Challenge: 10 Days · 10 Levels · One Mission';
-
-  return [
-    `You are my personal COURT KINGZ AI sports analyst powered by Grok.`,
-    `Research like a pro. Track every decision, monitor challenge progress, and relay clear alerts back to me.`,
-    ``,
-    `MEMBER PROFILE & BANKROLL (VIRTUAL COINS — TRACKING UNITS ONLY)`,
-    `- Member: ${memberName || 'COURT KINGZ Member'}`,
-    `- Independent Sportsbook: ${p.sportsbookName} (Alternate lines for 2-leg parlays: ${p.supportsAltLines ? 'YES' : 'NO'})`,
-    `- Required Selection Format: ${p.betFormatLabel}${p.supportsAltLines ? '' : ' (MANDATORY because sportsbook does not support alternate lines)'}`,
-    `- Private Reference Bankroll: ${p.startingCoins.toLocaleString('en-AU')} virtual coins (1 coin = $1 reference; COURT KINGZ does not hold or move funds)`,
-    `- Conservative Unit Size: ${p.unitPct}% (${p.unitCoins.toLocaleString('en-AU')} virtual coins per unit)`,
-    `- Hard Budget Limit: ${p.hardBudgetCoins.toLocaleString('en-AU')} virtual coins`,
-    `- Active Mode: ${p.modeLabel}`,
-    ``,
-    `CONNECTED CHALLENGE CENTER`,
-    `- Active Challenges: ${challenges.length ? challenges.join(' + ') : 'None selected'}`,
-    `- ${ladderLine}`,
-    ``,
-    `CURRENT COURT KINGZ TOP PROPS (2 GREEN STATS + SCORE 60+ + LAST 5 70%+)`,
-    topPropsLines,
-    ``,
-    `WORKFLOW & BACKGROUND ALERT RULES`,
-    `1. Research using verified NBA statistics, DvP, Shot Zones, Last 5/Last 10 form, and game pace — never invent odds or stats.`,
-    `2. Respect my ${p.betFormatLabel} rule and ${p.unitPct}% (${p.unitCoins} virtual coins) unit size. Never exceed my ${p.hardBudgetCoins} coin hard budget.`,
-    `3. In ${p.modeLabel}, track every decision (player, market, line, unit coins, rationale, challenge tag) and relay concise alert updates for:`,
-    `   - New qualifying Top Prop or Challenge entry`,
-    `   - Unit sizing & hard-budget check`,
-    `   - Rocket Ladder milestone updates`,
-    `   - Official final confirmation (Hit / Miss / Push / Void)`,
-    ``,
-    `MANDATORY SAFETY & COMPLIANCE GUARDRAILS`,
-    `- NEVER ask for, accept, or store my sportsbook password or login credentials.`,
-    `- Virtual coins are tracking units only — COURT KINGZ never holds or moves customer money.`,
-    `- Any real-money bet placement requires an approved sportsbook integration, explicit limits, and my direct confirmation before submission.`,
-  ].join('\n');
+// The same setup text is used on every surface. Never copy account details into chat.
+export function buildGrokAssistantPrompt(rawProfile) {
+  if (normalizeAiProfile(rawProfile).betFormat === 'both') return 'Both is read-only. Choose one format for a virtual Play Coins educational review. No selection logging, coin commitments, automation, real-money activity or provider access.';
+  return PROVIDER_PROMPT;
 }
 
 export function createGrokDecision(rawProfile, input = {}) {
   const p = normalizeAiProfile(rawProfile);
+  if (p.betFormat === 'both') throw new Error('Both is research only; new decision tracking is unavailable.');
   const now = input.createdAt || new Date().toISOString();
   const unitCoins = typeof input.unitCoins === 'number' && Number.isFinite(input.unitCoins) && input.unitCoins > 0
     ? round2(input.unitCoins)
@@ -206,7 +158,7 @@ export function createGrokDecision(rawProfile, input = {}) {
     id: input.id || `dec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
     createdAt: now,
     title: String(input.title || 'COURT KINGZ AI Selection').slice(0, 140),
-    challenge: input.challenge || 'Court Kings AI', // 'Live 3PM Challenge' | 'Rocket Ladder Challenge' | 'Court Kings AI'
+    challenge: input.challenge || 'Court Kings AI', // 'Live 3PM Challenge' | 'Ladder Challenge' | 'Court Kings AI'
     betFormat: p.betFormatLabel,
     mode: p.mode,
     unitPct: p.unitPct,
@@ -252,7 +204,7 @@ export function summarizeAiPerformance(rawProfile, decisions = []) {
     const coins = Number(d.unitCoins) || 0;
     const odds = Number(d.decimalOdds) > 1 ? Number(d.decimalOdds) : 1.9;
     if (d.challenge === 'Live 3PM Challenge') live3pmCount++;
-    if (d.challenge === 'Rocket Ladder Challenge') rocketCount++;
+    if (currentChallengeName(d.challenge) === 'Ladder Challenge') rocketCount++;
 
     if (d.status === 'pending') {
       pending++;
@@ -299,4 +251,13 @@ export function summarizeAiPerformance(rawProfile, decisions = []) {
     live3pmCount,
     rocketCount,
   };
+}
+
+/** Explicit per-review choice, never a decision, stake, acceptance or ledger mutation. */
+export function describeBothReview(rawProfile, format) {
+  const p = normalizeAiProfile(rawProfile);
+  if (p.betFormat !== 'both' || !p.supportsAltLines) return null;
+  if (format === 'single_leg') return 'Single-Leg: review one individual statistic in a virtual Play Coins example. No coins are committed.';
+  if (format === 'two_leg_alt_parlay') return '2-Leg Alt: review two alternate-line statistics together in a virtual Play Coins example. No coins are committed.';
+  return null;
 }

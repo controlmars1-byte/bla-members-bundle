@@ -1,0 +1,469 @@
+/* Standalone COURT KINGZ Get the App page stylesheet. Does not alter any existing page styles. */
+:root {
+  --gta-bg: #090A0C;
+  --gta-panel: rgba(18, 18, 24, 0.9);
+  --gta-card: rgba(255, 255, 255, 0.04);
+  --gta-border: rgba(255, 184, 0, 0.22);
+  --gta-border-soft: rgba(255, 255, 255, 0.12);
+  --gta-gold: #FFB800;
+  --gta-flame: #FF5E2B;
+  --gta-emerald: #10B981;
+  --gta-text: #FFFFFF;
+  --gta-soft: #C5CAD4;
+  --gta-muted: #939AA8;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+  background: var(--gta-bg);
+  color: var(--gta-text);
+}
+
+body {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(circle at 18% 0%, rgba(255, 94, 43, 0.14), transparent 44%),
+    radial-gradient(circle at 85% 12%, rgba(255, 184, 0, 0.11), transparent 40%);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.gta-shell {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding:
+    calc(18px + env(safe-area-inset-top))
+    calc(20px + env(safe-area-inset-right))
+    calc(36px + env(safe-area-inset-bottom))
+    calc(20px + env(safe-area-inset-left));
+}
+
+.gta-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.gta-pill-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--gta-border-soft);
+  color: var(--gta-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.gta-pill-link--gold {
+  border-color: rgba(255, 184, 0, 0.38);
+  color: var(--gta-gold);
+}
+
+.gta-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.85fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.gta-panel,
+.gta-qr-card {
+  background: var(--gta-panel);
+  border: 1px solid var(--gta-border);
+  border-radius: 22px;
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.58);
+}
+
+.gta-panel {
+  padding: clamp(22px, 4vw, 36px);
+}
+
+.gta-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.gta-app-icon {
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 184, 0, 0.42);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+  display: block;
+}
+
+.gta-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gta-gold);
+  font: 800 0.75rem/1.2 Montserrat, Inter, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.gta-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.13);
+  border: 1px solid rgba(16, 185, 129, 0.36);
+  color: #6EE7B7;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.gta-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gta-emerald);
+}
+
+.gta-title {
+  font: 900 clamp(1.75rem, 3.6vw, 2.5rem)/1.1 Montserrat, "Arial Black", sans-serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  margin-bottom: 12px;
+}
+
+.gta-lead {
+  color: var(--gta-soft);
+  font-size: clamp(0.95rem, 1.4vw, 1.05rem);
+  text-wrap: pretty;
+  margin-bottom: 22px;
+}
+
+.gta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.gta-btn-primary,
+.gta-btn-secondary,
+.gta-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 50px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font: 700 0.98rem/1.2 Inter, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gta-btn-primary {
+  flex: 1 1 220px;
+  border: 0;
+  background: linear-gradient(135deg, #D8401A, #B93210);
+  color: #FFFFFF;
+  box-shadow: 0 6px 22px rgba(255, 94, 43, 0.36);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.gta-btn-secondary {
+  flex: 1 1 170px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.gta-btn-ghost {
+  min-height: 44px;
+  padding: 0 14px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--gta-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.gta-copy-feedback {
+  min-height: 1.25rem;
+  color: var(--gta-gold);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+
+.gta-steps-box {
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.gta-steps-heading {
+  font: 800 0.8125rem/1.3 Montserrat, Inter, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gta-muted);
+  margin-bottom: 12px;
+}
+
+.gta-tablist {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 18px;
+}
+
+.gta-tab {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--gta-muted);
+  font: 700 0.92rem/1.2 Inter, sans-serif;
+  cursor: pointer;
+}
+
+.gta-tab[aria-selected="true"] {
+  color: var(--gta-text);
+}
+
+.gta-tab::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+}
+
+.gta-tab[aria-selected="true"]::after {
+  background: var(--gta-gold);
+}
+
+.gta-tabpanel:focus {
+  outline: none;
+}
+
+.gta-step-list {
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.gta-step {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--gta-card);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.gta-step-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 184, 0, 0.16);
+  border: 1px solid rgba(255, 184, 0, 0.44);
+  color: var(--gta-gold);
+  font: 800 0.875rem/1 Montserrat, Inter, sans-serif;
+}
+
+.gta-step-body strong {
+  display: block;
+  color: var(--gta-text);
+  font-size: 0.95rem;
+  margin-bottom: 3px;
+}
+
+.gta-step-body p {
+  color: var(--gta-soft);
+  font-size: 0.875rem;
+  text-wrap: pretty;
+}
+
+.gta-qr-card {
+  padding: 26px 22px;
+  text-align: center;
+}
+
+.gta-qr-label {
+  font: 800 0.78rem/1.2 Montserrat, Inter, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gta-gold);
+  margin-bottom: 8px;
+}
+
+.gta-qr-title {
+  font: 800 1.2rem/1.25 Montserrat, Inter, sans-serif;
+  text-wrap: balance;
+  margin-bottom: 16px;
+}
+
+.gta-qr-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  border-radius: 18px;
+  background: #FFFFFF;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  margin-bottom: 14px;
+}
+
+.gta-qr-frame img {
+  display: block;
+  width: 216px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+}
+
+.gta-url-pill {
+  display: inline-block;
+  max-width: 100%;
+  padding: 7px 13px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--gta-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  word-break: break-all;
+  margin-bottom: 12px;
+}
+
+.gta-qr-caption {
+  color: var(--gta-soft);
+  font-size: 0.85rem;
+  text-wrap: pretty;
+  margin-bottom: 14px;
+}
+
+.gta-notes {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.gta-note-card {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(18, 18, 24, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.gta-note-card h2 {
+  font: 800 0.85rem/1.3 Montserrat, Inter, sans-serif;
+  color: var(--gta-gold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.gta-note-card p {
+  color: var(--gta-soft);
+  font-size: 0.84rem;
+  text-wrap: pretty;
+}
+
+.gta-note-card a,
+.gta-foot a {
+  color: #FF8A3D;
+  font-weight: 600;
+}
+
+.gta-foot {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--gta-muted);
+  font-size: 0.78rem;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--gta-gold);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gta-pill-link:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+  .gta-btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 28px rgba(255, 94, 43, 0.55);
+  }
+  .gta-btn-secondary:hover,
+  .gta-btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.13);
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+  .gta-tab:hover {
+    color: var(--gta-text);
+  }
+}
+
+@media (max-width: 860px) {
+  .gta-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gta-notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gta-pill-link,
+  .gta-btn-primary,
+  .gta-btn-secondary {
+    transition: none;
+  }
+}

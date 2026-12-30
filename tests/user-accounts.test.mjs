@@ -22,6 +22,7 @@ symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   SESSION_SECRET: randomBytes(36).toString("base64url"),
+  WHOP_TEST_PAID_EMAILS: "*@example.com",
 };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 
@@ -60,20 +61,38 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     const home = await fetch(s.origin + "/sign-in");
     const html = await home.text();
     assert.equal(home.status, 200);
-    assert.match(html, /foundations\/accounts\.js/);
-    assert.doesNotMatch(html, /whop/i);
-    const jsName = (html.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/) || [])[0];
+    assert.match(html, /Sign in with Whop/);
+    assert.match(html, /href="\/auth\/whop"/);
+    assert.doesNotMatch(html, /data-testid="account-password"/);
+    assert.match(html, /Forgot password\?/);
+    assert.match(html, /href="\/forgot-password"/);
+    const dashHtml = readFileSync(join(ROOT, "site/index.html"), "utf8");
+    const jsName = (dashHtml.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/) || [])[0];
     assert.ok(jsName, "compiled app is linked");
     const js = await (await fetch(s.origin + jsName)).text();
     assert.doesNotMatch(js, /whop/i);
     assert.doesNotMatch(js, /Log in with Whop|Sign in with Whop|whop-login/i);
     const accountsJs = await (await fetch(s.origin + "/foundations/accounts.js")).text();
-    assert.match(accountsJs, /\/api\/auth\/signup/);
-    assert.match(accountsJs, /\/api\/auth\/login/);
-    assert.doesNotMatch(accountsJs, /whop/i);
+    assert.match(accountsJs, /\/auth\/whop/);
+    assert.match(accountsJs, /data-paid-membership/);
+    assert.match(accountsJs, /2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate<\/small>Picks<\/span> by Tiffany AI/);
+    assert.match(accountsJs, /90% hit rate/);
+    assert.doesNotMatch(accountsJs, /Unlock NBA player NFT cards/);
+    assert.match(accountsJs, /Let AI Prep Your Bets While You Sleep/);
+    assert.doesNotMatch(accountsJs,/membership=hold/);assert.match(accountsJs,/\/membership\/checkout\/monthly/);
+    assert.match(accountsJs, /After you join, sign in with Whop/);
+    assert.doesNotMatch(accountsJs, /ck-acc-plans/);
+    assert.doesNotMatch(accountsJs, /data-membership-plan=/);
+    assert.doesNotMatch(accountsJs, /plan_HZ4SCbTGa16Ci/);
+    assert.doesNotMatch(accountsJs, /A\$79/);
+    assert.doesNotMatch(accountsJs, /\$549/);
+    assert.match(accountsJs, /Sign in with Whop/);
+    assert.match(accountsJs, /\/auth\/whop/);
+    assert.doesNotMatch(accountsJs, /Forgot password\?/);
+    assert.doesNotMatch(accountsJs, /autocomplete="current-password"/);
 
     const gone = await s.api("", "/api/auth/whop", "POST", { code: "abcdefgh", code_verifier: "a".repeat(43) });
-    assert.ok(gone.status === 401 || gone.status === 404);
+    assert.ok(gone.status === 401 || gone.status === 503);
 
     const short = await s.api("", "/api/auth/signup", "POST", { email: "pat@example.com", displayName: "Pat", password: "short" });
     assert.equal(short.status, 400);
@@ -88,6 +107,7 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     const setCookie = created.headers.getSetCookie().join(";");
     assert.match(setCookie, /HttpOnly/i);
     assert.match(setCookie, /SameSite=Lax/i);
+    assert.match(setCookie, /Max-Age=7776000/);
     const cookie = created.cookie;
     assert.ok(cookie.includes("bl_session="));
 
@@ -122,7 +142,7 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     assert.equal(JSON.parse(loaded.json.state["ck.universal.props.v1"])[0].id, "EXAMPLE-prop");
     assert.equal(loaded.json.state["npb.mb.palette"], "violet");
 
-    const other = await s.api("", "/api/auth/signup", "POST", { username: "Riley_2", displayName: "Riley", password: "correct-horse" });
+    const other = await s.api("", "/api/auth/signup", "POST", { email: "riley@example.com", username: "Riley_2", displayName: "Riley", password: "correct-horse" });
     assert.equal(other.status, 201);
     const otherState = await s.api(other.cookie, "/api/account/state");
     assert.deepEqual(otherState.json.state, {});
@@ -181,17 +201,14 @@ test("sessions and user state survive a restart when PostgreSQL is configured", 
   }
 });
 
-test("served site files no longer mention Whop login", () => {
+test("dashboard bundles stay free of Whop login widgets", () => {
   const files = [
     "site/index.html",
-    "site/foundations/accounts.js",
-    "site/foundations/accounts.css",
     "site/assets/index-e710ec1d32.js",
-    "server.mjs",
   ];
   for (const f of files) {
     const text = readFileSync(join(ROOT, f), "utf8");
-    assert.doesNotMatch(text, /whop/i, f);
+    assert.doesNotMatch(text, /Log in with Whop|Sign in with Whop|Continue with Whop|whop-login/i, f);
   }
   for (const name of readdirSync(join(ROOT, "site/assets"))) {
     if (!/^index-.*\.js$/.test(name)) continue;

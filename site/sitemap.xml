@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://court-kingz.com/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://court-kingz.com/signup</loc><changefreq>weekly</changefreq><priority>0.8</priority><image:image><image:loc>https://court-kingz.com/art/install/ck-logo-clean.webp?v=alpha1</image:loc></image:image><image:image><image:loc>https://court-kingz.com/art/install/approved-shot-charts-baseline.webp</image:loc></image:image><image:image><image:loc>https://court-kingz.com/art/install/approved-props-baseline.webp</image:loc></image:image><image:image><image:loc>https://court-kingz.com/art/install/approved-queen-results-baseline.webp</image:loc></image:image><image:image><image:loc>https://court-kingz.com/art/install/approved-my-progress-baseline.webp</image:loc></image:image><image:image><image:loc>https://court-kingz.com/art/install/approved-tv-mode-wide.webp</image:loc></image:image></url>
+  <url><loc>https://court-kingz.com/nba/players</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://court-kingz.com/nba-props-guides-faq.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://court-kingz.com/what-is-an-nba-player-prop.html</loc><changefreq>monthly</changefreq><priority>0.5</priority><image:image><image:loc>https://court-kingz.com/art/install/approved-props-baseline.webp</image:loc></image:image></url>
+  <url><loc>https://court-kingz.com/nba-points-props-guide.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://court-kingz.com/nba-rebound-props-guide.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://court-kingz.com/nba-assist-props-guide.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://court-kingz.com/nba-steals-blocks-props-guide.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://court-kingz.com/nba-last-10-hit-rate-guide.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://court-kingz.com/nba-ladder-challenge-guide.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+</urlset>

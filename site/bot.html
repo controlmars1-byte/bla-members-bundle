@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (Analytics) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TBKPG534"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COURT KINGZ — Bot</title>
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
+  <link rel="stylesheet" href="/gemini/ck-emerald.css" />
+  <link rel="stylesheet" href="/gemini/level-cards.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      margin: 0;
+      font-family: Inter, sans-serif;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.14), transparent 38%),
+        radial-gradient(circle at 82% 18%, rgba(245, 185, 66, 0.11), transparent 36%),
+        #08100d;
+      color: #fff;
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: rgba(15, 27, 23, 0.78);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(52, 211, 153, 0.18);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .bot-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 4px;
+    }
+    .bot-tab, .lb-subtab, .choice, .pct-pick, .member-name-btn {
+      cursor: pointer;
+    }
+    .bot-tab {
+      flex: 1 1 140px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(8, 15, 12, 0.72);
+      color: #e2e8f0;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .bot-tab.is-on, .lb-subtab.is-on {
+      background: linear-gradient(135deg, rgba(52,211,153,0.28), rgba(245,185,66,0.2));
+      border-color: rgba(251,191,36,0.7);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(245,158,11,0.22);
+    }
+    .lb-subtab {
+      min-height: 42px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: transparent;
+      color: #e2e8f0;
+      font-weight: 800;
+    }
+    .lb-avatar {
+      width: 32px; height: 32px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 15px; border: 1px solid rgba(255,255,255,0.16);
+    }
+    [data-lb-board][hidden] { display: none !important; }
+    .choice, .pct-pick {
+      width: 100%; text-align: left; border-radius: 12px; padding: 10px 12px;
+      border: 1px solid rgba(52,211,153,0.22); background: rgba(8,15,12,0.72); color: #fff; font-weight: 800;
+    }
+    .choice.is-on, .pct-pick.is-on { border-color: rgba(251,191,36,0.7); box-shadow: 0 0 16px rgba(245,158,11,0.22); }
+    .pct-pick:disabled { opacity: 0.4; cursor: not-allowed; }
+    .leg-card { border-radius: 12px; border: 1px solid rgba(52,211,153,0.2); background: rgba(2,8,6,0.7); padding: 10px 12px; color: #fff; }
+    .level-hero {
+      display: flex; flex-direction: column; align-items: stretch; gap: 12px;
+      padding: 14px 16px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(16,185,129,0.18), rgba(245,185,66,0.12));
+      border: 1px solid rgba(251,191,36,0.35);
+    }
+    .outcome-won, .outcome-hit { color: #6ee7b7; }
+    .outcome-lost, .outcome-miss { color: #fca5a5; }
+    .outcome-pending { color: #fcd34d; }
+    .member-name-btn {
+      background: none; border: 0; padding: 0; color: #fff; font-weight: 800; text-align: left;
+      text-decoration: underline; text-decoration-color: rgba(52,211,153,0.55); text-underline-offset: 3px;
+    }
+    .member-drawer {
+      border: 1px solid rgba(251,191,36,0.35);
+      background: rgba(8, 15, 12, 0.92);
+    }
+    .prize-note {
+      border-radius: 12px;
+      border: 1px solid rgba(251,191,36,0.4);
+      background: rgba(120, 53, 15, 0.28);
+      color: #fde68a;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    html { overflow-x: clip; }
+    body { overflow-x: visible; max-width: 100%; }
+    table.bot-board { width: 100%; border-collapse: collapse; min-width: 640px; }
+    .bot-board th, .bot-board td { padding: 10px 12px; text-align: left; }
+    .bot-props-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .bot-props-grid > *, .glass-card, main, .lb-board { min-width: 0; max-width: 100%; }
+    .leg-card { overflow-wrap: anywhere; word-break: break-word; }
+    @media (min-width: 960px) { .bot-props-grid { grid-template-columns: 1fr 1fr; } }
+    .rocket-board-split { display: flex; flex-direction: column; gap: 12px; }
+    .rocket-board-half {
+      display: flex; flex-direction: column;
+      border-radius: 14px; border: 1px solid rgba(52,211,153,0.18); background: rgba(2,8,6,0.45); padding: 10px 12px;
+    }
+    .rocket-board-list { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+    .runs-pill {
+      display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 8px;
+      border: 1px solid rgba(251,191,36,0.45); background: rgba(120, 53, 15, 0.35);
+      color: #fde68a; font-size: 11px; font-weight: 800; letter-spacing: 0.02em;
+    }
+    @media (max-width: 720px) {
+      .bot-tab { flex: 1 1 calc(50% - 8px); }
+      table.bot-board { min-width: 0; width: 100%; }
+      .lb-board { overflow-x: hidden; }
+    }
+  </style>
+<link rel="stylesheet" href="/gemini/graffiti-art.css?v=members-1" />
+<link rel="stylesheet" href="/gemini/bot-panels.css" />
+  <script src="/gemini/ck-ui-theme.js"></script>
+  <link rel="stylesheet" href="/gemini/ck-ui-theme.css?v=s4-2" />
+</head>
+<body class="p-3 sm:p-5 lg:p-6">
+  <header class="ck-page-nav mb-4">
+    <a class="ck-page-brand" href="/"><img src="/brand/ck-logo.png" alt="Court Kingz" /> COURT KINGZ</a>
+    <nav aria-label="Primary">
+      <a href="/" data-ck-home-tab>Home</a>
+      <a href="/dashboard#/?member=court-kings">Props</a>
+      <a href="/challenge-center">Challenge Center</a>
+      <a href="/leaderboard">Leaderboard</a>
+      <a href="/bot">Bot</a>
+      <a href="/hub" hidden data-ck-hub-tab>The Hub</a>
+    </nav>
+    <div class="flex items-center gap-2">
+      <a class="ck-btn-emerald px-3 py-2 rounded-full text-xs" href="/sign-in" data-signed-out>Sign In</a>
+      <a class="ck-profile-chip" href="/profile" data-signed-in hidden data-profile-chip>
+        <span class="ck-profile-dp" data-profile-dp></span>
+        <span class="ck-profile-name" data-profile-name>Member</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto flex flex-col gap-4">
+    <h1 class="sr-only">AI Tiffany</h1>
+    <section class="bp" id="bot-panels" aria-label="AI Tiffany and my picks">
+  <div class="tabs" role="tablist" aria-label="Choose a panel">
+    <button type="button" role="tab" id="tab-tiffany" aria-controls="panel-tiffany" aria-selected="true">AI Tiffany</button>
+    <button type="button" role="tab" id="tab-member" aria-controls="panel-member" aria-selected="false" tabindex="-1">My Picks</button>
+  </div>
+  <div class="panels">
+    <section class="panel" id="panel-tiffany" aria-labelledby="h-tiffany">
+      <header><img class="face" src="/art/bot/tiffany-dp.png" alt="" width="72" height="72"><div><h2 id="h-tiffany"><img src="/art/bot/ai-tiffany.webp" alt="AI Tiffany"></h2><p id="sub-tiffany">Published picks</p></div></header>
+      <div class="score" id="score-tiffany"></div>
+      <div class="lists" id="list-tiffany" aria-live="polite"><p class="empty">Loading Tiffany's published picks…</p></div>
+    </section>
+    <section class="panel" id="panel-member" aria-labelledby="h-member">
+      <header><span class="face initial" id="initial" aria-hidden="true"><img src="/art/bot/icon-crown.webp" alt=""></span><div><h2 id="h-member"><img src="/art/bot/my-picks.webp" alt="My Picks"></h2><p id="sub-member">Checking sign-in…</p></div></header>
+      <div class="score" id="score-member"></div>
+      <div class="lists" id="list-member" aria-live="polite"></div>
+    </section>
+  </div>
+    </section>
+
+    <article class="glass-card rounded-2xl p-4" data-box="ai-tiffany" data-bot-panel="ai-tiffany" aria-label="Ladder Challenge Leaderboard">
+      <!-- NFT cards are paused; the empty holder stays so they can return without rework. -->
+      <div id="tiffany-level-cards" class="ck-level-cards ck-level-cards-inline" hidden style="display:none"></div>
+      <div>
+        <section data-rocket-ladder-board>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-200">Ladder Challenge Leaderboard</h3>
+          <p class="text-[12px] text-white mt-1">Ladder Challenge only. Tap a name for resulted bets. Follow starts at 100 coins, compounded from the level you join.</p>
+          <div class="rocket-board-split mt-3">
+            <div class="rocket-board-half">
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Active Climbers · Levels 7–10</p>
+              <div id="rocket-active-climbers" class="rocket-board-list"></div>
+            </div>
+            <div class="rocket-board-half">
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">Top 10 All-Time Finishers</p>
+              <div id="rocket-all-time-finishers" class="rocket-board-list"></div>
+            </div>
+          </div>
+          <div class="mt-4 rounded-xl border border-emerald-400/20 bg-slate-950/50 p-3" data-compact-leaderboard>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Top 5 preview</h3>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-200" data-lb-demo-badge>Demo / Preview Leaderboard Entries</span>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-2" role="tablist" aria-label="Compact leaderboard boards">
+              <button type="button" class="lb-subtab is-on" data-lb-tab="rocket" role="tab" aria-selected="true">Ladder Challenge</button>
+              <button type="button" class="lb-subtab" data-lb-tab="pro" role="tab" aria-selected="false">Professional Bettors</button>
+            </div>
+            <div class="lb-board mt-2 overflow-x-auto" data-lb-board="rocket">
+              <table class="bot-board w-full text-left text-sm">
+                <thead><tr class="text-[11px] uppercase text-slate-300"><th>Rank</th><th>Member</th><th>Ladder</th><th>Coins</th></tr></thead>
+                <tbody id="bot-rocket-lb"></tbody>
+              </table>
+            </div>
+            <div class="lb-board mt-2 overflow-x-auto" data-lb-board="pro" hidden>
+              <table class="bot-board w-full text-left text-sm">
+                <thead><tr class="text-[11px] uppercase text-slate-300"><th>Rank</th><th>Bettor</th><th>Units</th><th>Strike</th><th>Coins</th></tr></thead>
+                <tbody id="bot-pro-lb"></tbody>
+              </table>
+            </div>
+            <a href="/leaderboard" class="inline-flex mt-3 px-3 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950">View Full Leaderboard →</a>
+          </div>
+        </section>
+      </div>
+    </article>
+
+    <aside id="member-drawer" class="member-drawer rounded-2xl p-4" hidden>
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">Member detail</p>
+          <h3 id="drawer-name" class="text-xl font-black text-white mt-1">Member</h3>
+        </div>
+        <button type="button" id="drawer-close" class="px-3 py-2 rounded-xl text-xs font-black uppercase border border-white/15">Close</button>
+      </div>
+      <div class="level-hero mt-3">
+        <div>
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">Current Level</p>
+          <p id="drawer-level" class="text-2xl font-black text-white mt-1">Level —</p>
+        </div>
+        <button type="button" id="drawer-follow" class="px-4 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950">Follow Bet</button>
+      </div>
+      <p id="drawer-meta" class="text-sm text-white mt-3"></p>
+      <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mt-4">Full Resulted Bets History</h4>
+      <div id="drawer-history" class="mt-2 flex flex-col gap-2"></div>
+    </aside>
+
+    <section id="follow-bet-panel" class="glass-card rounded-2xl p-4" hidden>
+      <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">Follow Bet</p>
+      <h2 id="follow-bet-title" class="text-lg font-black text-white mt-1">Choose pot percentage</h2>
+      <p id="follow-bet-level" class="text-sm text-white mt-2"></p>
+      <p id="follow-bet-prize" class="prize-note mt-2" hidden></p>
+      <div id="follow-bet-pcts" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3"></div>
+      <p id="follow-bet-preview" class="text-sm text-emerald-300 mt-3">Stake preview appears after you pick a pot percentage.</p>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button type="button" id="follow-bet-confirm" class="px-4 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950">Confirm Follow Bet</button>
+        <button type="button" id="follow-bet-cancel" class="px-4 py-2 rounded-xl text-xs font-black uppercase border border-white/15">Cancel</button>
+      </div>
+    </section>
+    <section id="member-alerts" aria-labelledby="member-alert-title" class="glass-card rounded-2xl p-4" hidden><h2 id="member-alert-title" class="text-lg font-bold">Alerts</h2><p class="text-sm">Accept to review. No bet is placed.</p><div id="member-alert-list" class="grid gap-3" aria-live="polite"></div></section>
+  </main>
+
+  <script src="/gemini/ck-live-refresh.js" defer></script>
+  <script src="/gemini/level-cards.js" defer></script>
+  <script src="/gemini/ck-leaderboard-preview.js?v=strike-2" defer></script>
+  <script src="/gemini/bot.js?v=copy-1" defer></script>
+  <script src="/gemini/day7-reference.js" defer></script>
+  <script type="module" src="/gemini/bot-panels.js?v=2"></script>
+  <script src="/gemini/profile.js?v=ball3d-1" defer></script>
+  <script src="/gemini/ck-tiffany-alerts.js?v=3d-bell-2" defer></script>
+  <script src="/gemini/ck-nav.js?v=s4-2" defer></script>
+<script src="/gemini/graffiti-art.js?v=members-1" defer></script>
+</body>
+</html>

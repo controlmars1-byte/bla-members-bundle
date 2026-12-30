@@ -17,7 +17,9 @@ test('Settings Bot view no longer publishes the Day 3 Ladder Challenge Results c
 
 test('Ladder Day 3 history, Rocket stats, and Settings Bot chrome stay in place', () => {
   assert.match(bundle, /\{"day":3,"date":"2026-12-09","legs":\["Victor Wembanyama 40\+ PRA","Stephon Castle 4\+ Assists"\]/);
-  assert.match(bundle, /function blaDay3FinalStats\(\)\{return "Final: Wembanyama 50 PRA; Castle 4 assists\. Ticket settlement not verified\."\}/);
+  assert.match(bundle, /"day":3,"date":"2026-12-09".*"result":"WON","statResult":"HIT"/);
+  assert.match(bundle, /"day":4,"date":"2026-12-11","result":"WON","statResult":"HIT"/);
+  assert.match(bundle, /function blaDay3FinalStats\(\)\{return "Wembanyama 50 PRA \(40\+ target\), Castle 4 assists \(4\+ target\)\. Confirmed HIT\."\}/);
   assert.match(bundle, /children:"Back to Settings"/);
   assert.match(bundle, /title:"COURT KINGZ AI · Bot"/);
   assert.match(bundle, /data-testid":"settings-bot-ai"/);

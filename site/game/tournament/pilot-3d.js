@@ -75,9 +75,9 @@ cv.addEventListener("click",e=>{
 });
 
 async function mount() {
-  const [THREE,{Arena},{SIM},course,{rocketRampRise}]=await Promise.all([
+  const [THREE,{Arena},{SIM},course,{rocketRampRise},{aimCamera}]=await Promise.all([
     import("three"),import("../arena.js"),import("../shared/constants.js"),
-    import("../shared/course.js"),import("../shared/rocket-mode.js"),
+    import("../shared/course.js"),import("../shared/rocket-mode.js"),import("../graphics/loop-track.js"),
   ]);
   playback=makeRacePlayback(SIM.dt*1000);
   if(latest)playback.push(latest,performance.now());
@@ -89,7 +89,9 @@ async function mount() {
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.setPixelRatio(Math.min(devicePixelRatio,fullscreenGuest?1.25:1.5));
   const camera=new THREE.PerspectiveCamera(68,1,.1,200);
-  camera.position.set(0,6,-12);camera.lookAt(0,2,18);
+  // `rig` and `look` are on the straight court; aimCamera puts the view on the loop.
+  const rig=new THREE.Vector3(0,6,-12), look=new THREE.Vector3(0,2,18);
+  aimCamera(camera,rig,look,0);
   scene.add(new THREE.HemisphereLight(0x9fc4ff,0x2a1d12,1.2));
   const sun=new THREE.DirectionalLight(0xffe7b8,1.6);
   sun.position.set(-18,40,-20);scene.add(sun);
@@ -99,7 +101,7 @@ async function mount() {
   const deck=new THREE.BoxGeometry(1.55,.44,2.15), head=new THREE.IcosahedronGeometry(.55,1);
   const crateGeo=new THREE.BoxGeometry(1.15,1.15,1.15), outline=new THREE.EdgesGeometry(crateGeo);
   const orb=new THREE.IcosahedronGeometry(.52,1), shellGeo=new THREE.DodecahedronGeometry(.58), cone=new THREE.ConeGeometry(.35,1.65,7);
-  const beamGeo=new THREE.CylinderGeometry(.07,.07,1,6), yAxis=new THREE.Vector3(0,1,0);
+  const beamGeo=new THREE.CylinderGeometry(.07,.07,1,6,12), yAxis=new THREE.Vector3(0,1,0);
   const flameGeo=new THREE.ConeGeometry(.26,1.6,7);flameGeo.rotateX(-Math.PI/2);
   const deckMat=mat(0x0a1754), botMat=mat(0x61d4b1), aiMat=mat(0xffc267), flame=mat(0x67ff6f), laser=mat(0x63ddff), turtle=mat(0x43dd74);
   const lockedRocket=mat(0xff792e), mystery=mat(0x492b86), mysteryEdge=new THREE.LineBasicMaterial({color:0xffd966});
@@ -276,9 +278,10 @@ async function mount() {
     const selfPose=self&&(followBot?botFollow:racers.get(self.id)?.position);
     if(selfPose) {
       camGoal.set(selfPose.x*.72,Math.max(0,selfPose.y)+6.6,selfPose.z-11.5);
-      if(camera.position.distanceTo(camGoal)>25)camera.position.copy(camGoal);
-      else camera.position.lerp(camGoal,reduced.matches?1:.25);
-      camera.lookAt(selfPose.x*.78,Math.max(0,selfPose.y)+1.4,selfPose.z+17);
+      if(rig.distanceTo(camGoal)>25)rig.copy(camGoal);
+      else rig.lerp(camGoal,reduced.matches?1:.25);
+      look.set(selfPose.x*.78,Math.max(0,selfPose.y)+1.4,selfPose.z+17);
+      aimCamera(camera,rig,look,reduced.matches?0:7);
     }
     renderer.render(scene,camera);
   }

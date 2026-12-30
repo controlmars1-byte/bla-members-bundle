@@ -1,11 +1,26 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google tag (Analytics) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TBKPG534"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
   <meta charset="UTF-8" />
+  <script>
+    // One settings page (owner, 26 Dec 2026): this address opens it on the dashboard.
+    try { sessionStorage.setItem("bla.tab", "settings"); sessionStorage.setItem("ck.settings.go", JSON.stringify(location.hash === "#signal-results-info" ? { tab: "info", at: "signal-results-info", search: location.search } : { tab: "tools" })); } catch (e) {}
+    location.replace("/dashboard#/?member=settings");
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>COURT KINGZ — Settings</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
+  <link rel="stylesheet" href="/gemini/profile-setup.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
@@ -14,23 +29,36 @@
       min-height: 44px; border-radius: 12px; border: 1px solid rgba(52,211,153,0.25);
       background: rgba(8,15,12,0.8); color: #fff; padding: 10px 12px;
     }
-    .ck-style-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
-    .ck-style-btn {
-      min-height: 52px; border-radius: 14px; border: 1px solid rgba(52,211,153,0.22);
-      background: rgba(8,15,12,0.72); color: #e2e8f0; font-weight: 800; cursor: pointer;
+    .ck-settings-head { margin: 0 0 4px; }
+    .ck-settings-head h1 { margin: 4px 0 0; font-size: 28px; font-weight: 900; }
+    .ck-settings-lead { margin: 8px 0 0; color: #cbd5e1; font-size: 14px; line-height: 1.45; }
+    .ck-settings-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .ck-settings-links a {
+      display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px;
+      border-radius: 999px; border: 1px solid rgba(52,211,153,0.28);
+      background: rgba(8,15,12,0.72); color: #e2e8f0; font-size: 13px; font-weight: 800; text-decoration: none;
     }
-    .ck-style-btn.is-on { border-color: rgba(251,191,36,0.7); box-shadow: 0 0 16px rgba(245,158,11,0.22); color: #fff; }
+    .ck-settings-links a:hover { border-color: rgba(52,211,153,0.7); color: #fff; }
+    .ck-coins-rule {
+      font-family: var(--ck-mu-plain, "CK Matchup Plain"), "CK Street", Inter, sans-serif;
+      font-weight: 400; font-size: clamp(17px, 4.4vw, 20px); line-height: 1.35; letter-spacing: .03em;
+      color: #6dffab; text-shadow: 0 0 8px rgba(0, 255, 136, .95), 0 0 18px rgba(27, 255, 150, .55), 0 1px 0 #06462a;
+    }
   </style>
+<link rel="stylesheet" href="/gemini/graffiti-art.css?v=members-1" />
+  <script src="/gemini/ck-ui-theme.js"></script>
+  <link rel="stylesheet" href="/gemini/ck-ui-theme.css?v=s4-2" />
 </head>
-<body class="ck-site-shell">
+<body class="ck-site-shell ck-settings-ui">
   <header class="ck-page-nav">
     <a class="ck-page-brand" href="/"><img src="/brand/ck-logo.png" alt="Court Kingz" /> COURT KINGZ</a>
     <nav aria-label="Primary">
-      <a href="/">Home</a>
+      <a href="/" data-ck-home-tab>Home</a>
       <a href="/dashboard#/?member=court-kings">Props</a>
       <a href="/challenge-center">Challenge Center</a>
       <a href="/leaderboard">Leaderboard</a>
-      <a href="/hub">The Hub</a>
+      <a href="/bot">Bot</a>
+      <a href="/hub" hidden data-ck-hub-tab>The Hub</a>
     </nav>
     <a class="ck-profile-chip" href="/profile" data-profile-chip>
       <span class="ck-profile-dp" data-profile-dp></span>
@@ -38,40 +66,68 @@
     </a>
   </header>
   <main class="max-w-3xl mx-auto px-4 py-10 flex flex-col gap-5">
-    <p class="text-sm"><a href="/profile" class="text-emerald-300 font-bold">← Back to Profile Hub</a></p>
-
-    <section class="ck-glass rounded-3xl p-6">
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Profile</p>
-      <h1 class="text-2xl font-black mt-1">Display Name &amp; Avatar</h1>
-      <form data-profile-form class="mt-4">
-        <label class="ck-field">Display name
-          <input name="displayName" maxlength="40" required data-testid="settings-display-name" />
-        </label>
-        <div class="ck-field">Avatar / DP
-          <div data-avatar-picker></div>
-        </div>
-        <button class="ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider" type="submit">Save profile</button>
-        <p class="text-sm text-emerald-300 mt-3" data-profile-status hidden></p>
-      </form>
-    </section>
-
-    <section class="ck-glass rounded-3xl p-6">
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Dashboard</p>
-      <h2 class="text-2xl font-black mt-1">Dashboard Style</h2>
-      <p class="text-sm text-slate-300 mt-2">Choose how Props looks. Existing styles stay available.</p>
-      <div class="ck-style-grid mt-4" data-style-grid></div>
-    </section>
-
-    <section class="ck-glass rounded-3xl p-6">
+    <header class="ck-settings-head">
       <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Account</p>
-      <h2 class="text-2xl font-black mt-1">Account Basics</h2>
+      <h1>Settings</h1>
+      <p class="ck-settings-lead">Coins, password, and TV pairing live here. Your DP and bankroll % are on Profile. Site rules are on Info.</p>
+      <div class="ck-settings-links">
+        <a href="/profile">Profile</a>
+        <a href="/info">Info</a>
+      </div>
+    </header>
+
+    <section class="ck-glass rounded-3xl p-6 ck-theme-section" data-testid="settings-site-theme">
+      <p class="ck-theme-eyebrow">01 // Appearance</p>
+      <h2 class="text-2xl font-black mt-1">Site style</h2>
+      <p class="text-sm text-slate-300 mt-2">Changes menu and settings appearance only. TV mode and gameplay colors stay separate.</p>
+      <div class="ck-theme-choices" role="group" aria-label="Choose site style">
+        <button type="button" data-ck-ui-choice="green-black" aria-pressed="true"><span class="ck-theme-swatch" aria-hidden="true"></span>Black &amp; Green (Default)</button>
+        <button type="button" data-ck-ui-choice="red-black" aria-pressed="false"><span class="ck-theme-swatch" aria-hidden="true"></span>Black &amp; Red</button>
+        <button type="button" data-ck-ui-choice="black-white" aria-pressed="false"><span class="ck-theme-swatch" aria-hidden="true"></span>Full Black</button>
+      </div>
+    </section>
+
+    <section class="ck-glass rounded-3xl p-6" id="my-coins" data-testid="settings-my-coins" hidden>
+      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Play Coins</p>
+      <h2 class="text-2xl font-black mt-1">My Coins</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
+        <div><p class="text-sm text-slate-300">Balance</p><p class="text-2xl font-black text-emerald-300" data-coins-balance data-testid="my-coins-balance"></p></div>
+        <div><p class="text-sm text-slate-300">In play</p><p class="text-2xl font-black" data-coins-inplay></p></div>
+        <div><p class="text-sm text-slate-300">You started with</p><p class="text-2xl font-black" data-coins-started></p></div>
+      </div>
+      <form class="mt-4" data-coins-form hidden>
+        <label class="ck-field">Choose your starting Coins
+          <input name="coins" type="number" min="100" step="1" inputmode="numeric" required data-testid="my-coins-start" />
+        </label>
+        <p class="text-sm text-slate-300 mt-2" data-coins-limit></p>
+        <button class="ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider mt-3" type="submit">Save my starting Coins</button>
+      </form>
+      <p class="text-sm text-slate-300 mt-4 ck-coins-rule" data-coins-rule></p>
+      <div data-coins-offers hidden></div>
+      <p class="text-sm text-emerald-300 mt-3" role="status" data-coins-status></p>
+    </section>
+
+    <section class="ck-glass rounded-3xl p-6" data-testid="settings-ai-mode">
+      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">AI mode</p>
+      <h2 class="text-2xl font-black mt-1">AI Autopilot</h2>
+      <div data-ck-ai-mode></div>
+      <ck-provider-picker></ck-provider-picker>
+    </section>
+
+    <section class="ck-glass rounded-3xl p-6" data-testid="settings-change-password">
+      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Account</p>
+      <h2 class="text-2xl font-black mt-1">Change Password</h2>
       <p class="text-sm text-slate-300 mt-3" data-account-email></p>
+      <p class="text-sm text-slate-300 mt-2">Display Name, DP, and bankroll % are on <a class="text-emerald-300 font-bold" href="/profile">Profile</a>.</p>
       <form data-password-form class="mt-4">
         <label class="ck-field">Current password
-          <input name="current" type="password" autocomplete="current-password" minlength="8" required />
+          <input name="current" type="password" autocomplete="current-password" required data-testid="settings-current-password" />
         </label>
         <label class="ck-field">New password
-          <input name="next" type="password" autocomplete="new-password" minlength="8" required />
+          <input name="next" type="password" autocomplete="new-password" minlength="8" required data-testid="settings-new-password" />
+        </label>
+        <label class="ck-field">Confirm new password
+          <input name="confirm" type="password" autocomplete="new-password" minlength="8" required data-testid="settings-confirm-password" />
         </label>
         <button class="ck-btn-gold px-5 py-3 rounded-xl text-sm uppercase tracking-wider" type="submit">Update password</button>
         <p class="text-sm mt-3" data-password-status hidden></p>
@@ -79,6 +135,15 @@
       <button class="ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider mt-5" type="button" data-sign-out>Sign Out</button>
     </section>
 
+    <section class="ck-glass rounded-3xl p-6" data-testid="settings-tv-pairing">
+      <p class="text-xs font-black uppercase tracking-widest text-emerald-300">TV Mode</p>
+      <h2 class="text-2xl font-black mt-1">Pair a TV</h2>
+      <p class="text-sm mt-2 text-slate-300">Open TV Mode on your TV, then use your phone as the remote. Existing pairings stay connected.</p>
+      <div class="flex gap-3 flex-wrap mt-4">
+        <a href="/live?tv=1" class="ck-btn-gold inline-flex px-5 py-3 rounded-xl text-sm uppercase tracking-wider">TV Mode</a>
+        <a href="/tv-connect" class="ck-btn-gold inline-flex px-5 py-3 rounded-xl text-sm uppercase tracking-wider">Connect Phone</a>
+      </div>
+    </section>
     <section class="ck-glass rounded-3xl p-6" data-admin-tools hidden>
       <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Admin</p>
       <h2 class="text-xl font-black mt-1">Admin tools</h2>
@@ -86,8 +151,12 @@
       <a href="/dashboard#/?member=settings" class="ck-btn-gold inline-flex mt-4 px-5 py-3 rounded-xl text-sm uppercase tracking-wider">Open admin dashboard</a>
     </section>
   </main>
-  <script src="/gemini/profile.js" defer></script>
-  <script src="/gemini/ck-nav.js" defer></script>
+  <script src="/gemini/profile.js?v=ball3d-1" defer></script>
+  <script src="/gemini/ck-tiffany-alerts.js?v=3d-bell-2" defer></script>
+  <script src="/gemini/ck-nav.js?v=s4-2" defer></script>
+  <script src="/gemini/ck-ai-mode.js" defer></script>
   <script src="/gemini/settings.js" defer></script>
+  <script src="/gemini/my-coins.js?v=no-recent-1" defer></script>
+<script src="/gemini/graffiti-art.js?v=members-1" defer></script>
 </body>
 </html>

@@ -60,7 +60,7 @@ let memberContext;
 let adminApi;
 try {
   await waitServer;
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, executablePath: process.env.PILOT_CHROMIUM_PATH || undefined });
   memberContext = await browser.newContext({ extraHTTPHeaders: { origin } });
   const login = async (api, username) => {
     const r = await api.post(origin + "/api/auth/test-login", { headers: { origin }, data: { username, password: PW } });
@@ -98,11 +98,13 @@ try {
     if (r.url().includes("/api/ps/pending")) psPendingRequests.push(r.url());
   });
   await page.goto(origin + "/dashboard#/?member=court-kings", { waitUntil: "domcontentloaded" });
-  await page.locator('.mb-side button[data-main-nav="forums"]').click().catch(async error => {
+  await page.locator('#ck-public-nav nav:not(.ck-nav-drawer) a[href*="member=court-kings"]:visible, .mb-tabbar button[data-main-nav="court-kings"]:visible, .mb-side button[data-main-nav="court-kings"]:visible').first().waitFor();
+  assert.equal(await page.locator('[data-main-nav="forums"]').count(), 0, "Hub tab stays hidden in the member nav");
+  await page.goto(origin + "/hub", { waitUntil: "domcontentloaded" });
+  await page.getByTestId("forums").waitFor().catch(async error => {
     console.error("Fixture navigation failed", new URL(page.url()).pathname, pageErrors, await page.locator("h1,h2").allTextContents());
     throw error;
   });
-  await page.getByTestId("forums").waitFor();
   await page.getByTestId("forums").getByRole("button", { name: "Ladder Challenge", exact: true }).click();
 
   const openThread = async id => {
@@ -125,7 +127,7 @@ try {
   await page.getByTestId("forum-reply-send").click();
   await page.getByText("EXAMPLE browser approved reply", { exact: true }).waitFor();
 
-  await page.locator(".mb-side-i").filter({ hasText: "Settings" }).click();
+  await page.locator('#ck-public-nav nav:not(.ck-nav-drawer) a[data-ck-member-settings-tab]:visible, .mb-tabbar button[data-main-nav="settings"]:visible, .mb-side-i:visible').filter({ hasText: /Settings/i }).first().click();
   await page.getByTestId("settings-tab-tools").click();
   await page.locator('[data-set="calc-middle"]').click();
   await page.getByTestId("tool-middle").waitFor();

@@ -11,6 +11,18 @@ import { gzipSync } from "node:zlib";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 
+let ckTestCookieSeq = 0;
+async function ckTestCookie(origin) {
+  const email = "viewer" + Date.now() + "x" + (ckTestCookieSeq++) + "@example.com";
+  const created = await fetch(origin + "/api/auth/signup", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email, displayName: "Viewer " + ckTestCookieSeq, password: "correct-horse" }),
+  });
+  return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
 const work = mkdtempSync(join(tmpdir(), "bla-challenge-pills-"));
@@ -20,6 +32,7 @@ symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   SESSION_SECRET: randomBytes(36).toString("base64url"),
+  WHOP_TEST_PAID_EMAILS: "*@example.com",
 };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 
@@ -43,7 +56,7 @@ async function startServer() {
   return { origin, stop };
 }
 
-test("challenge center source removes the bottom level pill strip and keeps climb controls", () => {
+test("challenge center source removes the bottom level pill strip and keeps the 3D arena beside the display-only picker", () => {
   const html = readFileSync(join(ROOT, "site/challenge-center.html"), "utf8");
   assert.doesNotMatch(html, /id="step-pills"/);
   assert.doesNotMatch(html, /class="step-pill/);
@@ -51,25 +64,35 @@ test("challenge center source removes the bottom level pill strip and keeps clim
   assert.match(html, /#step-pills,\s*\.step-pill \{\s*display: none !important;/);
   assert.match(html, /if \(!stepPillsEl\) return;/);
   assert.match(html, /id="ladder-canvas"/);
-  assert.match(html, /CLIMB TO LEVEL 2/);
-  assert.match(html, /AUTO-PLAY 1 → 10/);
-  assert.match(html, />\s*RESET\s*</);
-  assert.match(html, /id="hud-fps-tier"/);
-  assert.match(html, /LEVEL 1 • ROOKIE/);
+  assert.doesNotMatch(html, /id="btn-climb"/);
+  assert.match(html, /data-ladder-picker/);
+  assert.doesNotMatch(html, /Move mouse to orbit 3D view/);
+  assert.doesNotMatch(html, /id="hud-fps-tier"/);
+  assert.doesNotMatch(html, /hud\.tierText/);
+  assert.match(html, /id="hud-main-mult"/);
+  assert.match(html, /NBA Ladder Challenge 10 Levels/);
+  assert.doesNotMatch(html, /NBA Ladder Challenge — 10-Level 3D Climb/);
+  assert.match(html, /id="hud-level-status"[^>]*>LEVEL —</);
+  assert.match(html, /canvas\.addEventListener\('mousemove'/);
 });
 
 test("served challenge center page hides the numbered level selector pills", async () => {
   const s = await startServer();
   try {
-    const res = await fetch(s.origin + "/challenge-center");
+    const res = await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } });
     const html = await res.text();
     assert.equal(res.status, 200);
     assert.doesNotMatch(html, /id="step-pills"/);
     assert.doesNotMatch(html, /1\. Rookie/);
-    assert.match(html, /id="btn-climb"/);
-    assert.match(html, /id="btn-autoplay"/);
-    assert.match(html, /id="btn-reset"/);
+    assert.doesNotMatch(html, /id="btn-climb"/);
+    assert.match(html, /id="ladder-top-member"/);
     assert.match(html, /id="hud-level-status"/);
+    assert.doesNotMatch(html, /Move mouse to orbit 3D view/);
+    assert.doesNotMatch(html, /id="hud-fps-tier"/);
+    assert.match(html, /id="hud-main-mult"/);
+    assert.match(html, /NBA Ladder Challenge 10 Levels/);
+    assert.match(html, /id="ladder-canvas"/);
+    assert.match(html, /id="hud-level-status"[^>]*>LEVEL —</);
   } finally {
     await s.stop();
   }

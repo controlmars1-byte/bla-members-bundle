@@ -199,7 +199,10 @@ html .ck-legacy-challenge { display: none !important; }
 /* Keep dashboard header icons, filter toggles, and action buttons clickable. */
 html .ck-public-nav,
 html .ck-main-nav,
-html #ck-public-nav,
+html #ck-public-nav {
+  z-index: 520;
+  pointer-events: auto;
+}
 html .mb-top,
 html .cks-topbar,
 html .cks-search-filter-row,
@@ -226,8 +229,10 @@ html .cks-top-filters-btn {
   pointer-events: auto;
 }
 
-/* Full-width Props board with no horizontal page scroll. */
-html, body { overflow-x: hidden; }
+/* Full-width Props board with no horizontal page scroll.
+   Keep overflow on the viewport so the sticky top menu can pin. */
+html { overflow-x: clip; }
+body { overflow-x: visible; }
 html .mb-layout,
 html .mb-main,
 html .cks-root,
@@ -243,11 +248,8 @@ html .mb-layout {
 html .cks-grid {
   grid-template-columns: minmax(196px, 240px) minmax(0, 1fr) minmax(240px, 300px);
 }
-html.ck-guest .cks-grid {
+html.ck-guest:not([data-ck-owner="guest"]) .cks-grid {
   grid-template-columns: minmax(196px, 240px) minmax(0, 1fr);
-}
-html.ck-guest .cks-drawer {
-  display: none;
 }
 html .cks-table-wrap {
   overflow-x: hidden !important;
@@ -299,9 +301,4 @@ html[data-mb-style="g"] .ck-picks-panel .ck-picks-empty,
 html[data-mb-style="g"] .fm-small,
 html[data-mb-style="g"] .fm-rules {
   color: #cbd5e1 !important;
-}
-html[data-mb-style="g"] #ck-props-picks,
-html[data-mb-style="g"] .ck-picks-panel {
-  position: relative;
-  z-index: 1;
 }

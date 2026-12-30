@@ -37,7 +37,7 @@ try {
   for (const mobile of [false,true]){
     const context=await browser.newContext({viewport:mobile?{width:390,height:750}:{width:1100,height:830},isMobile:mobile,hasTouch:mobile});
     contexts.push(context);
-    if(vendor)await context.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({status:200,contentType:"text/javascript",body:vendor}));
+    if(vendor)await context.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\/build\/three\.module(\.min)?\.js$/,r=>r.fulfill({status:200,contentType:"text/javascript",body:vendor}));
     if(productionRoute)await context.addCookies([{name:"qa-seat",value:seat(Number(mobile)),url:server.origin,httpOnly:true}]);
     const page=await context.newPage();screens.push(page);
     page.on("pageerror",e=>errors.push(e.message));

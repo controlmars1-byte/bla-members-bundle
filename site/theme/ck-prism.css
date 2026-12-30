@@ -935,10 +935,11 @@ html.tv[data-mb-style]:not([data-ck-theme="legacy"]):not([data-tv-style="d"]) {
 }
 
 /* ==========================================================================
-   5. 3D GAME (site/game/index.html) AND KINGZ CITY
+   5. 3D GAME (site/game/index.html)
    ========================================================================== */
 
-html:has(#gl):not([data-ck-theme="legacy"]) {
+/* A :has() on the whole page made the phone work out every style again after each tap. */
+html:not(#ck-a):not([data-ck-theme="legacy"]):where([data-ck-game]) {
   --bg: #0b0719;
   --panel: rgba(30, 19, 70, 0.8);
   --line: rgba(198, 188, 255, 0.28);
@@ -1037,15 +1038,6 @@ html:has(#gl):not([data-ck-theme="legacy"]) {
     outline-offset: 3px;
     box-shadow: 0 0 0 5px rgba(124, 92, 255, 0.5);
   }
-}
-
-html:has(link[href$="city.css"]):not([data-ck-theme="legacy"]) {
-  --bg: #0b0719;
-  --panel: rgba(30, 19, 70, 0.8);
-  --edge: rgba(198, 188, 255, 0.3);
-  --gold: #a58bff;
-  --text: #f6f4ff;
-  --muted: #c6c0ea;
 }
 
 /* ==========================================================================
@@ -1707,10 +1699,176 @@ html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-
   color: #cbd5e1 !important;
 }
 
-/* Keep the signed-in Props Picks card above the fixed app background. */
-html .mb-main,
-html #ck-props-picks,
-html .ck-picks-panel {
-  position: relative;
-  z-index: 1;
+/* ==========================================================================
+   9. OBSIDIAN-EMERALD MOBILE BOTTOM DOCK SHELL
+   Preserves the four distinct destination colours defined below untouched.
+   ========================================================================== */
+html[data-ck-ui-theme]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .mb-tabbar {
+  background: linear-gradient(180deg, rgba(7, 22, 16, 0.94), rgba(3, 10, 7, 0.97)) !important;
+  border: 1px solid rgba(52, 245, 161, 0.34) !important;
+  box-shadow:
+    0 22px 50px -14px rgba(0, 0, 0, 0.85),
+    0 0 22px rgba(34, 255, 122, 0.14),
+    inset 0 1px 0 rgba(165, 255, 204, 0.18) !important;
 }
+html[data-ck-ui-theme]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .mb-tabbar .mb-tab.is-on {
+  background: linear-gradient(180deg, rgba(34, 255, 122, 0.22), rgba(8, 28, 19, 0.88)) !important;
+  border: 1px solid rgba(52, 245, 161, 0.48) !important;
+  box-shadow: 0 0 14px rgba(34, 255, 122, 0.24), inset 0 1px 0 rgba(210, 255, 228, 0.28) !important;
+}
+
+/* ==========================================================================
+   10. TRANSLUCENT DEEP-GREEN FROSTED OBSIDIAN SETTINGS PAGE
+   Clears Prism purple overlays so the basketball court shines cleanly behind
+   every Settings card with crisp emerald-and-obsidian contrast.
+   ========================================================================== */
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) {
+  --pr-canvas: #040a07;
+  --pr-canvas-2: #020604;
+  --pr-text: #f4fff8;
+  --pr-muted: #d2e8dc;
+  --pr-dim: #9ec0ae;
+  --pr-line: rgba(52, 245, 161, 0.30);
+  --pr-line-strong: rgba(52, 245, 161, 0.48);
+  --pr-glass: linear-gradient(165deg, rgba(10, 36, 25, 0.54) 0%, rgba(4, 14, 10, 0.62) 100%);
+  --pr-glass-2: rgba(12, 42, 29, 0.56);
+  --pr-well: rgba(4, 14, 10, 0.64);
+  --pr-lip: rgba(2, 10, 6, 0.72);
+  --pr-acc: #22ff7a;
+  --pr-acc-hi: #6dffab;
+  --pr-acc-lo: #0a8a4b;
+  --pr-acc-ink: #b9ffd6;
+  --pr-acc-bright: #6dffab;
+  --pr-acc-rgb: 34, 255, 122;
+  --pr-on-acc: #03150b;
+  --pr-grad: linear-gradient(135deg, #34f5a1 0%, #22ff7a 48%, #0ea85c 100%);
+  --pr-grad-soft: linear-gradient(100deg, rgba(34, 255, 122, 0.22), rgba(10, 36, 25, 0.45));
+  --pr-magenta: #34f5a1;
+  --ckx-bg-deep: #040a07;
+  --ckx-surface: rgba(6, 22, 15, 0.66);
+  --ckx-card: rgba(10, 36, 25, 0.56);
+  --ckx-border: rgba(52, 245, 161, 0.30);
+  --ckx-rim: rgba(165, 255, 204, 0.22);
+  --ckx-gold: #34f5a1;
+  --ckx-gold-strong: #22ff7a;
+  --ckx-gold-soft: rgba(34, 255, 122, 0.16);
+  --ckx-text: #f4fff8;
+  --ckx-muted: #d2e8dc;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .mb-shell {
+  --mb-acc: #22ff7a;
+  --mb-acc-soft: rgba(34, 255, 122, 0.18);
+  --mb-acc-ink: #b9ffd6;
+  --mb-line: rgba(52, 245, 161, 0.30);
+  --mb-text: #f4fff8;
+  --mb-muted: #d2e8dc;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .app-bg-veil,
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .app-bg::before,
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .app-bg::after,
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .app-bg img {
+  display: none !important;
+  opacity: 0 !important;
+  background: none !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) section.bla-set,
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .mb-box[data-box="settings"] {
+  background: rgba(4, 14, 10, 0.36) !important;
+  border: 1px solid rgba(52, 245, 161, 0.30) !important;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(165, 255, 204, 0.16) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(126%) !important;
+  backdrop-filter: blur(8px) saturate(126%) !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .mb-box[data-box="settings"] .mb-box-t {
+  background-color: #22ff7a !important;
+  color: #03150b !important;
+  --pr-block: #22ff7a;
+  --pr-block-ink: #03150b;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) :is(.ckx-set-card, .ckx-set-panel, .ckx-choice-card, .ck-set-embed > section, .ckx-info-panel, .ckx-info-stat-item, .ckx-example-callout) {
+  background: linear-gradient(165deg, rgba(10, 36, 25, 0.54) 0%, rgba(4, 14, 10, 0.62) 100%) !important;
+  border: 1px solid rgba(52, 245, 161, 0.30) !important;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(165, 255, 204, 0.16) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(132%) !important;
+  backdrop-filter: blur(12px) saturate(132%) !important;
+  color: #f4fff8 !important;
+}
+@supports (background: color-mix(in oklab, #0a2419 54%, transparent)) {
+  html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) :is(.ckx-set-card, .ckx-set-panel, .ckx-choice-card, .ck-set-embed > section) {
+    background: linear-gradient(165deg, color-mix(in oklab, #0a2419 54%, transparent) 0%, color-mix(in oklab, #040e0a 62%, transparent) 100%) !important;
+  }
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) :is(.ckx-set-card, .ck-set-embed) :is(h1, h2, h3, strong) {
+  color: #f4fff8 !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) :is(.ckx-set-sub, .ck-set-embed p, .mb-small) {
+  color: #d2e8dc !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .ckx-settings-tabs {
+  background: rgba(4, 16, 11, 0.56) !important;
+  border: 1px solid rgba(52, 245, 161, 0.30) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(128%) !important;
+  backdrop-filter: blur(10px) saturate(128%) !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .ckx-settings-tab {
+  color: #d2e8dc !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .ckx-settings-tab:hover {
+  color: #ffffff !important;
+  background: rgba(34, 255, 122, 0.12) !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .ckx-settings-tab.is-on {
+  background: linear-gradient(135deg, #22ff7a 0%, #0ea85c 100%) !important;
+  color: #03150b !important;
+  border-color: rgba(185, 255, 214, 0.58) !important;
+  box-shadow: 0 3px 0 #075930, 0 8px 20px -6px rgba(34, 255, 122, 0.65) !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .bla-set-i {
+  background: rgba(6, 22, 15, 0.58) !important;
+  border: 1px solid rgba(52, 245, 161, 0.30) !important;
+  color: #f4fff8 !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .bla-set-i:hover {
+  background: rgba(34, 255, 122, 0.16) !important;
+  border-color: #22ff7a !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .bla-set-i svg {
+  color: #34f5a1 !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) :is(.ckx-set-link-btn, .bla-gtab:not(.is-on), .ckx-info-tab:not(.is-on)) {
+  background: rgba(6, 24, 16, 0.62) !important;
+  border: 1px solid rgba(52, 245, 161, 0.34) !important;
+  color: #e9fff3 !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) :is(.bla-gtab.is-on, .ckx-info-tab.is-on, .mb-btn:not(.is-ghost):not(.is-loss)) {
+  background: linear-gradient(135deg, #22ff7a 0%, #0ea85c 100%) !important;
+  border-color: rgba(185, 255, 214, 0.55) !important;
+  color: #03150b !important;
+  box-shadow: 0 3px 0 #075930, 0 8px 18px -6px rgba(34, 255, 122, 0.55) !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) :is(.cur-select, input, select, textarea) {
+  background: rgba(4, 14, 10, 0.72) !important;
+  border-color: rgba(52, 245, 161, 0.34) !important;
+  color: #f4fff8 !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) .bla-group-tabs {
+  background: rgba(5, 18, 12, 0.56) !important;
+  border-color: rgba(52, 245, 161, 0.24) !important;
+}
+html[data-ck-settings-route]:not([data-mb-style="d"]):not([data-ck-theme="legacy"]) :is(.bla-set-i, .ckx-settings-tab, .ckx-set-link-btn, .bla-gtab, .ckx-info-tab, .cur-select, input, select, textarea):focus-visible {
+  outline: 2px solid #22ff7a !important;
+  outline-offset: 2px !important;
+}
+
+/* Phone bottom nav (.mb-tabbar): each destination gets its own graffiti-style accent colour,
+   reusing hues already in the brand palette, applied to the icon + label only via `color`
+   (icons use stroke="currentColor"). Destinations (data-main-nav, set by the app itself),
+   icons, aria-current/.is-on active state, and touch sizing are all untouched — this file is
+   loaded last and never touches markup, data, layout geometry or copy. The desktop sidebar
+   (.mb-side-i), which shares the same data-main-nav values, is deliberately left out. */
+.mb-tabbar .mb-tab[data-main-nav="court-kings"] { color: #f5c451 !important; }
+.mb-tabbar .mb-tab[data-main-nav="challenges"] { color: #27da8e !important; }
+.mb-tabbar .mb-tab[data-main-nav="leaderboard"] { color: #22d3ee !important; }
+.mb-tabbar .mb-tab[data-main-nav="settings"] { color: #ff5cc8 !important; }

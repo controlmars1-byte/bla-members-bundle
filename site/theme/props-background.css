@@ -1,0 +1,14 @@
+/* Props page background (Tiffany's artwork, 25 Dec 2026). Loaded by index.html only. */
+html body .app-bg { background: #060b0a url("/art/props/dunk-wide.64eb3cf48550.webp") right top / cover no-repeat !important; }
+html body .app-bg :is(picture, img), html body .app-bg::before, html body .app-bg::after { display: none !important; }
+html body .app-bg-veil { background: linear-gradient(90deg, rgba(4,8,8,.35), rgba(4,8,8,.05) 60%, transparent) !important; }
+@media (max-width: 760px) {
+  html body .app-bg { background-image: url("/art/props/dunk-phone.eaf78d898854.webp") !important; background-position: center top !important; }
+  html body .app-bg-veil { background: rgba(4,8,8,.42) !important; }
+}
+/* The outer panels are see-through so the artwork shows; rows, cards and filters keep their own dark backing. */
+html:not(#ck-a):not(#ck-b):not(#ck-c) body :is(.cks-root, .mb-box.is-wide:has(.cks-root)) { background: rgba(5,13,10,.10) !important; }
+html:not(#ck-a):not(#ck-b):not(#ck-c) body .cks-root :is(.cks-topbar, .cks-top-games, .cks-search-filter-row, .cks-main) { background: rgba(5,13,10,.24) !important; }
+html:not(#ck-a):not(#ck-b):not(#ck-c) body .cks-root .cks-table .cks-row { background-color: rgba(5,16,12,.70) !important; }
+html:not(#ck-a):not(#ck-b):not(#ck-c) body .cks-root .cks-table .cks-row.is-selected { background-color: rgba(11,52,34,.80) !important; }
+@media (max-width: 760px) { html:not(#ck-a):not(#ck-b):not(#ck-c) body .cks-root :is(.cks-topbar, .cks-top-games, .cks-main) { background: rgba(5,13,10,.06) !important; } }
