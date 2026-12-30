@@ -1,7 +1,8 @@
 // Enable the membership transition on the hosted web service. Keep an explicit rollback override.
 if (process.env.RENDER === 'true' && process.env.NODE_ENV !== 'test') process.env.CK_WEEKLY_DRAFT ??= '1';
 const weeklyDraft = () => process.env.CK_WEEKLY_DRAFT === "1";
-const { premiumAccess, standardSlateInParts, freeResults, freeWeek, alignWeek, accountView } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
+const { alignWeek } = await import('./weekly-access.mjs');
+const { premiumAccess, standardSlateInParts, freeResults, freeWeek, accountView } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
 const { evaluatePreTipSignalSets: weeklySignals } = weeklyDraft() ? await import('./king-signal.mjs') : {};
 import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);
 
@@ -5587,11 +5588,12 @@ async function ckPublicName(kv2, id) {
   return ident.displayName && !/@/.test(ident.displayName) ? ident.displayName : "Member"; // never an email address
 }
 async function readSignalHistory(kv2, now) {
-  const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard, guestSignalRecords }, { replayAdditions }, { formatEtSlateDate }] = await Promise.all([
+  const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard, guestSignalRecords }, { replayAdditions }, { formatEtSlateDate }, { followupVersion, keepKingResult }] = await Promise.all([
     import("./site/court-kings/scorecard-server.mjs"),
     import("./site/court-kings/guest-settled-view.mjs"),
     import("./king-prop-replay.mjs"),
     import("./site/court-kings/top-group.mjs"),
+    import("./king-followup.mjs"),
   ]);
   const dates = await listGuestScorecardDates(kv2, now);
   const cache = new Map();
@@ -5601,8 +5603,9 @@ async function readSignalHistory(kv2, now) {
     }));
     return cache.get(requestedDate);
   };
+  const kingPolicy = followupVersion();
   const { settledHistory, ...records } = await guestSignalRecords(kv2, dates, readDay,
-    saved => replayAdditions(saved, formatEtSlateDate(now)));
+    saved => replayAdditions(saved, formatEtSlateDate(now)), row => keepKingResult(row, kingPolicy));
   // All surfaces use the same deduplicated settled history, including labelled replays.
   if (weeklyDraft()) {
     for (const record of [records.king, records.queen]) Object.assign(record, {voids:null, pushes:null});
@@ -5610,8 +5613,7 @@ async function readSignalHistory(kv2, now) {
   records.kingIncludesReplay = settledHistory.kingReplay;
   settledHistory.to = records.to;
   // Keep the current rule separate from the historical grades.
-  const policy = await import("./king-followup.mjs").catch(() => null);
-  if (policy) settledHistory.kingPolicy = policy.followupVersion();
+  settledHistory.kingPolicy = kingPolicy;
   return {settledHistory,records,dates,readDay,newestCompletedGuestScorecard};
 }
 async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest = true) {
@@ -6187,17 +6189,17 @@ async function handle(req, deps) {
       const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate: memberSlate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes });
       // Saves the guest-safe copy on the side. The member's own answer never waits for it or changes with it.
       void import("./site/court-kings/guest-settled-view.mjs").then(mod => mod.publishGuestScorecard(kv2, graded)).catch(() => null);
-      return json2(200, await weeklyPremium(user,now) ? graded : await freeResults(graded,Number(now)));
+      const visible = await weeklyPremium(user,now) ? graded : await freeResults(graded,Number(now));
+      const { settledHistory } = await readSignalHistory(kv2,Number(now));
+      return json2(200, {...visible, settledHistory});
     }
     case "court-kings/week-results": {
       if (m !== "GET") return deny(405, "GET only");
       const { getWeekResults } = await import("./site/court-kings/scorecard-server.mjs");
       const { replayAdditions } = await import("./king-prop-replay.mjs");
-      let week=await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) });
-      if (weeklyDraft()) {
-        const {settledHistory}=await readSignalHistory(kv2,Number(now));
-        week=alignWeek(week,settledHistory,Number(now));
-      }
+      const snapshot = await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) });
+      const {settledHistory} = await readSignalHistory(kv2,Number(now));
+      const week = alignWeek(snapshot,settledHistory,Number(now));
       return json2(200, await weeklyPremium(user,now) ? week : await freeWeek(week,Number(now)));
     }
     case "court-kings/list": {

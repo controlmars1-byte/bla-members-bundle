@@ -20,6 +20,11 @@ if (typeof document !== 'undefined') document.addEventListener('toggle', e => {
 }, true);
 // Rebound, Steal, Block, 3PM and A+R Signals were taken off the site (owner, 28 Dec 2026). Saved results keep their old tags; only King and Queen are shown.
 const SIGNAL_CODES = Object.freeze(['King', 'Queen']);
+const KING_RULE_LABELS = Object.freeze({
+  original: 'Original King Signal',
+  'court-v1': 'King’s Court',
+  'court-v2': 'King’s Court v2',
+});
 const SIGNAL_DISPLAY_NAMES = Object.freeze({
   King: 'King Props',
   Queen: 'Queen Alt',
@@ -119,9 +124,9 @@ export function renderPropScorecardHtml({
   const isGuest = data.guest === true;
   // The King card opens the same all-time pool counted in the King box.
   // Both history tabs use the same rows as their totals.
-  const linked = Array.isArray((isGuest ? data.settledHistory : week)?.queenHistory);
+  week = isGuest ? data.settledHistory : week || data.settledHistory;
+  const linked = Array.isArray(week?.queenHistory);
   const allDates = !linked && (selectedDate || data.slateDate) === ALL_DATES;
-  if (isGuest) week = data.settledHistory;
   const shiftDay = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
   const monday = day => shiftDay(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));
   const weeks = linked ? [...new Set([...(week.kingHistory || []), ...week.queenHistory]
@@ -135,7 +140,7 @@ export function renderPropScorecardHtml({
     ? dayText(week.to,{day:'numeric',month:'short',year:'numeric'}) : '';
   const summaryStamp = linked && settledTo ? `<div class="cks-results-through" data-testid="ck-results-through">
     <span>Settled through <time datetime="${esc(week.to)}">${esc(settledTo)}</time></span>
-    ${week.kingPolicy === 'v2' ? '<span>King’s Court v2 applies to new picks</span>' : ''}
+    ${week.kingPolicy === 'v2' ? '<span>King’s Court v2 · Filtered results</span>' : ''}
   </div>` : '';
   const weekPicker = weeks.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:100%">
     <button type="button" class="cks-btn cks-btn-sm" data-act="results-week" data-week-start="${weeks[weekIndex+1] || ''}" aria-label="Previous week" ${weekIndex+1 >= weeks.length ? 'disabled' : ''}>‹</button>
@@ -266,7 +271,7 @@ export function renderPropScorecardHtml({
                         <span class="cks-sc-grade ${badge.cls}" data-testid="ck-scorecard-grade"><span>${esc(badge.label)}</span></span>
                       </div>
                       <div class="cks-sc-checks">
-                        ${rowSignals.map(sig => `<span class="cks-sc-check-pill is-sig">♛ ${esc(SIGNAL_DISPLAY_NAMES[sig] || sig)}</span>`).join('')}
+                        ${rowSignals.map(sig => `<span class="cks-sc-check-pill is-sig">♛ ${esc((sig === 'King' && KING_RULE_LABELS[row.kingRule]) || SIGNAL_DISPLAY_NAMES[sig] || sig)}</span>`).join('')}
                         ${checks.map(chk => `<span class="cks-sc-check-pill">✓ ${esc(chk)}</span>`).join('')}
                         ${activeSignal === 'Queen' && !row.queenRule ? '<span class="cks-neu" style="font-size:0.76rem;">Earlier Queen rule</span>' : ''}
                       </div>

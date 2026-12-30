@@ -174,9 +174,12 @@ export function createKingFeed({env = process.env, fetchImpl = globalThis.fetch}
     const legacy = evaluatePreTipSignalSets({slate,statsData,nowMs}).idsBySignal?.get('King');
     const original = slate.props.filter(r => legacy?.has(r?.id) && regularPoints(r,nowMs));
     const feed = background ? await get(kv,nowMs) : await Promise.race([get(kv,nowMs), new Promise(resolve=>setTimeout(resolve,800,null).unref())]);
-    const additional = feed ? confirmedPicks(slate,feed.games,feed.lineups,feed.players,feed.cfg,nowMs,followupVersion(env)) : [];
+    const version = followupVersion(env);
+    const additional = feed ? confirmedPicks(slate,feed.games,feed.lineups,feed.players,feed.cfg,nowMs,version) : [];
     const ids = combineKingProps(original,additional).map(r=>r.id);
-    return { ...slate, kingProps: {ids,until:nowMs+16*60000} };
+    const originalIds = new Set(original.map(row => row.id));
+    const rules = Object.fromEntries(ids.map(id => [id, originalIds.has(id) ? 'original' : `court-${version}`]));
+    return { ...slate, kingProps: {ids,rules,until:nowMs+16*60000} };
   };
 }
 export const memberKingSlate = createKingFeed();
