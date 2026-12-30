@@ -19,6 +19,13 @@ test('player-card presentation is CSS-only except independently approved score a
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   // Reverse only the exact entitlement and cache changes before the existing integrity check.
   let verifiedBoard = boardJs;
+  // Reverse only the approved Medium, slip and results changes. The original
+  // presentation fingerprint below must still match byte for byte.
+  const delta = JSON.parse(readFileSync(new URL('./fixtures/medium-results-board-delta.json', import.meta.url), 'utf8'));
+  for (const [next, previous] of delta) {
+    assert.equal(verifiedBoard.split(next).length, 2, 'one exact Medium/results hunk: ' + next.slice(0, 64));
+    verifiedBoard = verifiedBoard.replace(next, () => previous);
+  }
   for (const [next, previous] of [
   // Only the public home heading changes. Keep the card and full-board checks intact.
   ["    <h1 class=\"cks-sr-only\">${guestPreview() && location.pathname === '/' ? 'COURT KINGZ NBA Player Props' : 'Court Kings'}</h1>", "    <h1 class=\"cks-sr-only\">Court Kings</h1>"],

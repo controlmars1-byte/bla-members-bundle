@@ -97,6 +97,7 @@ export async function freeWeek(doc,now,read=lookup) {
 // separate, so a published final cannot also be counted as waiting.
 export function alignWeek(week, settled, now) {
   const out = {...week, liveOnly:false, kingReplay:Boolean(settled.kingReplay), from:settled.from, to:settled.to,
+    ...(settled.kingPolicy ? {kingPolicy:settled.kingPolicy} : {}),
     signals:{...week.signals,...settled.signals}};
   const identity = r => JSON.stringify([r.date,r.espnGameId || r.game,r.player,r.market,r.side,r.line]);
   for (const key of ['kingHistory','queenHistory']) {
