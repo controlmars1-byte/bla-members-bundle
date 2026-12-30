@@ -1,7 +1,6 @@
 // Enable the membership transition on the hosted web service. Keep an explicit rollback override.
 if (process.env.RENDER === 'true' && process.env.NODE_ENV !== 'test') process.env.CK_WEEKLY_DRAFT ??= '1';
 const weeklyDraft = () => process.env.CK_WEEKLY_DRAFT === "1";
-const { alignWeek } = await import('./weekly-access.mjs');
 const { premiumAccess, standardSlateInParts, freeResults, freeWeek, accountView } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
 const { evaluatePreTipSignalSets: weeklySignals } = weeklyDraft() ? await import('./king-signal.mjs') : {};
 import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);
@@ -6196,6 +6195,7 @@ async function handle(req, deps) {
     case "court-kings/week-results": {
       if (m !== "GET") return deny(405, "GET only");
       const { getWeekResults } = await import("./site/court-kings/scorecard-server.mjs");
+      const { alignWeek } = await import("./weekly-access.mjs");
       const { replayAdditions } = await import("./king-prop-replay.mjs");
       const snapshot = await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) });
       const {settledHistory} = await readSignalHistory(kv2,Number(now));
