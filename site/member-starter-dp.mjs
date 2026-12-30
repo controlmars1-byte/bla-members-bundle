@@ -14,6 +14,11 @@ export function cleanPlayerDp(v) {
 export function topListPlayers(rosterRows, players) {
   const names = new Set();
   for (const m of LEADERBOARD_MARKETS) for (const p of computeSeasonLeaders(players || [], m.code)) names.add(normalizePlayerName(p.name));
+  // Include FGM only for starter heads; leave shared Props leaderboards/filters unchanged.
+  // Until the normal NBA totals refresh carries verified FGM, preserve the ten-category pool.
+  const fgmLeaders = (Array.isArray(players) ? players : []).filter(p => p && p.GP > 0 && Number.isSafeInteger(p.id) && p.id > 0 && Number.isSafeInteger(p.FGM) && p.FGM >= 0)
+    .sort((a, b) => b.FGM - a.FGM || a.id - b.id).slice(0, 50);
+  for (const p of fgmLeaders) names.add(normalizePlayerName(p.name));
   const byName = new Map();
   for (const r of rosterRows || []) { const k = normalizePlayerName(r?.name); byName.set(k, byName.has(k) ? null : r); }
   return [...names].map((n) => byName.get(n)).filter(Boolean);

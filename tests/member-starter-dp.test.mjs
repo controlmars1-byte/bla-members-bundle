@@ -27,6 +27,24 @@ test('the pool is the top 50 of every prop category, each player once, by exact 
   assert.deepEqual(catalogOf([{ espnPlayerId: 'x1', name: 'Bad', team: 'LAL' }, { espnPlayerId: '5', name: 'Bad', team: 'ZZZ' }]), []);
 });
 
+test('FGM starter-only top 50 extends the existing deduped ten-category pool on a normal refresh', () => {
+  const overlap = stats.map(p => ({ ...p, REB: 1000 - p.id, AST: 1000 - p.id, FG3M: 1000 - p.id, STL: 1000 - p.id, BLK: 1000 - p.id }));
+  const fallback = topListPlayers(roster, overlap);
+  assert.equal(fallback.length, 50, 'old cache still works');
+  // FGM selects 31–80, so ten original categories and FGM together select 80 unique players.
+  const refreshed = overlap.map(p => ({ ...p, FGM: 2000 + p.id }));
+  const all = topListPlayers(roster, refreshed);
+  assert.equal(all.length, 80); assert.equal(new Set(all.map(p => p.espnPlayerId)).size, 80);
+  assert.deepEqual(topListPlayers(roster, overlap.map(p => ({ ...p, FGM: null }))), fallback);
+  // 49 stronger FGM rows occupy places 1–49; from equal cutoff totals, official NBA ID 70 beats 71.
+  const ties = overlap.map(p => ({ ...p, FGM: p.id <= 49 ? 2001 : p.id === 70 || p.id === 71 ? 2000 : null }));
+  const tied = topListPlayers(roster, [...ties].reverse());
+  assert.equal(tied.length, 51);
+  assert.ok(tied.some(p => p.espnPlayerId === roster[69].espnPlayerId));
+  assert.ok(!tied.some(p => p.espnPlayerId === roster[70].espnPlayerId));
+  assert.deepEqual(topListPlayers(roster, overlap.map(p => ({ ...p, FGM: '100' }))), fallback, 'never rank string values');
+});
+
 test('one head per new member: same result for simultaneous sign-ups, reloads and restarts; nobody else is touched', async () => {
   const s = store({ a: { displayName: 'New', starterPending: true }, b: { displayName: 'Old', avatar: { kind: 'preset', id: 'flame' } }, c: { displayName: 'Older' } });
   const all = await Promise.all(Array.from({ length: 12 }, () => assignStarter(base(s, 'a'))));
