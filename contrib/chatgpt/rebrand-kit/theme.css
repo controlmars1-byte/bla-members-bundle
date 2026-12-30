@@ -1,0 +1,11 @@
+/* COURT KINGZ design tokens only. Dark-first palette; no component selectors. */
+:root {
+  --ck-black: #090A0C;
+  --ck-gold: #D8B45A;
+  --ck-gold-2: #F0D58C;
+  --ck-white: #F7F5EF;
+  --ck-muted: #A9ADB5;
+  --ck-line: #343840;
+  --ck-win: #55C98A;
+  --ck-loss: #F07878;
+}
