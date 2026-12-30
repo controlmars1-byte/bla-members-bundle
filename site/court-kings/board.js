@@ -805,7 +805,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   const headerEl = document.createElement('header');
   headerEl.className = 'cks-topbar';
   headerEl.innerHTML = `
-    <h1 class="cks-sr-only">Court Kings</h1>
+    <h1 class="cks-sr-only">${guestPreview() && location.pathname === '/' ? 'COURT KINGZ NBA Player Props' : 'Court Kings'}</h1>
     <div class="cks-topbar-head">
       <div class="cks-top-actions">
         <div class="cks-search-filter-row">

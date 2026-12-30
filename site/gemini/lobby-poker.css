@@ -50,7 +50,7 @@
 /* --head is the room above the felt for the dealer. It and the felt shrink with the screen, so your own cards always show. */
 .pk{--head:clamp(38px,calc(22dvh - 62px),104px)}
 .pk-stage{position:absolute;left:0;right:0;bottom:0;top:calc(var(--head)*-1);width:100%;height:calc(100% + var(--head));pointer-events:none;opacity:0}
-.pk-felt.has-stage{margin-top:var(--head)}.has-stage .pk-stage{opacity:1}.has-stage .pk-top3d{display:none}
+.pk-felt{margin-top:var(--head)}.has-stage .pk-stage{opacity:1}.has-stage .pk-top3d{display:none}
 .pk-felt{min-height:clamp(158px,34dvh,330px)}
 @media (max-height:820px){.pk-body{padding:6px 10px;gap:4px}.pk-top{padding-block:2px}.pk-mine{min-height:62px;padding-top:9px}.pk-mine .pk-card{width:42px;height:59px}.pk-mine .pk-side b{font-size:21px}.pk-mine .pk-side em{font-size:20px}
 .pk .pk-peek{display:flex;align-items:center;gap:10px}.pk-foot{gap:6px;padding-block:4px calc(8px + env(safe-area-inset-bottom))}.pk-acts button{min-height:46px}
@@ -61,3 +61,43 @@
 /* A phone on its side: the table on the left, your buttons on the right. */
 @media (max-height:450px) and (min-width:500px){.pk{--head:26px;width:100vw;height:100dvh;border-radius:0}.pk[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 214px}.pk-top{grid-column:1/-1}.pk-body{grid-row:2}.pk-foot{grid-row:2;grid-column:2;align-content:center}.pk-note{grid-column:1/-1}
 .pk-felt{min-height:120px}.pk-acts{flex-wrap:wrap}.pk-acts button{flex:1 0 40%}.pk-mine{min-height:44px;padding-top:4px}.pk-mine .pk-card{width:30px;height:42px}.pk-mine .pk-side b{font-size:16px}.pk-mine .pk-side em{font-size:15px}.pk-seat{min-height:28px}.pk-seat[data-spot="1"]{left:27%;top:93%}.pk-seat[data-spot="2"]{left:9%;top:70%}.pk-seat[data-spot="3"]{left:9%;top:26%}.pk-seat[data-spot="6"]{left:91%;top:26%}.pk-seat[data-spot="7"]{left:89%;top:72%}}
+
+/* Dealer-specific room backgrounds. Keep the cards and controls unchanged. */
+dialog.pk[data-room-theme="orbit"] {
+  background:
+    radial-gradient(circle at 18px 22px, rgba(45, 212, 191, .22) 1px, transparent 1.6px) 0 0 / 72px 72px repeat,
+    radial-gradient(circle at 64px 48px, rgba(124, 58, 237, .26) 1.2px, transparent 1.8px) 0 0 / 108px 108px repeat,
+    repeating-radial-gradient(circle at 50% 48%, transparent 0 46px, rgba(45, 212, 191, .055) 46px 47px, transparent 47px 92px, rgba(124, 58, 237, .06) 92px 93px),
+    radial-gradient(ellipse at 14% 12%, rgba(45, 212, 191, .14), transparent 46%),
+    radial-gradient(ellipse at 86% 88%, rgba(124, 58, 237, .18), transparent 48%),
+    linear-gradient(160deg, #050914 0%, #0a071a 52%, #040c12 100%) #050811;
+  border-color: rgba(45, 212, 191, .45);
+  box-shadow: 0 24px 60px rgba(3, 6, 16, .78), 0 0 0 1px rgba(124, 58, 237, .28), inset 0 0 44px rgba(124, 58, 237, .14);
+}
+dialog.pk[data-room-theme="orbit"] .pk-top {background:#080e20;border-color:#266060}
+dialog.pk[data-room-theme="orbit"] .pk-top h2 {color:#2dd4bf}
+dialog.pk[data-room-theme="kitchen"] {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(12, 6, 14, .56) 0%, transparent 66%),
+    repeating-linear-gradient(135deg, rgba(168, 85, 199, .06) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(45deg, rgba(239, 68, 68, .045) 0 1px, transparent 1px 18px),
+    radial-gradient(ellipse at 16% 12%, rgba(239, 68, 68, .14), transparent 44%),
+    radial-gradient(ellipse at 86% 88%, rgba(168, 85, 199, .18), transparent 48%),
+    linear-gradient(160deg, #120714 0%, #16090c 54%, #0b060d 100%) #0e060f;
+  border-color: rgba(168,85,199,.46);
+  box-shadow: 0 24px 60px rgba(8,3,10,.8), 0 0 0 1px rgba(239,68,68,.24), inset 0 0 44px rgba(239,68,68,.12);
+}
+dialog.pk[data-room-theme="kitchen"] .pk-top {background:#1e0b12;border-color:#68333a}
+dialog.pk[data-room-theme="kitchen"] .pk-top h2 {color:#f87171}
+
+.pk .ck-win{position:absolute;inset:0;pointer-events:none!important;overflow:hidden;z-index:10;border-radius:inherit;contain:strict;box-shadow:inset 0 0 0 2px #ffd470,inset 0 0 19px #e4b23d59}
+.pk .ck-win *{pointer-events:none!important}
+.pk .ck-fan{display:none;position:absolute;inset:0;overflow:hidden;mix-blend-mode:screen}
+.pk .ck-fan.right{transform:scaleX(-1)}
+.pk .ck-win[data-mode=animated] .ck-fan{display:block}
+.pk .ck-fan i{position:absolute;width:2px;bottom:0;left:-4px;height:117%;transform-origin:50% 100%;opacity:0;color:#82ffe7;background:linear-gradient(transparent 24%,currentColor 60%,white);box-shadow:0 0 5px currentColor,0 0 12px currentColor;animation:ck-win-beam 1420ms cubic-bezier(.25,.73,.25,1) var(--delay) both}
+.pk .ck-fan i:nth-child(2n){color:#ffdd74}
+.pk .ck-fan i:nth-child(3n){color:#9ab4ff}
+.pk .ck-win[data-mode=static] i{animation:none}
+@keyframes ck-win-beam{0%{opacity:0;transform:rotate(calc(var(--angle) - 16deg)) scaleY(.1)}22%{opacity:.84}50%{opacity:.65;transform:rotate(var(--angle)) scaleY(1)}100%{opacity:0;transform:rotate(calc(var(--angle) + 14deg)) scaleY(1.03)}}
+@media(prefers-reduced-motion:reduce){.pk .ck-win .ck-fan{display:none!important}.pk .ck-win i{animation:none!important}}

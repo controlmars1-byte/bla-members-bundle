@@ -550,3 +550,20 @@ html.sa-lock,html.sa-lock body{overflow:hidden}
 .is-full .lc-chat form{gap:6px}.is-full .lc-chat input{min-height:42px;padding:6px 9px}.is-full .lc-chat form button{min-height:42px;padding:0 12px}
 .sa-page .sa-arena.is-full .lc-chat,.sa-page .sa-arena.is-full .lc-chat *{touch-action:auto}
 @media (prefers-reduced-motion:reduce){.sa-rival i,.lc-clash{animation:none!important}.sa-rival{transition:none}}
+
+/* Keep each existing, proportionally framed board intact. Only present returned rank groups. */
+.tb-ranks,.tb-band { box-sizing:border-box; min-width:0; }
+.tb-ranks { display:grid; grid-template-columns:1fr; align-items:start; gap:8px; }
+.tb-band { container-type:inline-size; }
+.tb-ranks + p { text-align:center; color:inherit; }
+.tb-slot:has(.tb-ranks) { max-width:1440px; }
+.tb-slot .tb:has(.tb-ranks) { max-width:none; }
+.tb-ranks { margin-inline:auto; width:100%; max-width:480px; }
+@container (min-width: 710px) {
+  .tb-ranks[data-bands="2"] { max-width:968px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container (min-width: 992px) {
+  .tb-ranks[data-bands="3"] { max-width:1440px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+.tb-ranks .tb-frame { grid-template-columns:minmax(0,1fr); align-content:start; }
+.tb-ranks li strong { overflow-wrap:anywhere; max-width:46%; }

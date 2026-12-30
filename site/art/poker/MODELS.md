@@ -10,4 +10,4 @@ Static GLB, Y up, +Z forward. Original fictional designs. No source files or pre
 | dealer-pip-pop.glb | 194880 | 5075 | +Z / +Y up | 97e5711eb0588cc742a5b649f009a02e7f4f85bc4b72d4f6ac5c0dbf20fa047a |
 | dealer-zest-puffer.glb | 539368 | 4636 | +Z / +Y up | 8d477c3f4624fd34543c68e28652ee24a4cea5f026ee7d6cfd9347539c4904bb |
 | deck-shoe.glb | 25044 | 376 | +Z / +Y up | 0cfa0b6f21c56e94429094d2bc1b4a8abab675dd6bd2131674dcc9a0aba2f2f5 |
-| table.glb | 341792 | 4448 | +Z / +Y up | ef8a280e3ecb09df1af1711b147a176c911c2ba562abfa1431a328d71d6d6251 |
+| table.glb | 423944 | 4950 | +Z / +Y up | fde56e24e65771765ed2f28f24a07f7c67c7e00270e31e7eb692e7013d0f36a3 |

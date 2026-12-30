@@ -9,7 +9,22 @@
     if (!data) return '<p><a href="/sign-in">Sign in</a> to earn tokens and see your ranking.</p>';
     if (!data.top.length) return "<p>No tokens yet. Make the first basket and take number 1.</p>";
     const out = data.me.rank && !data.top.some((r) => r.mine) ? `<p>You are number ${data.me.rank} of ${data.players} with ${num(data.me.tokens)} tokens.</p>` : "";
-    return `<ol>${data.top.map(line).join("")}</ol>${out}`;
+    // Preserve server ranks, including gaps. Never fabricate 11–15 or insert the private "me" row.
+    const bands = [[], [], []], seen = new Set();
+    for (const r of data.top) {
+      if (!Number.isInteger(r?.rank) || r.rank < 1 || r.rank > 15 || seen.has(r.rank) ||
+          !Number.isSafeInteger(r.tokens) || r.tokens <= 0) continue;
+      bands[Math.floor((r.rank - 1) / 5)].push(r);
+      seen.add(r.rank);
+    }
+    if (!seen.size) return "<p>No rankings available.</p>";
+    const groups = bands.map((rows, index) => {
+      if (!rows.length) return "";
+      rows.sort((a,b) => a.rank - b.rank);
+      const range = (index * 5 + 1) + "–" + (index * 5 + 5);
+      return `<div class="tb-band"><div class="tb-frame"><ol start="${rows[0].rank}" aria-label="Ranks ${range}">${rows.map(line).join("")}</ol></div></div>`;
+    }).filter(Boolean);
+    return `<div class="tb-ranks" data-bands="${groups.length}">${groups.join("")}</div>${out}`;
   }
 
   if (typeof document === "undefined") { root.CKTokenBoard = { rows }; return; }
@@ -17,7 +32,8 @@
   function draw(data) {
     const slot = document.querySelector("[data-token-board]") || document.querySelector(".sa-arena"); if (!slot) return;
     if (!box) { box = document.createElement("section"); box.className = "tb"; box.setAttribute("aria-label", "Token leaders"); slot.append(box); }
-    const html = `<div class="tb-frame">${rows(data)}</div>`; if (box.innerHTML !== html) box.innerHTML = html;
+    const content = rows(data);
+    const html = content.startsWith('<div class="tb-ranks"') ? content : `<div class="tb-frame">${content}</div>`; if (box.innerHTML !== html) box.innerHTML = html;
   }
 
   function take(data) {

@@ -1536,7 +1536,10 @@ a {
   color: var(--ck-muted);
 }
 
-/* Plans Matrix (with luminous green Lifetime card) */
+/* Two plans with the verified Results link and existing disclosures below. */
+.ck-record-note { margin-block: 18px 8px; }
+.ck-record-note a { display: block; color: inherit; text-underline-offset: 3px; }
+
 .ck-plans-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1820,7 +1823,7 @@ a {
     max-width: 660px;
   }
   .ck-plans-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ck-ai-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
