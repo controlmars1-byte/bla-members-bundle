@@ -182,11 +182,6 @@
       border-radius: 14px; border: 1px solid rgba(52,211,153,0.18); background: rgba(2,8,6,0.45); padding: 10px 12px;
     }
     .rocket-board-list { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
-    @media (max-width: 760px) {
-      [data-compact-leaderboard] { overflow: hidden; }
-      [data-compact-leaderboard] .overflow-x-auto { overflow-x: hidden; }
-      [data-compact-leaderboard] table { min-width: 0 !important; width: 100%; }
-    }
     @media (max-width: 900px) {
       /* Honor the existing auth UI's hidden flag so a duplicate sign-in link does not widen the viewport. */
       header.ck-page-nav [data-signed-out][hidden] { display: none !important; }
@@ -248,7 +243,7 @@
     }
     [data-lb-board][hidden] { display: none !important; }
   </style>
-  <link rel="stylesheet" href="/gemini/street-arena.css?v=token-top-1" />
+  <link rel="stylesheet" href="/gemini/street-arena.css?v=status-chat-2" />
   <link rel="stylesheet" href="/gemini/ladder-props.css?v=3d-heading-1" />
 <link rel="stylesheet" href="/gemini/graffiti-art.css?v=members-1" />
 <link rel="stylesheet" href="/gemini/matchup-font.css" />
@@ -274,8 +269,8 @@
   <!-- Challenge Center 3D Lobby is always obsidian black and neon emerald green. -->
   <script>document.documentElement.setAttribute("data-ck-ui-theme","green-black");document.documentElement.setAttribute("data-ck-page-look","green-black");</script>
   <link rel="stylesheet" href="/gemini/ck-ui-theme.css?v=s4-2" />
-  <link rel="stylesheet" href="/gemini/challenge-red.css?v=lobby-1" />
-  <link rel="stylesheet" href="/gemini/challenge-lobby-3d.css?v=lobby-2" />
+  <link rel="stylesheet" href="/gemini/challenge-red.css?v=status-chat-2" />
+  <link rel="stylesheet" href="/gemini/challenge-lobby-3d.css?v=status-chat-2" />
 </head>
 <body class="p-3 sm:p-5 lg:p-6 ck-challenge-court">
   <header class="ck-page-nav mb-4">
@@ -516,34 +511,6 @@
             </div>
           </div>
         </div>
-
-        <!-- Active ladder summary and the compact leaderboard share one box under the 3D court. Swap lives on each leaderboard row. -->
-        <div class="lb-combined" data-ladder-combined>
-          <div id="ladder-balls"></div>
-          <div class="lb-combined-board" data-compact-leaderboard>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-white" data-lb-preview-title data-rocket-heading="Top 10 preview" data-pro-heading="Top 10 preview">Top 10 preview</h3>
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-200" data-lb-demo-badge>Demo / Preview Leaderboard Entries</span>
-            </div>
-            <div class="flex flex-wrap gap-2 mt-2" role="tablist" aria-label="Compact leaderboard boards">
-              <button type="button" class="lb-preview-tab is-on" data-lb-tab="rocket" role="tab" aria-selected="true">Ladder Challenge</button>
-              <button type="button" class="lb-preview-tab" data-lb-tab="pro" role="tab" aria-selected="false">Professional Bettors</button>
-            </div>
-            <div class="mt-2 overflow-x-auto" data-lb-board="rocket">
-              <table class="w-full text-left text-sm">
-                <thead><tr class="text-[11px] uppercase text-slate-300"><th class="py-2">Rank</th><th>Member</th><th>Ladder</th><th>Coins</th></tr></thead>
-                <tbody id="challenge-rocket-lb"></tbody>
-              </table>
-            </div>
-            <div class="mt-2 overflow-x-auto" data-lb-board="pro" hidden>
-              <table class="w-full text-left text-sm">
-                <thead><tr class="text-[11px] uppercase text-slate-300"><th class="py-2">Rank</th><th>Bettor</th><th>Units</th><th>Strike</th><th>Coins</th></tr></thead>
-                <tbody id="challenge-pro-lb"></tbody>
-              </table>
-            </div>
-            <a href="/leaderboard" class="inline-flex mt-3 px-3 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950">View Full Leaderboard →</a>
-          </div>
-        </div>
       </section>
 
       <!-- Settled money is green and pending is orange. A projection is never added to settled Coins. -->
@@ -607,6 +574,11 @@
           <div class="ck-level-cards-grid" data-level-cards-grid></div>
         </div>
       </aside>
+
+      <!-- Ladder status and badges sit above whichever chat is visible. One block only. -->
+      <div class="lb-combined" data-ladder-combined data-ladder-status-anchor="chat">
+        <div id="ladder-balls"></div>
+      </div>
 
       <!-- RIGHT DOCK LIVE CHAT SLOT (Hosts real .lc-chat on desktop; auth-aware prompt otherwise) -->
       <section class="ck-lobby-chat-dock glass-card" aria-label="Live Ladder Chat" data-lobby-chat-dock>
@@ -1630,11 +1602,11 @@
   <script src="/gemini/level-cards.js" defer></script>
   <p data-copy-status role="status" class="text-center text-sm"></p>
   <script src="/gemini/member-copy.js?v=3" defer></script>
-  <script src="/gemini/ck-leaderboard-preview.js?v=bell-1" defer></script>
+  <script src="/gemini/ck-leaderboard-preview.js?v=no-top10-1" defer></script>
   <script src="/gemini/day7-reference.js" defer></script>
   <script src="/gemini/challenge-ladder.js?v=arena-coins-6" defer></script>
   <script src="/gemini/challenge-center.js?v=lobby-1" defer></script>
-  <script src="/gemini/challenge-lobby-3d.js?v=lobby-2" defer></script>
+  <script src="/gemini/challenge-lobby-3d.js?v=status-chat-2" defer></script>
   <script src="/gemini/profile.js?v=ball3d-1" defer></script>
   <script src="/gemini/ck-tiffany-alerts.js?v=3d-bell-2" defer></script>
   <script src="/gemini/ck-nav.js?v=s4-2" defer></script>
