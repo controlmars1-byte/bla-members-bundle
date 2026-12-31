@@ -9256,17 +9256,20 @@ function ckVerifyWhopWebhook(raw, req) {
   });
 }
 var CK_WHOP_REPLAY_KEY = "whop/webhook-replay-ids";
-async function ckClaimWhopWebhookId(id) {
+async function ckClaimWhopWebhookId(id, raw = "") {
   const msgId = String(id || "").trim();
   if (!msgId) return false;
+  const claimKey = weeklyDraft()
+    ? msgId
+    : msgId + ":" + blaHash("sha256").update(String(raw || "")).digest("base64url").slice(0, 24);
   return blaLocked(CK_WHOP_REPLAY_KEY, async () => {
     const nowMs = Date.now();
     const cutoff = nowMs - 24 * 3600 * 1000;
     const prev = await kv().get(CK_WHOP_REPLAY_KEY);
     const seen = prev && typeof prev === "object" && !Array.isArray(prev) ? prev : {};
-    if (Number.isFinite(seen[msgId]) && seen[msgId] >= cutoff) return false;
+    if (Number.isFinite(seen[claimKey]) && seen[claimKey] >= cutoff) return false;
     const entries = Object.entries(seen).filter(([, t]) => Number.isFinite(t) && t >= cutoff);
-    entries.push([msgId, nowMs]);
+    entries.push([claimKey, nowMs]);
     const trimmed = entries.length > 2000 ? entries.slice(-2000) : entries;
     await kv().set(CK_WHOP_REPLAY_KEY, Object.fromEntries(trimmed));
     return true;
@@ -9417,7 +9420,7 @@ async function ckHandleWhopWebhook(req, res) {
     return;
   }
   const webhookId = String(ckWhopHeader(req, "webhook-id") || "").trim();
-  if (!(await ckClaimWhopWebhookId(webhookId))) {
+  if (!(await ckClaimWhopWebhookId(webhookId, raw))) {
     res.writeHead(200, { "content-type": "application/json", ...SEC });
     res.end('{"ok":true,"duplicate":true}');
     return;
