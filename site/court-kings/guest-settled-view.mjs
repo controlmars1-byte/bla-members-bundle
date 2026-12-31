@@ -58,6 +58,7 @@ function publicSettledRows(value, cached=false, signalName='') {
         finalStat: num(r.finalStat),
         ...(sigs.length ? { signals: sigs } : {}),
       };
+      if (signalName === 'King' && ['original', 'court-v1', 'court-v2'].includes(r.kingRule)) base.kingRule = r.kingRule;
       if (signalName === 'Queen' || r.isQueenAltLine === true) {
         base.isQueenAltLine = true;
         if (num(r.openingLine) !== null) base.openingLine = num(r.openingLine);
@@ -210,7 +211,7 @@ export async function newestCompletedGuestScorecard(kv,dates,readGraded,requeste
  }
  return {...guestSettledScorecard({slateDate:null,allResults:[]}),slateDate:null,unavailable:true,availableDates:[],archivedDates:[]};
 }
-export async function guestSignalRecords(kv, dates, readGraded, replay) {
+export async function guestSignalRecords(kv, dates, readGraded, replay, keepKing = () => true) {
   const days = new Set();
   const kingHistory = [];
   const saved = [];
@@ -231,8 +232,8 @@ export async function guestSignalRecords(kv, dates, readGraded, replay) {
         }
       }
       if (unique.size || published || isSettledSlate(graded)) days.add(date);
-      const target = sig === 'King' ? kingHistory : queenHistory;
-      target.push(...(sig === 'Queen' ? guestQueenRows(unique.values()) : unique.values()));
+      if (sig === 'King') kingHistory.push(...[...unique.values()].filter(keepKing));
+      else queenHistory.push(...guestQueenRows(unique.values()));
     }
   }
   const additions = replay ? replay([...saved, ...kingHistory]) : [];

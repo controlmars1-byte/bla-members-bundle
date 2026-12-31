@@ -36,3 +36,20 @@ export function skipFollowup(player, row) {
   }
   return hits <= 5;
 }
+
+// Pregame evidence recovered for the Dec 29 follow-ups that lacked a saved rule
+// decision. These exact event/player/line keys never apply to a future pick.
+const reviewedDec29 = new Map([
+  ['401910218:3059318', {
+    lines: [21.5, 23.5], lastGamePoints: 16, points: [26, 26, 14, 14, 24, 14, 14, 26, 30, 16],
+  }],
+  ['401910219:4684740', {
+    lines: [16.5], lastGamePoints: 11, points: [18, 11, 12, 31, 26, 10, 16, 4, 20, 11],
+  }],
+]);
+
+export function keepKingResult(row, version = followupVersion()) {
+  if (version !== 'v2' || row.replay || row.kingRule === 'original' || row.market !== 'pts' || row.side !== 'over') return true;
+  const prior = reviewedDec29.get(`${row.espnGameId}:${row.espnPlayerId}`);
+  return !prior?.lines.includes(row.line) || !skipFollowup(prior, row);
+}

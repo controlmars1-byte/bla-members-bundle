@@ -478,7 +478,7 @@ export async function getWeekResults({ kv, replayAdditions, fetchImpl = globalTh
       kingRows: graded.signalsBreakdown.King.allResults.map(r => ({
         date, espnGameId: r.espnGameId, espnPlayerId: r.espnPlayerId, snapshotKey: r.snapshotKey,
         player: r.player, game: r.game, team: r.team, market: 'pts', marketLabel: 'Points',
-        side: r.side, line: r.line, grade: r.grade, finalStat: r.finalStat, signals: ['King'],
+        side: r.side, line: r.line, grade: r.grade, finalStat: r.finalStat, signals: ['King'], kingRule: r.kingRule,
       })),
       leftOut: split.leftOut ? tally(gradeScorecardSnapshot(split.leftOut, finals).allResults) : zero,
       all: tally(rows), over70: tally(scored.filter(r => r.originalScore >= 70)), under70: tally(scored.filter(r => r.originalScore < 70)),
