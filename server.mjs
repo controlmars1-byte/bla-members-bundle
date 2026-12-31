@@ -1,7 +1,9 @@
 // Enable the membership transition on the hosted web service. Keep an explicit rollback override.
 if (process.env.RENDER === 'true' && process.env.NODE_ENV !== 'test') process.env.CK_WEEKLY_DRAFT ??= '1';
 const weeklyDraft = () => process.env.CK_WEEKLY_DRAFT === "1";
-const { premiumAccess, standardSlateInParts, freeResults, freeWeek, accountView } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
+const { premiumAccess, standardSlateInParts, freeResults, freeWeek, accountView, weeklyCheckoutUrl, weeklyCheckoutReady, parseWeeklyWhopReceipt, selectLatestWeeklyProof } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
+const ckWeeklyCheckoutReady = () => Boolean(weeklyDraft() && weeklyCheckoutReady?.());
+const ckWeeklyCheckoutUrl = () => (weeklyDraft() && weeklyCheckoutUrl?.()) || "/signup";
 const { evaluatePreTipSignalSets: weeklySignals } = weeklyDraft() ? await import('./king-signal.mjs') : {};
 import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);
 
@@ -3921,8 +3923,19 @@ async function weeklyPremium(user,now,scope) {
   const account=ckUsers.get(String(user.id).replace(CK_ACCOUNT_PREFIX,""));
   if (!account || ckTrialUnverified(account) || ckMembershipLapsed(account)) return false;
   const email=ckNormEmail(account.email);
+  const emailKey=ckTrialEmailKey(email);
   const plan=process.env.CK_WEEKLY_PLAN_ID?.trim();
-  const proof=plan ? await kv().get("weekly/proof/"+ckTrialEmailKey(email)) : null;
+  let proof=null;
+  if (plan && emailKey) {
+    const [emailProof, emailBind] = await Promise.all([
+      kv().get("weekly/proof/"+emailKey),
+      kv().get("weekly/email-bind/"+emailKey)
+    ]);
+    if (account.whopUserId && emailBind?.whopUserId && account.whopUserId !== emailBind.whopUserId) return false;
+    const boundUserId = String(account.whopUserId || emailBind?.whopUserId || "").trim();
+    const userProof = boundUserId ? await kv().get("weekly/proof-user/"+boundUserId) : null;
+    proof = selectLatestWeeklyProof({ emailProof, userProof, boundWhopUserId: boundUserId });
+  }
   // Existing provider plans and verified grandfathered trials retain access; never
   // promote a generic member, ordinary signup, delinquent or unknown status.
   const stored=ckPaidMemberMap()[email];
@@ -3930,7 +3943,7 @@ async function weeklyPremium(user,now,scope) {
     Boolean(stored?.active && (stored.status ? ckGamePaidRow(stored.status,stored.planId) : await ckPaidForGame(account)));
   const active=premiumAccess({legacy,proof,plan,now:Number(now)});
   if (scope && active) {
-    const trial=Number(ckTrialMap()[ckTrialEmailKey(email)]?.endsAt);
+    const trial=Number(ckTrialMap()[emailKey]?.endsAt);
     const expiry=legacy ? trial : proof?.until;
     if (expiry>Number(now)) scope.accessRemainingMs=expiry-Number(now);
   }
@@ -8655,9 +8668,11 @@ async function handleWhopOAuthCallback(req, cfg, nowSec) {
   const infoDiag = {};
   const info = await ckWhopUserInfo(tokens.access_token, infoDiag);
   if (!info) return fail("whop", "userinfo_failed", infoDiag.status, infoDiag.errorCode);
+  if (info.email_verified === false) return fail("whop", "unverified_email");
   const email = ckNormEmail(info && (info.email || info.email_address));
   if (!email) return fail("whop", "missing_email");
   const whopUserId = String(info && (info.sub || info.id) || "").trim();
+  if (weeklyDraft() && whopUserId && !/^user_[A-Za-z0-9]+$/.test(whopUserId)) return fail("whop", "invalid_user_id");
   const adminIds = String(process.env.ADMIN_WHOP_USER_IDS || "").split(",").map((s) => s.trim()).filter(Boolean);
   const bridge = await ckWhopBridgeAccess(tokens.access_token);
   const bridgeOk = !!(bridge && bridge.has_access === true && (bridge.access_level === "customer" || bridge.access_level === "admin"));
@@ -8668,9 +8683,21 @@ async function handleWhopOAuthCallback(req, cfg, nowSec) {
     name: info && (info.name || info.preferred_username)
   });
   if (!user) return fail("whop", "member_upsert_failed");
-  const paid = ckApprovedAccount(user) || adminIds.includes(whopUserId) || bridgeOk || productOk || await ckHasPaidMembership(user,{providerOnly:true});
-  if (!paid) return fail("membership");
-  await ckRememberPaidEmail(email, true, { source: "whop-oauth", userId: whopUserId });
+  if (weeklyDraft() && whopUserId) {
+    const bound = await ckBindWeeklyWhopIdentity(whopUserId, email, "oauth");
+    if (!bound.ok) return fail("whop", "identity_conflict");
+    await ckSyncWeeklyWhopFromApi(whopUserId, email);
+  }
+  const legacyPaid = ckApprovedAccount(user) || adminIds.includes(whopUserId) || bridgeOk || productOk || await ckHasPaidMembership(user,{providerOnly:true});
+  if (weeklyDraft()) {
+    ckRememberEmailJoin(email);
+    const hasWeekly = await weeklyPremium({ id: CK_ACCOUNT_PREFIX + user.id, roles: ckPublicUser(user).roles }, Date.now());
+    if (!legacyPaid && !hasWeekly && !await ckHasPaidMembership(user)) return fail("membership");
+    if (legacyPaid) await ckRememberPaidEmail(email, true, { source: "whop-oauth", userId: whopUserId });
+  } else {
+    if (!legacyPaid) return fail("membership");
+    await ckRememberPaidEmail(email, true, { source: "whop-oauth", userId: whopUserId });
+  }
   const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
   const pub = ckPublicUser(user);
   const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
@@ -8687,18 +8714,32 @@ async function handleWhopOAuthPost(req, cfg, nowSec) {
   const tokens = await ckExchangeWhopCode(req, cfg, code, verifier);
   if (!tokens) return json4(401, { error: "whop_sign_in_failed" });
   const info = await ckWhopUserInfo(tokens.access_token);
+  if (info && info.email_verified === false) return json4(401, { error: "whop_sign_in_failed" });
   const email = ckNormEmail(info && (info.email || info.email_address));
   if (!email) return json4(401, { error: "whop_sign_in_failed" });
+  const whopUserId = String(info && (info.sub || info.id) || "").trim();
+  if (weeklyDraft() && whopUserId && !/^user_[A-Za-z0-9]+$/.test(whopUserId)) return json4(401, { error: "whop_sign_in_failed" });
   const user = await ckEnsureWhopMemberUser({
     email,
     username: info && (info.preferred_username || info.username),
     name: info && (info.name || info.preferred_username)
   });
   if (!user) return json4(401, { error: "whop_sign_in_failed" });
-  const whopUserId = String(info && (info.sub || info.id) || "").trim();
-  const paid = ckApprovedAccount(user) || (whopUserId && await ckWhopUserHasProductAccess(whopUserId)) || await ckHasPaidMembership(user,{providerOnly:true});
-  if (!paid) return ckMembershipDenied();
-  await ckRememberPaidEmail(email, true, { source: "whop-oauth", userId: whopUserId });
+  if (weeklyDraft() && whopUserId) {
+    const bound = await ckBindWeeklyWhopIdentity(whopUserId, email, "oauth");
+    if (!bound.ok) return json4(403, { error: "identity_conflict" });
+    await ckSyncWeeklyWhopFromApi(whopUserId, email);
+  }
+  const legacyPaid = ckApprovedAccount(user) || (whopUserId && await ckWhopUserHasProductAccess(whopUserId)) || await ckHasPaidMembership(user,{providerOnly:true});
+  if (weeklyDraft()) {
+    ckRememberEmailJoin(email);
+    const hasWeekly = await weeklyPremium({ id: CK_ACCOUNT_PREFIX + user.id, roles: ckPublicUser(user).roles }, Date.now());
+    if (!legacyPaid && !hasWeekly && !await ckHasPaidMembership(user)) return ckMembershipDenied();
+    if (legacyPaid) await ckRememberPaidEmail(email, true, { source: "whop-oauth", userId: whopUserId });
+  } else {
+    if (!legacyPaid) return ckMembershipDenied();
+    await ckRememberPaidEmail(email, true, { source: "whop-oauth", userId: whopUserId });
+  }
   const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
   const pub = ckPublicUser(user);
   const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
@@ -8835,11 +8876,13 @@ function ckWhopAllowedPlanIds() {
 }
 function ckWhopPlanIdFromRow(row) {
   if (!row || typeof row !== "object") return "";
-  const plan = row.plan;
-  const membershipPlan = row.membership && row.membership.plan;
-  return String(
-    row.plan_id || (typeof plan === "string" ? plan : plan && plan.id) || row.membership && (row.membership.plan_id || (typeof membershipPlan === "string" ? membershipPlan : membershipPlan && membershipPlan.id)) || ""
-  ).trim();
+  const idOf = (v) => typeof v === "string" ? v.trim() : v && typeof v === "object" && typeof v.id === "string" ? v.id.trim() : "";
+  const m = row.membership && typeof row.membership === "object" ? row.membership : null;
+  const tags = [...new Set([
+    idOf(row.variant_id), idOf(row.variant), idOf(row.plan_id), idOf(row.plan),
+    m ? idOf(m.variant_id) : "", m ? idOf(m.variant) : "", m ? idOf(m.plan_id) : "", m ? idOf(m.plan) : ""
+  ].filter(Boolean))];
+  return tags.length === 1 ? tags[0] : "";
 }
 // Public marketing/checkout hold only. Legacy auth plan mapping above stays unchanged.
 const CK_PUBLIC_CHECKOUT_HOLD="/signup";
@@ -8852,15 +8895,32 @@ function ckPublicHeldPlans(){
   ].map(t=>({...t,available:true}));
 }
 function ckMembershipOffer() {
-  if (weeklyDraft()) return {checkoutOpen:false,checkoutPath:"/signup",plans:[
-    {id:"free",name:"Free membership",priceLabel:"Free",detail:"Regular Queen Signals, NBA stats and results.",checkoutPath:"/join"},
-    {id:"weekly",name:"King Props and Queen Alt Lines",priceLabel:"Week 1 free · Week 2 US$2.99 · US$9.99/week thereafter until cancelled",detail:"Weekly renewal. Checkout unavailable during review."}
-  ]};
+  if (weeklyDraft()) {
+    const ready = ckWeeklyCheckoutReady();
+    return {
+      checkoutOpen: ready,
+      checkoutPath: ready ? "/membership/checkout/weekly" : "/signup",
+      plans: [
+        { id: "free", name: "Free membership", priceLabel: "Free", detail: "Regular Queen Signals, NBA stats and results.", checkoutPath: "/join", available: true },
+        {
+          id: "weekly",
+          name: "King Props and Queen Alt Lines",
+          priceLabel: "First 7 days free · Day 7 US$4.99 · Day 14+ US$9.99 every 7 days until cancelled",
+          detail: ready
+            ? "Billed in USD on Whop: first 7 days free, US$4.99 on day 7, then US$9.99 every 7 days from day 14 onward until cancelled. Use the same email as your Court Kingz account."
+            : "Billed in USD: first 7 days free, US$4.99 on day 7, then US$9.99 every 7 days from day 14 onward until cancelled. Checkout unavailable until live entitlement readiness is enabled.",
+          ...(ready ? { checkoutPath: "/membership/checkout/weekly", available: true } : { available: false })
+        }
+      ]
+    };
+  }
   return {checkoutOpen:true,checkoutPath:"/signup",benefits:CK_MEMBERSHIP_BENEFITS.slice(),plans:ckPublicHeldPlans()};
 }
 function ckMembershipCheckoutUrl(plan) {
+  if (weeklyDraft()) return ckWeeklyCheckoutReady() ? ckWeeklyCheckoutUrl() : "/signup";
   const plans = ckMembershipPlans();
   const match = plans.find((row) => row.id === plan) || plans.find((row) => row.id === "monthly") || plans[0];
+  // NOTE: KINGZMONTH2 is untargeted on the deleted monthly plan and flagged for separate Whop retirement; never used in weeklyDraft().
   if (match.id === "monthly" && match.checkoutUrl === CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT) {
     const url = new URL(match.checkoutUrl);
     url.searchParams.set("promoCode", "KINGZMONTH2");
@@ -8960,14 +9020,25 @@ function ckApprovedAccount(user) {
   if (user.username && ckAdminEmails().includes(String(user.username).toLowerCase())) return true;
   return ["user_BLATESTER1", "user_BLAMEMBER2", "user_BLAMEMBER3", "user_BLAFREEREADER"].includes(user.id);
 }
-async function ckWhopFetch(path) {
+function ckWhopApiBase() {
+  return String(process.env.WHOP_API_BASE_URL || "").trim().replace(/\/+$/, "") || "https://api.whop.com/api/v1";
+}
+async function ckWhopFetch(path, opts = {}) {
   const key = String(process.env.WHOP_API_KEY || "").trim();
   if (!key) return null;
-  const res = await fetch("https://api.whop.com/api/v1" + path, {
-    headers: { Authorization: "Bearer " + key, Accept: "application/json" }
-  });
-  if (!res.ok) return null;
-  return res.json().catch(() => null);
+  const headers = { Authorization: "Bearer " + key, Accept: "application/json" };
+  const ver = String(opts.apiVersionDate || process.env.WHOP_API_VERSION_DATE || "").trim();
+  if (ver) headers["Api-Version-Date"] = ver;
+  try {
+    const res = await fetch(ckWhopApiBase() + path, {
+      headers,
+      ...(opts.timeoutMs > 0 ? { signal: AbortSignal.timeout(opts.timeoutMs) } : {})
+    });
+    if (!res.ok) return null;
+    return res.json().catch(() => null);
+  } catch {
+    return null;
+  }
 }
 async function ckWhopMembershipEmailMatches(row, email, productId) {
   if (!CK_WHOP_ACTIVE_STATUSES.has(String(row.status || "").toLowerCase()) && String(row.status || "").toLowerCase() !== "trialing") return false;
@@ -9166,13 +9237,14 @@ function ckWhopHeader(req, name) {
 function ckVerifyWhopWebhook(raw, req) {
   const secret = String(process.env.WHOP_WEBHOOK_SECRET || "").trim();
   if (!secret) return false;
-  const id = String(ckWhopHeader(req, "webhook-id") || "");
-  const ts = String(ckWhopHeader(req, "webhook-timestamp") || "");
-  const sigHeader = String(ckWhopHeader(req, "webhook-signature") || "");
-  if (!id || !ts || !sigHeader) return false;
-  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
+  const id = String(ckWhopHeader(req, "webhook-id") || "").trim();
+  const ts = String(ckWhopHeader(req, "webhook-timestamp") || "").trim();
+  const sigHeader = String(ckWhopHeader(req, "webhook-signature") || "").trim();
+  if (!id || id.length > 200 || /[\s.]/.test(id) || !/^\d{9,12}$/.test(ts) || !sigHeader) return false;
+  const tsSec = Number(ts);
+  if (!Number.isFinite(tsSec) || Math.abs(Date.now() / 1000 - tsSec) > 300) return false;
   const expected = blaHmac("sha256", secret).update(id + "." + ts + "." + raw).digest("base64");
-  const candidates = sigHeader.split(" ").map((part) => part.replace(/^v1,/, "").trim()).filter(Boolean);
+  const candidates = sigHeader.split(/\s+/).filter((part) => part.startsWith("v1,")).map((part) => part.slice(3).trim()).filter(Boolean);
   return candidates.some((got) => {
     try {
       const a = Buffer.from(got);
@@ -9182,6 +9254,116 @@ function ckVerifyWhopWebhook(raw, req) {
       return false;
     }
   });
+}
+var CK_WHOP_REPLAY_KEY = "whop/webhook-replay-ids";
+async function ckClaimWhopWebhookId(id) {
+  const msgId = String(id || "").trim();
+  if (!msgId) return false;
+  return blaLocked(CK_WHOP_REPLAY_KEY, async () => {
+    const nowMs = Date.now();
+    const cutoff = nowMs - 24 * 3600 * 1000;
+    const prev = await kv().get(CK_WHOP_REPLAY_KEY);
+    const seen = prev && typeof prev === "object" && !Array.isArray(prev) ? prev : {};
+    if (Number.isFinite(seen[msgId]) && seen[msgId] >= cutoff) return false;
+    const entries = Object.entries(seen).filter(([, t]) => Number.isFinite(t) && t >= cutoff);
+    entries.push([msgId, nowMs]);
+    const trimmed = entries.length > 2000 ? entries.slice(-2000) : entries;
+    await kv().set(CK_WHOP_REPLAY_KEY, Object.fromEntries(trimmed));
+    return true;
+  });
+}
+async function ckBindWeeklyWhopIdentity(whopUserId, email, source = "oauth") {
+  const uid = String(whopUserId || "").trim();
+  const normEmail = ckNormEmail(email);
+  const emailKey = ckTrialEmailKey(normEmail);
+  if (!/^user_[A-Za-z0-9]+$/.test(uid) || !normEmail || !emailKey) return { ok: false, reason: "invalid_input" };
+  return blaLocked("weekly/identity-bind", async () => {
+    const [byUser, byEmail] = await Promise.all([
+      kv().get("weekly/user-bind/" + uid),
+      kv().get("weekly/email-bind/" + emailKey)
+    ]);
+    const foundId = ckUsersByEmail.get(normEmail);
+    const found = foundId ? ckUsers.get(foundId) : null;
+    if (byUser?.emailKey && byUser.emailKey !== emailKey) return { ok: false, reason: "user_already_bound" };
+    if (byEmail?.whopUserId && byEmail.whopUserId !== uid) return { ok: false, reason: "email_already_bound" };
+    if (found?.whopUserId && found.whopUserId !== uid) return { ok: false, reason: "account_already_bound" };
+    const verified = source === "oauth" || Boolean(byUser?.verified) || Boolean(byEmail?.verified);
+    const rec = { whopUserId: uid, email: normEmail, emailKey, verified, source, at: Date.now() };
+    await kv().set("weekly/user-bind/" + uid, rec);
+    await kv().set("weekly/email-bind/" + emailKey, rec);
+    if (found && source === "oauth" && found.whopUserId !== uid) {
+      found.whopUserId = uid;
+      await ckSaveUser(found);
+    }
+    return { ok: true, rec };
+  });
+}
+async function ckWriteWeeklyProofKey(key, proof) {
+  await blaLocked(key, async () => {
+    const old = await kv().get(key);
+    if (old && Number.isFinite(old.at) && old.at >= proof.at) return;
+    await kv().set(key, proof);
+  });
+}
+async function ckApplyWeeklyWhopReceipt(parsed, { allowApiLookup = true } = {}) {
+  if (!parsed?.valid || !parsed.proof) return false;
+  let email = parsed.email;
+  const uid = parsed.whopUserId;
+  if (uid && email) {
+    const bound = await ckBindWeeklyWhopIdentity(uid, email, "webhook");
+    if (!bound.ok) return false;
+  } else if (uid && !email) {
+    const existing = await kv().get("weekly/user-bind/" + uid);
+    if (existing?.email) {
+      email = existing.email;
+    } else if (allowApiLookup && String(process.env.WHOP_API_KEY || "").trim()) {
+      const apiUser = await ckWhopFetch("/users/" + encodeURIComponent(uid), { timeoutMs: 2500 });
+      if (apiUser && apiUser.email && apiUser.email_verified !== false) {
+        const candidate = ckNormEmail(apiUser.email);
+        if (candidate) {
+          const bound = await ckBindWeeklyWhopIdentity(uid, candidate, "api");
+          if (bound.ok) email = candidate;
+        }
+      }
+    }
+  } else if (!uid && email) {
+    const existingByEmail = await kv().get("weekly/email-bind/" + ckTrialEmailKey(email));
+    if (existingByEmail?.whopUserId && parsed.proof.whopUserId && existingByEmail.whopUserId !== parsed.proof.whopUserId) return false;
+  }
+  if (uid) await ckWriteWeeklyProofKey("weekly/proof-user/" + uid, parsed.proof);
+  if (email) await ckWriteWeeklyProofKey("weekly/proof/" + ckTrialEmailKey(email), parsed.proof);
+  return true;
+}
+async function ckSyncWeeklyWhopFromApi(whopUserId, email) {
+  if (!weeklyDraft()) return;
+  const planId = String(process.env.CK_WEEKLY_PLAN_ID || "").trim();
+  const key = String(process.env.WHOP_API_KEY || "").trim();
+  const uid = String(whopUserId || "").trim();
+  if (!planId || !key || !/^user_[A-Za-z0-9]+$/.test(uid)) return;
+  const acct = String(process.env.CK_WEEKLY_ACCOUNT_ID || process.env.WHOP_ACCOUNT_ID || "").trim();
+  const qs = new URLSearchParams({ user_id: uid, variant_id: planId, first: "20" });
+  if (acct) qs.set("account_id", acct);
+  const page = await ckWhopFetch("/memberships?" + qs.toString(), { timeoutMs: 2500 });
+  const rows = Array.isArray(page && page.data) ? page.data : [];
+  const parsedRows = [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const envelope = {
+      type: "membership.updated",
+      timestamp: row.updated_at || row.created_at,
+      ...(row.account?.id ? { account_id: row.account.id } : row.account_id ? { account_id: row.account_id } : row.company_id ? { company_id: row.company_id } : {}),
+      data: row
+    };
+    const parsed = parseWeeklyWhopReceipt(envelope, {
+      planId,
+      accountId: process.env.CK_WEEKLY_ACCOUNT_ID,
+      productId: process.env.CK_WEEKLY_PRODUCT_ID,
+      normEmail: ckNormEmail
+    });
+    if (parsed.valid) parsedRows.push({ ...parsed, email: parsed.email || ckNormEmail(email) });
+  }
+  parsedRows.sort((a, b) => (a.proof.at || 0) - (b.proof.at || 0));
+  for (const p of parsedRows) await ckApplyWeeklyWhopReceipt(p, { allowApiLookup: false });
 }
 function ckWhopEventEmail(data) {
   if (!data || typeof data !== "object") return "";
@@ -9234,21 +9416,24 @@ async function ckHandleWhopWebhook(req, res) {
     res.end('{"error":"invalid json"}');
     return;
   }
+  const webhookId = String(ckWhopHeader(req, "webhook-id") || "").trim();
+  if (!(await ckClaimWhopWebhookId(webhookId))) {
+    res.writeHead(200, { "content-type": "application/json", ...SEC });
+    res.end('{"ok":true,"duplicate":true}');
+    return;
+  }
   const data = event && event.data || {};
   const email = ckWhopEventEmail(data);
-  if (weeklyDraft() && process.env.CK_WEEKLY_PLAN_ID && ckWhopEventPlanId(data)===process.env.CK_WEEKLY_PLAN_ID.trim()) {
-    // Only signed membership events. Keep this ledger separate from legacy products.
-    if (email && /^membership\./.test(event.type)) {
-      const key="weekly/proof/"+ckTrialEmailKey(email);
-      const at=Date.parse(event.created_at);
-      const until=Date.parse(data.renewal_period_end || data.expires_at);
-      await blaLocked(key,async()=>{
-        const old=await kv().get(key);
-        if (Number.isFinite(at) && old?.at>=at) return;
-        await kv().set(key,{planId:ckWhopEventPlanId(data),status:data.status,until,at:Number.isFinite(at)?at:Date.now(),
-          active:Number.isFinite(at) && ckWhopEventActive(event.type,data)});
-      });
-    }
+  const weeklyPlanId = weeklyDraft() ? String(process.env.CK_WEEKLY_PLAN_ID || "").trim() : "";
+  const weeklyParsed = weeklyPlanId ? parseWeeklyWhopReceipt(event, {
+    planId: weeklyPlanId,
+    accountId: process.env.CK_WEEKLY_ACCOUNT_ID,
+    productId: process.env.CK_WEEKLY_PRODUCT_ID,
+    normEmail: ckNormEmail
+  }) : null;
+  if (weeklyParsed && weeklyParsed.matched) {
+    // Only signed, schema-validated membership events for CK_WEEKLY_PLAN_ID. Conflicting or invalid weekly events fail closed here.
+    if (weeklyParsed.valid) await ckApplyWeeklyWhopReceipt(weeklyParsed);
   } else if (ckTopupKindOfPlan(ckWhopEventPlanId(data))) {
     // Paid Coins are never a membership.
     await ckRecordTopupPayment(kv(), email, event.type, data);
@@ -9452,7 +9637,7 @@ async function requireDashboardMember(req, res) {
 }
 async function accountShell(id,premium=false) {
   const html=(await siteSpeed.out("/index.html")).bytes.toString("utf8");
-  return html.replace("<head>",()=>'<head><script src="/foundations/account-scope.js" data-premium="'+String(premium)+'" data-owner="'+encodeURIComponent(id)+'"></script>');
+  return html.replace("<head>",()=>'<head><script src="/foundations/account-scope.js" data-checkout="'+String(ckWeeklyCheckoutReady())+'" data-premium="'+String(premium)+'" data-owner="'+encodeURIComponent(id)+'"></script>');
 }
 async function servePublicPage(req, res, head) {
   const u = new URL(req.url || "/", "http://x");
@@ -9475,7 +9660,13 @@ async function servePublicPage(req, res, head) {
       res.writeHead(308,{location:(marketing?"/signup":"/")+u.search,"cache-control":"no-store",...SEC});
       return res.end();
     }
-    if (/^\/membership\/checkout(?:\/|$)/.test(clean) && !["/membership/checkout/coins-again","/membership/checkout/coins-add"].includes(clean)) return redirectPublic(res,"/signup");
+    if (/^\/membership\/checkout(?:\/|$)/.test(clean) && !["/membership/checkout/coins-again","/membership/checkout/coins-add"].includes(clean)) {
+      const which = clean.slice("/membership/checkout".length).replace(/^\/+|\/+$/g, "");
+      if (ckWeeklyCheckoutReady() && (which === "weekly" || which === "")) {
+        return redirectPublic(res, ckWeeklyCheckoutUrl());
+      }
+      return redirectPublic(res,"/signup");
+    }
   }
   if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard" + u.search);
@@ -9642,6 +9833,15 @@ function ckPublicHoldCopy(html,kind){
     // Admin asked public prompt and setup copy removed before new landing assets arrive.
     out=out.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"").replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/textarea>\s*<\/div>/g,"");
   }
+  if (kind === "install") {
+    if (weeklyDraft() && ckWeeklyCheckoutReady()) {
+      return out.replace(
+        /<button\b[^>]*\bdata-premium-checkout-pending\b[^>]*>[\s\S]*?<\/button>/,
+        '<a href="/membership/checkout/weekly" class="ck-btn-primary" data-premium-checkout-cta data-testid="premium-checkout-cta">Start 7-Day Free Trial →</a>'
+      );
+    }
+    return out;
+  }
   if (weeklyDraft() && kind==="accounts") return out
     .replace(/<p class="ck-acc-checkout" data-acc-checkout hidden>[\s\S]*?<\/p>/,'<p class="ck-acc-checkout" data-acc-checkout hidden><a href="/join">Join free</a></p>')
     .replace("Paid membership includes:", "Premium features include:")
@@ -9651,12 +9851,12 @@ function ckPublicHoldCopy(html,kind){
     .replace(/href="\/membership\/checkout\/monthly" data-whop-checkout="monthly">Apple Pay/,'href="/join">Join free')
     .replace(/href="\/membership\/checkout\/monthly" data-whop-checkout="monthly">Google Pay/,'href="/sign-in">Sign in')
     .replace(/href="\/membership\/checkout\/monthly" data-whop-checkout="monthly">Card/,'href="/signup">Details')
-    .replace(/<p class="ck-acc-member-note">[^<]*<\/p>/,'<p class="ck-acc-member-note">Free membership includes regular Queen Signals. Premium checkout is unavailable. Play Coins have no cash value.</p>');
+    .replace(/<p class="ck-acc-member-note">[^<]*<\/p>/, () => `<p class="ck-acc-member-note">Free membership includes regular Queen Signals. ${ckWeeklyCheckoutReady() ? "Weekly Premium unlocks King Props and Queen Alt Lines." : "Premium checkout is unavailable."} Play Coins have no cash value.</p>`);
   if (weeklyDraft() && kind==="public-shell") return out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">Join free for regular Queen Signals, stats and results.</p><a class="ck-member-lock-cta" href="/signup">See membership</a><a class="ck-member-lock-signin"');
   if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: Eligible new Whop customers pay US$2.99 for the first paid month, then US$9.99 / month until cancelled. Lifetime: US$99.99 once. Free month: sign up with email only, no password. To keep your account, pay on Whop with the same email.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
   return out.replace(/data-whop-checkout="[^"]*"/g,"").replace(/Open monthly trial checkout/g,"Pay on Whop (monthly)").replace(/Open yearly season pass checkout/g,"Pay on Whop (lifetime)").replace(/Pay US\$9\.99\/mo/g,"Pay on Whop");
 }
-const ckHeldPages = { "/home.html": "home", "/landing.html": "landing", "/public-shell.js": "public-shell", "/foundations/accounts.js": "accounts" };
+const ckHeldPages = { "/home.html": "home", "/landing.html": "landing", "/install.html": "install", "/public-shell.js": "public-shell", "/foundations/accounts.js": "accounts" };
 const siteSpeed = createSiteSpeed({ root: ROOT, transform: Object.fromEntries(Object.entries(ckHeldPages).map(([address, kind]) => [address, (text) => ckPublicHoldCopy(text, kind)])), pages: {
   "/index.html": { soon: ["/court-kings/board.js"], inline: "/gemini/props-early.js", fonts: [["/fonts/CKMatchup.woff2", '1em "CK Matchup"'], ["/fonts/CKMatchupPlain.woff2", '1em "CK Matchup Plain"'], ["/fonts/barlow-condensed-latin-800-normal.woff2", '800 1em "CK Street"'], ["/assets/orbitron-latin-700-normal-4jsRXGGJ.woff2", '700 1em Orbitron']] },
   "/challenge-center.html": { inline: "/gemini/props-early.js", fonts: [["/fonts/CKMatchup.woff2"], ["/fonts/CKMatchupPlain.woff2"], ["/fonts/montserrat-latin-800-900.woff2"]] },

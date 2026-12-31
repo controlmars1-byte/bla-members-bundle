@@ -9396,3 +9396,208 @@ html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzon
 @media (forced-colors:active) {
   :is(.cks-root,.cks-filters-portal) :is(.cks-king-filter[title="King Props"],.cks-queen-filter[title="Queen Alt Lines"]) {color:ButtonText!important;background:ButtonFace!important;text-shadow:none;box-shadow:none}
 }
+
+/* Weekly King Props Membership Join Card (guest/free visitors only; container-adaptive down to 320px) */
+.cks-root .cks-king-join-card {
+  container: king-join / inline-size;
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 3vw, 24px);
+  margin: 4px 0 12px;
+  border-radius: 18px;
+  border: 1px solid rgba(237, 180, 56, 0.52);
+  background:
+    radial-gradient(120% 95% at 0% 0%, rgba(237, 180, 56, 0.16), transparent 55%),
+    radial-gradient(110% 90% at 100% 100%, rgba(0, 255, 136, 0.14), transparent 58%),
+    linear-gradient(165deg, rgba(8, 22, 16, 0.97), rgba(5, 14, 11, 0.98));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 247, 199, 0.22),
+    0 16px 36px rgba(0, 0, 0, 0.42);
+  color: #f3faf6;
+  overflow-wrap: break-word;
+}
+.cks-root .cks-king-join-head {
+  display: grid;
+  gap: 8px;
+}
+.cks-root .cks-king-join-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-inline-size: 100%;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(237, 180, 56, 0.55);
+  background: rgba(41, 31, 10, 0.72);
+  color: #ffe29a;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cks-root .cks-king-join-kicker .cks-king-crown {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: #ffd66b;
+}
+.cks-root .cks-king-join-title {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.5vw, 1.58rem);
+  line-height: 1.2;
+  font-weight: 900;
+  color: #ffffff;
+  text-wrap: balance;
+}
+.cks-root .cks-king-join-sub {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #c9dfd3;
+  text-wrap: pretty;
+}
+.cks-root .cks-king-join-tiers {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+@container king-join (inline-size >= 31rem) {
+  .cks-root .cks-king-join-tiers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.cks-root .cks-king-join-tier {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 28, 20, 0.78);
+}
+.cks-root .cks-king-join-tier.is-free {
+  border-color: rgba(0, 255, 136, 0.5);
+  background: linear-gradient(160deg, rgba(0, 255, 136, 0.15), rgba(8, 26, 18, 0.86));
+}
+.cks-root .cks-king-join-tier.is-intro {
+  border-color: rgba(237, 180, 56, 0.55);
+  background: linear-gradient(160deg, rgba(237, 180, 56, 0.16), rgba(24, 20, 9, 0.84));
+}
+.cks-root .cks-king-join-step {
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9fc5b2;
+}
+.cks-root .cks-king-join-tier.is-free .cks-king-join-step { color: #6bffb8; }
+.cks-root .cks-king-join-tier.is-intro .cks-king-join-step { color: #ffe093; }
+.cks-root .cks-king-join-amount {
+  font-size: 1.38rem;
+  line-height: 1.1;
+  font-weight: 900;
+  color: #ffffff;
+}
+.cks-root .cks-king-join-tier.is-free .cks-king-join-amount { color: #4dffa6; }
+.cks-root .cks-king-join-tier.is-intro .cks-king-join-amount { color: #ffd66b; }
+.cks-root .cks-king-join-note {
+  font-size: 0.79rem;
+  line-height: 1.35;
+  color: #cde0d5;
+}
+.cks-root .cks-king-join-perks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.cks-root .cks-king-join-perks li {
+  position: relative;
+  padding-left: 22px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: #dcf0e5;
+  text-wrap: pretty;
+}
+.cks-root .cks-king-join-perks li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #34fc91;
+  font-weight: 900;
+}
+.cks-root .cks-king-join-foot {
+  display: grid;
+  gap: 10px;
+}
+.cks-root .cks-king-join-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+@container king-join (inline-size >= 31rem) {
+  .cks-root .cks-king-join-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}
+.cks-root .cks-king-join-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+.cks-root .cks-king-join-btn.is-primary {
+  background: linear-gradient(135deg, #00ff88, #19d37b);
+  border-color: #7dffbe;
+  color: #032011;
+  box-shadow: 0 6px 18px rgba(0, 255, 136, 0.24);
+}
+.cks-root .cks-king-join-btn.is-secondary {
+  background: rgba(237, 180, 56, 0.16);
+  border-color: rgba(237, 180, 56, 0.62);
+  color: #ffe7ad;
+}
+.cks-root .cks-king-join-btn.is-ghost {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #d6eae0;
+}
+.cks-root .cks-king-join-btn:hover {
+  transform: translateY(-1px);
+}
+.cks-root .cks-king-join-btn:focus-visible {
+  outline: 2px solid #34fc91;
+  outline-offset: 2px;
+}
+.cks-root .cks-king-join-fine {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: #9bb8aa;
+  text-wrap: pretty;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cks-root .cks-king-join-btn { transition: none; }
+  .cks-root .cks-king-join-btn:hover { transform: none; }
+}
+@media (forced-colors: active) {
+  .cks-root .cks-king-join-card,
+  .cks-root .cks-king-join-tier { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
+  .cks-root .cks-king-join-btn { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
+}
+

@@ -1039,6 +1039,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     return weekInFlight ??= loadWeekResults().finally(() => { weekInFlight = null; });
   }
   async function refreshPendingKingProps() {
+    if (!canSeePremium()) return;
     const week = await readWeekResults();
     if (!week || disposed || guestPreview() !== publicBoard) return;
     state.scorecardWeek = week;
@@ -2720,12 +2721,65 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   // BEGINNER MODE FILTERS: 3D Category Tabs + Smart Paired Related Groups + Plain Everyday English
+  function weeklyCheckoutOpen() {
+    return document.documentElement.dataset.ckCheckout === 'true';
+  }
+
+  function renderKingMembershipCard() {
+    const isGuest = guestVisitor();
+    const ready = weeklyCheckoutOpen();
+    const primaryCta = ready
+      ? `<a class="cks-king-join-btn is-primary" href="/membership/checkout/weekly" data-testid="ck-king-join-checkout">Start 7-Day Free Trial →</a>`
+      : `<a class="cks-king-join-btn is-primary" href="/signup#join-and-faq" data-testid="ck-king-join-plans">${isGuest ? 'See Weekly Plan &amp; Join Free →' : 'View Weekly Plan &amp; Terms →'}</a>`;
+    const secondaryCta = isGuest
+      ? `<a class="cks-king-join-btn is-secondary" href="/join" data-testid="ck-king-join-free">Start Free Basic (No Card)</a><a class="cks-king-join-btn is-ghost" href="/sign-in" data-testid="ck-king-join-signin">Member Sign In</a>`
+      : `${ready ? `<a class="cks-king-join-btn is-secondary" href="/signup#join-and-faq" data-testid="ck-king-join-plans">Plan &amp; Billing Terms</a>` : ''}<button type="button" class="cks-king-join-btn is-secondary" data-act="open-scorecard" data-testid="ck-king-join-results">View Settled Results</button>`;
+    return `
+      <article class="cks-king-join-card" data-testid="ck-king-membership-card" aria-labelledby="cks-king-join-title">
+        <header class="cks-king-join-head">
+          <span class="cks-king-join-kicker">${CK_KING_CROWN_SVG} WEEKLY PREMIUM · KING PROPS + QUEEN ALT LINES</span>
+          <h2 id="cks-king-join-title" class="cks-king-join-title">Unlock Pre-Tip King Props &amp; Queen Alt Lines</h2>
+          <p class="cks-king-join-sub">Owner-researched pre-tip King Props and reduced Queen Alt Lines on the live Props board. Permanent Free Basic stays separate with NBA stats, shot charts, regular Queen Signals, and settled Results.</p>
+        </header>
+        <div class="cks-king-join-tiers" role="list" aria-label="Approved US weekly pricing">
+          <div class="cks-king-join-tier is-free" role="listitem">
+            <span class="cks-king-join-step">FIRST 7 DAYS</span>
+            <strong class="cks-king-join-amount">FREE</strong>
+            <span class="cks-king-join-note">Days 1–7 free trial</span>
+          </div>
+          <div class="cks-king-join-tier is-intro" role="listitem">
+            <span class="cks-king-join-step">DAY 7</span>
+            <strong class="cks-king-join-amount">US$4.99</strong>
+            <span class="cks-king-join-note">Intro week (days 8–14)</span>
+          </div>
+          <div class="cks-king-join-tier is-regular" role="listitem">
+            <span class="cks-king-join-step">DAY 14 ONWARD</span>
+            <strong class="cks-king-join-amount">US$9.99</strong>
+            <span class="cks-king-join-note">Every 7 days until cancelled</span>
+          </div>
+        </div>
+        <ul class="cks-king-join-perks">
+          <li>Pre-tip qualifying <strong>King Props</strong> (Top-30 PPG scorers, 28+ MPG, green matchup, shot zones &amp; pace)</li>
+          <li>Pre-tip <strong>Queen Alt Lines</strong> (~30% reduced alternate overs + verified Medium offers)</li>
+          <li>Pending selections reveal on Results 5 minutes after each game’s confirmed opening tip-off</li>
+        </ul>
+        <footer class="cks-king-join-foot">
+          <div class="cks-king-join-actions">
+            ${primaryCta}
+            ${secondaryCta}
+            <button type="button" class="cks-king-join-btn is-ghost" data-act="quick-filter" data-filter="kingSignal" data-testid="ck-king-join-back">← All Free Props</button>
+          </div>
+          <p class="cks-king-join-fine">Billed in USD via Whop · Cancel anytime before renewal · Use the same email as your COURT KINGZ account · No fixed pick quota or win guarantee · Play Coins have no cash value · 18+</p>
+        </footer>
+      </article>`;
+  }
+
   function renderKingQueenFilters() {
     return `<div class="cks-side-pace">
-        ${canSeePremium() ? `<button type="button" class="cks-btn cks-btn-sm cks-king-filter" data-act="quick-filter" data-filter="kingSignal"
+        <button type="button" class="cks-btn cks-btn-sm cks-king-filter" data-act="quick-filter" data-filter="kingSignal"
           aria-pressed="${state.kingSignal}" title="King Props">
           ${CK_KING_CROWN_SVG} King Props${state.kingSignal ? ' ✓' : ''}
-        </button>` : ''}
+        </button>
         <button type="button" class="cks-btn cks-btn-sm cks-queen-filter" data-act="quick-filter" data-filter="queenSignal"
           aria-pressed="${state.queenSignal}" title="${canSeePremium() ? 'Queen Alt Lines' : 'Queen Signals'}">
           ${QUEEN_CROWN} ${canSeePremium() ? 'Queen Alt Lines' : 'Queen Signals'}${state.queenSignal ? ' ✓' : ''}
@@ -3364,6 +3418,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const preview = document.createElement('template');
     preview.innerHTML = sections;
     for (const field of preview.content.querySelectorAll('button,input,select,textarea')) {
+      if (field.dataset.filter === 'kingSignal') continue;
       field.disabled = true;
       field.title = 'Sign in to use member filters';
     }
@@ -3863,6 +3918,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <div class="cks-card-box"><p role="status" style="margin:0;">Loading Court Kings player statistics…</p></div>
           ` : state.error ? `
             <div class="cks-card-box"><p role="alert" style="margin:0;color:var(--cks-red);">${esc(state.error)}</p></div>
+          ` : unavailable && state.kingSignal && !canSeePremium() ? `
+            ${renderKingMembershipCard()}
           ` : unavailable ? `
             <div role="status" data-testid="ck-props-unavailable" style="display:grid;place-items:center;padding:12px 0;">
               <img src="/court-kings/scorecard-art/${state.kingSignal ? 'King' : 'Queen'}-Unavailable.webp"
@@ -4055,7 +4112,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           state.slate = slateRes;
           slipCtrl.reconcileSlate(slateRes);
           state.error = '';
-          if (!canSeePremium()) state.kingSignal=false;
         }
         state.loading = false;
         drawNow();
@@ -4377,7 +4433,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const el = ev.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act;
-    if (guestVisitor() && GUEST_BLOCKED_ACTS.has(act) && !(guestPreview() && act === 'open-filters')) {
+    if (guestVisitor() && GUEST_BLOCKED_ACTS.has(act) && !(guestPreview() && (act === 'open-filters' || (act === 'reset-filters' && state.kingSignal)))) {
       ev.preventDefault();
       return;
     }
@@ -5192,7 +5248,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         .then(slate => {
           if (!disposed && attempt===slateRequest && slate === state.slate) return stillTheSame();
           if (!disposed && attempt===slateRequest && slate?.props) {
-            if (slate.premiumSignals===false) state.kingSignal=false;
             state.slate = slate;
             slipCtrl.reconcileSlate(slate);
             drawNow();

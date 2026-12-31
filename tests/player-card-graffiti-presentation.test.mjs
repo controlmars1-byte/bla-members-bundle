@@ -21,7 +21,7 @@ test('player-card presentation is CSS-only except independently approved score a
   let verifiedBoard = boardJs;
   // Reverse only the approved Medium, slip and results changes. The original
   // presentation fingerprint below must still match byte for byte.
-  for (const fixture of ['king-results-board-delta', 'medium-results-board-delta']) {
+  for (const fixture of ['weekly-king-join-board-delta', 'king-results-board-delta', 'medium-results-board-delta']) {
     const delta = JSON.parse(readFileSync(new URL(`./fixtures/${fixture}.json`, import.meta.url), 'utf8'));
     for (const [next, previous] of delta) {
       assert.equal(verifiedBoard.split(next).length, 2, `one exact ${fixture} hunk: ${next.slice(0, 64)}`);
