@@ -93,3 +93,17 @@ test('shared King IDs cannot transfer a badge to the Under or an alternate',asyn
   const cards=[{...row,side:'under',isKingSignal:true},{...row,isAltLine:true},row];
   assert.deepEqual(pinKingSignal(cards,new Set([row.id])).filter(c=>c.isKingSignal).map(c=>c.side),['over']);
 });
+
+test('a moved live offer does not overwrite or hide the saved pending line', async () => {
+  const {renderSavedKingPending} = await import('../site/court-kings/scorecard.js');
+  const date = '2026-12-30';
+  const saved = {date, grade:'pending', side:'over', market:'pts', line:26.5,
+    espnGameId:'1', espnPlayerId:'2', player:'Fixture Guard', kingRule:'original'};
+  const moved = {...saved, line:27.5};
+  const unavailable = renderSavedKingPending([saved],date,[],true);
+  assert.match(unavailable,/No qualifying live King Props/);
+  assert.match(unavailable,/Over 26.5 points · Pending · Original King Signal/);
+  assert.doesNotMatch(unavailable,/27.5|add-slip/);
+  assert.match(renderSavedKingPending([saved],date,[moved],false),/Over 26.5 points/);
+  assert.equal(renderSavedKingPending([saved],date,[saved],false),'');
+});

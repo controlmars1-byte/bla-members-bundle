@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
-import { skipFollowup, followupVersion } from '../king-followup.mjs';
+import { skipFollowup, followupVersion, keepKingResult } from '../king-followup.mjs';
 import { confirmedPicks, createKingFeed, recordFinal, restoreSeason } from '../king-prop-feed.mjs';
+import { guestSignalRecords } from '../site/court-kings/guest-settled-view.mjs';
+import { alignWeek } from '../weekly-access.mjs';
 import { dayNumber } from '../king-prop-rule.mjs';
 import { combineKingProps } from '../site/court-kings/king-props.mjs';
 import { freezePregameQualifyingProps } from '../site/court-kings/top-group.mjs';
@@ -109,4 +111,29 @@ test('the complete member feed can switch back to the original on the very same 
   }
   assert.deepEqual(urls,['/v1/games','/nba/v1/projected_lineups']);
   assert.deepEqual(slate,{props:[row]});
+});
+
+
+test('filtered public and member totals use identical settled rows and keep member pending private', async () => {
+  const date = '2026-12-29';
+  const saved = [
+    { espnGameId:'401910218', espnPlayerId:'3059318', player:'Embiid', line:21.5, finalStat:18, grade:'miss' },
+    { espnGameId:'401910218', espnPlayerId:'3059318', player:'Embiid', line:23.5, finalStat:18, grade:'miss' },
+    { espnGameId:'401910219', espnPlayerId:'4684740', player:'Thompson', line:16.5, finalStat:15, grade:'miss' },
+    { espnGameId:'401910220', espnPlayerId:'1', player:'Fixture Hit', line:12.5, finalStat:15, grade:'hit' },
+    { espnGameId:'401910221', espnPlayerId:'3059318', player:'Embiid', line:21.5, finalStat:19, grade:'miss' },
+  ].map(row => ({...row, market:'pts', side:'over', publicSettledEligible:true, signals:['King']}));
+  const kv = {get: async () => null};
+  const read = async () => ({slateDate:date, allResults:saved, signalsBreakdown:{King:{allResults:saved}}});
+  const records = version => guestSignalRecords(kv, [date], read, () => [], row => keepKingResult(row, version));
+  const filtered = await records('v2');
+  assert.equal(filtered.king.hitRatePct, 50);
+  assert.equal(filtered.king.decided, 2);
+  assert.equal((await records('v1')).king.decided, 5);
+  const pending = {...saved[3], date, espnGameId:'401910222', grade:'pending', kingRule:'original'};
+  const member = alignWeek({kingHistory:[pending],queenHistory:[]}, filtered.settledHistory, Date.parse(date));
+  assert.deepEqual(member.signals.King,filtered.king);
+  assert.deepEqual(member.kingHistory.filter(row => row.grade !== 'pending'),filtered.settledHistory.kingHistory);
+  assert.equal(member.kingHistory.find(row => row.grade === 'pending').kingRule,'original');
+  assert.equal(saved.length,5);
 });

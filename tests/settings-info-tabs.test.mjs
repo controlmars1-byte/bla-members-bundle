@@ -37,7 +37,7 @@ test('Info page has compact accessible tabs for Ladder Challenge, Props & Signal
   assert.match(html, /id="signal-results-info"/);
   assert.match(html, /id="signal-results-audit"/);
   assert.match(infoJs, /location\.hash === "#signal-results-info"/);
-  assert.match(html, /src="\/court-kings\/results-settings-info\.js"/);
+  assert.match(html, /src="\/court-kings\/results-settings-info\.js(?:\?v=[\w-]+)?"/);
 
   // Keyboard navigation supported
   assert.match(infoJs, /ArrowRight/);
