@@ -2767,7 +2767,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <div class="cks-king-join-actions">
             ${primaryCta}
             ${secondaryCta}
-            <button type="button" class="cks-king-join-btn is-ghost" data-act="quick-filter" data-filter="kingSignal" data-testid="ck-king-join-back">← All Free Props</button>
+            <button type="button" class="cks-king-join-btn is-ghost" data-act="reset-filters" data-testid="ck-king-join-back">← All Free Props</button>
           </div>
           <p class="cks-king-join-fine">Billed in USD via Whop · Cancel anytime before renewal · Use the same email as your COURT KINGZ account · No fixed pick quota or win guarantee · Play Coins have no cash value · 18+</p>
         </footer>
