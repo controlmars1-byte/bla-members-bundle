@@ -3935,6 +3935,38 @@ function ckApplyGuestScorecardCors(req, response) {
   if (origin) response.headers.set("Access-Control-Allow-Origin", origin);
   return response;
 }
+async function ckPlaybookPublicSlate(kv2) {
+  const svc = await getCkSlateService();
+  return ckSharedSlate("public", async (again) => {
+    const safe = ckPublicSlate(await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }));
+    if (!safe.props.length || (await svc.getExternalSlate(Date.now())).analytics?.weak) again();
+    await breathe();
+    return weeklyDraft() ? standardSlateInParts(safe, [], breathe) : safe;
+  }).then((shared) => JSON.parse(Buffer.from(shared.bytes).toString("utf8")));
+}
+async function handlePlaybookNba(req, kv2, url) {
+  const route = url.pathname.replace(/^\/(\.netlify\/functions\/api|api)\/?/, "").replace(/\/+$/, "");
+  const mod = await import("./site/court-kings/playbook-nba.mjs");
+  if (route === "playbook/nba") return json2(200, mod.PLAYBOOK_NBA_INDEX);
+  if (route === "playbook/nba/portraits") return ckServeHeadshot(url.searchParams.get("id"));
+  if (route === "playbook/nba/players") {
+    const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+    const stats = await getPlayerStats(kv2);
+    let espnPlayerIds = {};
+    try {
+      espnPlayerIds = (await ckPlaybookPublicSlate(kv2))?.espnPlayerIds || {};
+    } catch {
+      espnPlayerIds = {};
+    }
+    const body = mod.projectPlaybookPlayers(stats, { espnPlayerIds, id: url.searchParams.get("id") || "" });
+    if (url.searchParams.get("id") && !body.players.length) return deny(404, "Player not found");
+    return json2(200, body);
+  }
+  if (route === "playbook/nba/props") {
+    return json2(200, mod.projectPlaybookProps(await ckPlaybookPublicSlate(kv2)));
+  }
+  return deny(404, "Unknown Playbook NBA route.");
+}
 function ckGuestScorecardCorsPreflight(req) {
   const headers = { "cache-control": "no-store" };
   if (req.headers.get("origin")) headers.vary = "Origin";
@@ -9336,7 +9368,15 @@ var api_default = async (req, _ctx) => {
   const cfg = configFromEnv((k) => Netlify.env.get(k));
   const now = Math.floor(Date.now() / 1e3);
   const route = new URL(req.url).pathname.replace(/^\/(\.netlify\/functions\/api|api)\/?/, "").replace(/\/+$/, "");
-  if (req.method === "OPTIONS" && route === "court-kings/scorecard") return ckGuestScorecardCorsPreflight(req);
+  if (req.method === "OPTIONS" && (route === "court-kings/scorecard" || route === "playbook/nba" || route.startsWith("playbook/nba/"))) return ckGuestScorecardCorsPreflight(req);
+  if (route === "playbook/nba" || route.startsWith("playbook/nba/")) {
+    if (req.method !== "GET" && req.method !== "HEAD") return ckApplyGuestScorecardCors(req, deny(405, "GET only"));
+    try {
+      return ckApplyGuestScorecardCors(req, await handlePlaybookNba(req, kv(), new URL(req.url)));
+    } catch {
+      return ckApplyGuestScorecardCors(req, deny(500, "server_error"));
+    }
+  }
   const auth = await authRoute(req, route, cfg, fetch, now);
   if (auth) return auth;
   if (!sameOrigin(req, cfg)) return new Response(JSON.stringify({ error: "bad origin" }), { status: 403, headers: { "content-type": "application/json" } });
@@ -9701,7 +9741,7 @@ const siteSpeed = createSiteSpeed({ root: ROOT, transform: Object.fromEntries(Ob
   } });
 async function serveStatic(pathname, req, res, head) {
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
-  if (blockLolnbaInternals(p) || /^(?:site-speed|court-kings\/(nba-stats-server|pipeline|scorecard-server))\.mjs$/i.test(p.replace(/^\/+/, ""))) {
+  if (blockLolnbaInternals(p) || /^(?:site-speed|court-kings\/(nba-stats-server|pipeline|scorecard-server|playbook-nba))\.mjs$/i.test(p.replace(/^\/+/, ""))) {
     res.writeHead(404, { "content-type": "text/plain", ...SEC });
     res.end("not found");
     return;
