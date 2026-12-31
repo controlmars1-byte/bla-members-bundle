@@ -3963,7 +3963,12 @@ async function handlePlaybookNba(req, kv2, url) {
     return json2(200, body);
   }
   if (route === "playbook/nba/props") {
-    return json2(200, mod.projectPlaybookProps(await ckPlaybookPublicSlate(kv2)));
+    const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+    const [slate, stats] = await Promise.all([
+      ckPlaybookPublicSlate(kv2),
+      getPlayerStats(kv2).catch(() => null),
+    ]);
+    return json2(200, mod.projectPlaybookProps(slate, { playerStats: stats }));
   }
   return deny(404, "Unknown Playbook NBA route.");
 }
