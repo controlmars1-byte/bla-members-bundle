@@ -3912,6 +3912,41 @@ var CK_PUBLIC_LADDER_DAYS = [
 function ckPublicApiRoute(route) {
   return route === "home" || route === "public/challenge" || route === "public/leaderboards" || route === "public/signal-records" || route === "public/follow-card" || route === "ladder/official" || route === "bot-hub" || route === "forum" || route === "forum/thread" || route === "live-chat" || route === "profile" || route === "court-kings/slate" || route === "court-kings/player-stats" || route === "court-kings/scorecard" || route === "court-kings/headshot" || route === "court-kings/list";
 }
+// Playbook Today may read the public guest scorecard from the browser. Member answers stay same-origin only.
+var CK_GUEST_SCORECARD_CORS_ORIGINS = new Set([
+  "https://playbook-today.webflow.io",
+  "https://playbooktoday.app",
+  "https://www.playbooktoday.app"
+]);
+function ckGuestScorecardCorsOrigin(req) {
+  const origin = normalizeOrigin(req?.headers?.get?.("origin"));
+  return CK_GUEST_SCORECARD_CORS_ORIGINS.has(origin) ? origin : "";
+}
+function ckMarkGuestScorecardCorsVary(req, response) {
+  if (!req?.headers?.get?.("origin")) return response;
+  const vary = response.headers.get("vary");
+  if (!vary) response.headers.set("Vary", "Origin");
+  else if (!/(?:^|,)\s*Origin\s*(?:,|$)/i.test(vary)) response.headers.set("Vary", vary + ", Origin");
+  return response;
+}
+function ckApplyGuestScorecardCors(req, response) {
+  ckMarkGuestScorecardCorsVary(req, response);
+  const origin = ckGuestScorecardCorsOrigin(req);
+  if (origin) response.headers.set("Access-Control-Allow-Origin", origin);
+  return response;
+}
+function ckGuestScorecardCorsPreflight(req) {
+  const headers = { "cache-control": "no-store" };
+  if (req.headers.get("origin")) headers.vary = "Origin";
+  const origin = ckGuestScorecardCorsOrigin(req);
+  const method = String(req.headers.get("access-control-request-method") || "GET").toUpperCase();
+  if (origin && method === "GET") {
+    headers["access-control-allow-origin"] = origin;
+    headers["access-control-allow-methods"] = "GET, OPTIONS";
+    if (req.headers.get("access-control-request-headers")) headers["access-control-allow-headers"] = "Accept, Content-Type";
+  }
+  return new Response(null, { status: 204, headers });
+}
 function ckAiWatchingSource(value) {
   return /AI Watching/i.test(String(value || ""));
 }
@@ -5674,7 +5709,7 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     // No private settings, source rows or unsettled results leave the server.
     if (settledHistory.kingPolicy) response.headers.set("X-CK-Pregame-Policy", settledHistory.kingPolicy);
     response.headers.set("X-CK-Top-Results", "tiers-v1");
-    return response;
+    return ckApplyGuestScorecardCors(req, response);
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
@@ -9301,6 +9336,7 @@ var api_default = async (req, _ctx) => {
   const cfg = configFromEnv((k) => Netlify.env.get(k));
   const now = Math.floor(Date.now() / 1e3);
   const route = new URL(req.url).pathname.replace(/^\/(\.netlify\/functions\/api|api)\/?/, "").replace(/\/+$/, "");
+  if (req.method === "OPTIONS" && route === "court-kings/scorecard") return ckGuestScorecardCorsPreflight(req);
   const auth = await authRoute(req, route, cfg, fetch, now);
   if (auth) return auth;
   if (!sameOrigin(req, cfg)) return new Response(JSON.stringify({ error: "bad origin" }), { status: 403, headers: { "content-type": "application/json" } });
