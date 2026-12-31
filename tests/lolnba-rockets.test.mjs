@@ -17,7 +17,7 @@ test('three rockets a race, one at each minute, in front of whoever is behind', 
   for (let s = 1; s < 240; s++) { wait(h, s, [100, 2000]); const out = h.frame().rockets; if (out.length !== last) { seen.push(s); last = out.length; } }
   assert.deepEqual(seen, [60, 120, 180]); const out = h.frame().rockets; assert.equal(new Set(out.map((r) => r[2])).size, 3); assert.ok(out[0][2] >= 165 && out[0][2] < 1000, 'near the one who is behind: ' + out[0][2]);
   const late = make(3); wait(late, 61, [900, 3700, 3750]); assert.deepEqual(late.frame().rockets.map((r) => r[2] > 965 && r[2] < 1500), [true], 'most are nearly there, so it goes in front of the last one');
-  const alone = make(1); wait(alone, 61, [100]); assert.deepEqual(alone.frame().rockets, [], 'nobody to fire it at');
+  const alone = make(1); wait(alone, 61, [100]); assert.equal(alone.frame().rockets.length, 1, 'a solo racer gets one too, to launch into the air');
 });
 
 test('a rocket flies to whoever is in first and sends them back to the very start', () => {
@@ -139,15 +139,19 @@ test('an early tap one step before timeout spends the rocket exactly once', () =
   assert.equal(h.frame().shots.length,0);
 });
 
-test('if the only opponent leaves, the timeout retires the rocket without a self-hit',()=>{
+test('if the only opponent leaves, the timeout launches the rocket into the air without a self-hit',()=>{
   const h=takeRocket(2), [a,b]=h.racers;
   b.dnf=true;
   assert.equal(h.self(a).aim,false);
   for(let i=0;i<181;i++){put(a,{x:0,z:100});step(h);}
   assert.equal(h.self(a).held,null);
+  const [shot]=h.frame().shots;
+  assert.equal(shot[0],1); assert.equal(shot[5],-1, 'aimed at nobody'); assert.equal(shot.length,9);
+  for(let i=0;i<FLIGHT_TICKS;i++){put(a,{x:0,z:100});step(h);}
   assert.equal(h.frame().shots.length,0);
   assert.equal(a.hits,0);
   assert.equal(a.blastedAt,0);
+  assert.equal(b.blastedAt,0);
 });
 
 test('two rockets locked on the same leader have distinct flights and never switch to a passing racer', () => {

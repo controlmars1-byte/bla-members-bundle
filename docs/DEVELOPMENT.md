@@ -1,14 +1,22 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 30 Dec 2026 (Sign-in Top 15 Ladder Challenge and Professional Bettors boards). Keep this file current: update it in the same PR as your change.
+Last updated: 31 Dec 2026 (Sign-in Top 15 Ladder Challenge and Professional Bettors boards). Keep this file current: update it in the same PR as your change.
 
-## Sign-in Top 15 leaderboards — 30 Dec 2026
+## Sign-in Top 15 leaderboards — 31 Dec 2026
 
 - `/sign-in` serves the street sign-in page in `site/sign-in.html`. Guest `/` links to `/sign-in`.
 - Under the Sign In panel, after **Sign in with Whop** and the existing email form, the page now shows live **Ladder Challenge** and **Professional Bettors** Top 15 previews. The Ladder Challenge board is the same public ladder ranking previously called Rocket Ladder.
 - Rows come from `GET /api/public/leaderboards` (`ladderLeaders` and `progress`). Signed-out visitors get the guest public projection only: display name, rank, strike, units, and ladder wins/runs. No emails, member ids, or demo padding.
 - Empty boards stay empty with a short status line. The Sign in with Whop button, email/username form, Google/Apple/Email Whop links, and Forgot password stay in place.
 - Guest `/` keeps its current public page from `main`. `/bot` keeps Top 5. `/challenge-center` keeps the Top 10 preview removal from `main`.
+
+Last updated: 31 Dec 2026 (Playbook Today NBA stats, portraits and props feeds). Keep this file current: update it in the same PR as your change.
+
+## Playbook Today NBA feeds — 31 Dec 2026
+
+- Playbook Today (`https://playbook-today.webflow.io`, `https://playbooktoday.app`) can read public NBA player stats, portraits and props/lines from `GET /api/playbook/nba/players`, `GET /api/playbook/nba/props` and `GET /api/playbook/nba/portraits`. CORS matches the guest scorecard allowlist. Cookies are ignored.
+- Court Kingz results and the Queen Alt scorecard stay off these feeds. Those are single-leg Court Kingz records; Playbook Today will keep its own two-leg results later.
+- Drop-in Webflow snippet: `/embeds/playbook-nba.js`. Shapes are in `docs/playbook-nba.md`. Rank table, results, receipt ledger, member records, and the Pro layout are unchanged.
 
 Last updated: 30 Dec 2026 (Challenge Center Top 10 preview removed). Keep this file current: update it in the same PR as your change.
 

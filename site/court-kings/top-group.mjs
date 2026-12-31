@@ -375,6 +375,7 @@ export function freezePregameQualifyingProps({
 
   const legacy = signalEvaluation?.idsBySignal?.get('King');
   const legacyKings = legacy ? slate.props.filter(r => r && (legacy.has(r.id) || legacy.has(buildScorecardSnapshotKey(r)))) : [];
+  const originalKings = new Set(legacyKings);
   const chosen = combineKingProps(legacyKings, kingPropRows(slate, nowMs));
   const extra = new Map(savedKings.map(r => [r.snapshotKey, r]));
   for (const r of chosen) {
@@ -386,7 +387,9 @@ export function freezePregameQualifyingProps({
     if (!gameKey || (phase && phase !== 'pre')) continue;
     const key = buildScorecardSnapshotKey(r);
     if (extra.has(key)) continue;
+    const rule = originalKings.has(r) ? 'original' : slate.kingProps?.rules?.[r.id];
     extra.set(key, {
+      ...(rule ? { kingRule: rule } : {}),
       snapshotKey: key, id: r.id || key, frozenAt: new Date(nowMs).toISOString(), tipISO: r.tipISO,
       gameKey, game: r.game || gameKey, espnGameId: r.espnGameId || null,
       espnPlayerId: r.espnPlayerId || null, player: r.player, playerKey: r.playerKey || cleanPlayerKey(r.player),
@@ -513,6 +516,7 @@ export function freezePregameQualifyingProps({
       passedChecks: qual.passedChecks,
       signalsEvaluated,
       signals,
+      ...(signals.includes('King') && (legacy?.has(row.id) || legacy?.has(snapKey)) ? { kingRule: 'original' } : {}),
       queenAltLine,
       ...(queenRule ? { queenRule, queenQuoteCapturedAt } : {}),
       greenIndicators: {

@@ -56,7 +56,7 @@ const bodyA = { seat: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, grounded: true, hit: fa
 const bodyB = { seat: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, grounded: true, hit: false };
 const xBandOf = x => { const b = Math.floor((x + 16) * 0.25); return b < 0 ? 0 : b > 7 ? 7 : b; };
 
-export function makeHeat(entries, startedAt, seed = randomInt(0x100000000), { turtleRoll = () => randomInt(10) } = {}) {
+export function makeHeat(entries, startedAt, seed = randomInt(0x100000000), { turtleRoll = () => randomInt(10), wildRoll = () => randomInt(1000) / 1000 } = {}) {
   let tick = 0;
   const N = entries.length, crowd = N > 1, bumps = [], shaken = new Set(), rocketsOut = [], ballHits = [], balls = makeBallPlay();
   const WORDS = (N + 31) >> 5;
@@ -113,7 +113,7 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000), { tu
   }
   const items = makeRaceItems({ finishZ: FINISH_Z, sites: pads, bench:impact, takes:reaches, aimed:true, turtleRoll,
     slow(target, until, shooter) { if (target.tick >= target.impactUntil) { target.slowUntil = target.tick + until - tick; hit(shooter); } } });
-  const rockets = makeLeaderPickupRound({ bench:impact, always:true });
+  const rockets = makeLeaderPickupRound({ bench:impact, always:true, wild:true, wildRoll });
 
   function control(uid, m) {
     const p = seats.get(uid);
@@ -276,12 +276,12 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000), { tu
 
   // It appears on the next rocket spot in front of the racer in the middle, so whoever is behind has the better chance of it. When they are too
   // near the finish for that, it appears in front of the last one.
+  // A member racing alone gets them too. With nobody to hit, a launch goes up into the air and is spent.
   function bringRocket() {
-    if (!crowd) return;
     const next = ROCKET_SECONDS[rocketsOut.length];
     if (next === undefined || tick < next / SIM.dt) return;
     const going = racers.filter(r => !r.dnf && !r.sim.finished).sort((a, b) => a.sim.z - b.sim.z);
-    if (going.length < 2) return;
+    if (!going.length) return;
     const ahead = p => rocketPlaces.find(c => c.z >= p.sim.z + 65 && !rocketsOut.some(r => r.z === c.z)), place = ahead(going[Math.floor((going.length - 1) / 2)]) ?? ahead(going[0]);
     if (place) rocketsOut.push({ id: rocketsOut.length + 1, x: place.x, z: place.z });
   }
@@ -331,7 +331,9 @@ export function makeHeat(entries, startedAt, seed = randomInt(0x100000000), { tu
       balls: balls.flights.filter(f => f.told > tick - 60).map(f => f.row),
       shots: [...visible.turtles.map(b => [0, cm(b.x), cm(b.z), cm(b.dx * 10), cm(b.dz * 10), cm(b.y), cm(b.dy * 10), b.remaining]),
         // A rocket in the air: where and when it was fired, and at whom. Each phone draws the flight to where it sees that racer.
-        ...rockets.flying().map(b => [1, cm(b.from.x), cm(b.from.z), cm(b.startY), b.firedAt, Number(b.target), Number(b.shooter)]),
+        ...rockets.flying().map(b => [1, cm(b.from.x), cm(b.from.z), cm(b.startY), b.firedAt, Number(b.target), Number(b.shooter),
+          // With nobody to hit, where it comes down.
+          ...(b.land ? [cm(b.land.x), cm(b.land.z)] : [])]),
         ...visible.beams.map(b => [2, cm(b.x), cm(b.z), cm(b.toX), cm(b.toZ)])],
     };
   }

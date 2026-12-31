@@ -4,6 +4,7 @@ const LASER_TICKS = 72;
 const PICKUP_COOLDOWN = 300;
 const BALL_STEP = 0.95;
 const MAX_TURTLE_TICKS = 180;
+const FREE_TURTLE_TICKS = 60;
 const TURTLE_RADIUS = 1.15;
 const active = r => r && !r.dnf && !r.sim.finished && !r.sim.falling;
 const types = new Set(["laser", "turtle"]);
@@ -80,13 +81,23 @@ export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites, 
       const target = racers.filter(r => active(r) && r.id !== shooter.id &&
         r.sim.z > z && r.sim.z-z <= 26 && Math.abs(r.sim.x-x) < 2 &&
         Math.abs(r.sim.y-y) < 1.4).sort((a,b) => a.sim.z-b.sim.z || a.id.localeCompare(b.id))[0];
-      if (!target) return false;
-      slow(target, tick+LASER_TICKS, shooter.id);
-      beams.push({ x,z,toX:target.sim.x,toZ:target.sim.z,expires:tick+7 });
+      if (target) {
+        slow(target, tick+LASER_TICKS, shooter.id);
+        beams.push({ x,z,toX:target.sim.x,toZ:target.sim.z,expires:tick+7 });
+      // Online with no rival left to aim at: the beam still fires, straight ahead, and touches nobody.
+      } else if (aimed && !racers.some(r => eligible(r, shooter.id, tick))) {
+        beams.push({ x,z,toX:x,toZ:z+26,expires:tick+7 });
+      } else return false;
     } else if (aimed) {
       const target = nearest(shooter.sim, shooter.id, racers, tick);
-      if (!target) return false;
       const { x, y, z } = shooter.sim;
+      if (!target) {
+        // Nobody to home in on: it rolls straight ahead (or to the steering side), then is gone. It never hits anybody.
+        const dx = shooter.input?.x < 0 ? -0.2 : shooter.input?.x > 0 ? 0.2 : 0;
+        turtles.push({owner:shooter.id, target:null, free:true, x, y, z, offset:0, bounces:0, dx, dy:0, dz:BALL_STEP, at:tick+FREE_TURTLE_TICKS});
+        charges.delete(shooter.id);
+        return true;
+      }
       const duration = Math.min(90, Math.max(10, Math.ceil(Math.hypot(target.sim.x-x, target.sim.z-z)/BALL_STEP)));
       // One roll for the whole flight. A miss flies wide and cannot hit a bystander.
       const offset = turtleRoll() < 9 ? 0 : (target.sim.x > 0 ? -3 : 3);
@@ -121,6 +132,11 @@ export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites, 
     for(let i=beams.length-1;i>=0;i--) if(tick>=beams[i].expires) beams.splice(i,1);
     for (let i=turtles.length-1;i>=0;i--) {
       const p=turtles[i];
+      if (p.free) {
+        if (tick >= p.at || p.z >= finishZ) { turtles.splice(i,1); continue; }
+        p.x = Math.max(-halfWidth, Math.min(halfWidth, p.x + p.dx)); p.z += p.dz;
+        continue;
+      }
       if (aimed) {
         let target = racers.find(r => r.id === p.target && eligible(r, p.owner, tick));
         if (!target && !p.offset) target = nearest(p, p.owner, racers, tick);

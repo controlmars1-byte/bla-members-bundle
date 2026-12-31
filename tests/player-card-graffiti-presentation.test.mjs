@@ -21,10 +21,12 @@ test('player-card presentation is CSS-only except independently approved score a
   let verifiedBoard = boardJs;
   // Reverse only the approved Medium, slip and results changes. The original
   // presentation fingerprint below must still match byte for byte.
-  const delta = JSON.parse(readFileSync(new URL('./fixtures/medium-results-board-delta.json', import.meta.url), 'utf8'));
-  for (const [next, previous] of delta) {
-    assert.equal(verifiedBoard.split(next).length, 2, 'one exact Medium/results hunk: ' + next.slice(0, 64));
-    verifiedBoard = verifiedBoard.replace(next, () => previous);
+  for (const fixture of ['king-results-board-delta', 'medium-results-board-delta']) {
+    const delta = JSON.parse(readFileSync(new URL(`./fixtures/${fixture}.json`, import.meta.url), 'utf8'));
+    for (const [next, previous] of delta) {
+      assert.equal(verifiedBoard.split(next).length, 2, `one exact ${fixture} hunk: ${next.slice(0, 64)}`);
+      verifiedBoard = verifiedBoard.replace(next, () => previous);
+    }
   }
   for (const [next, previous] of [
   // Only the public home heading changes. Keep the card and full-board checks intact.
