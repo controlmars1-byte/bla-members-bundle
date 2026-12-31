@@ -86,7 +86,7 @@ export function fieldView(scene, say = () => {}) {
       used = new Set(pads.filter(p=>p.k===ROCKET && !here.has(p.i)).map(p=>p.i));
       shots = frame.shots.filter(([kind])=>kind!==1);
       const up = new Map(frame.shots.filter(([kind])=>kind===1).map(s=>[s[4]+':'+s[5]+':'+s[6],s]));
-      for (const [key,s] of up) if (!flights.has(key)) { flights.set(key,{ x:s[1]/100, z:s[2]/100, y:s[3]/100, at:s[4], target:s[5] }); say(s[5]===self?'rocket-coming':'rocket-up'); }
+      for (const [key,s] of up) if (!flights.has(key)) { flights.set(key,{ x:s[1]/100, z:s[2]/100, y:s[3]/100, at:s[4], target:s[5], land:s.length>8 ? { x:s[7]/100, y:4, z:s[8]/100 } : null }); say(s[5]===self?'rocket-coming':'rocket-up'); }
       for (const [key,f] of flights) if (!up.has(key)) { flights.delete(key); if (f.seen) blasts.add(f.seen.x,f.seen.y,f.seen.z,performance.now()); }
     },
     // My own racer has just made step `n`, coming from `z0`. Everybody else makes it too, and then: did I touch a racer or a loose ball, or reach a
@@ -157,7 +157,7 @@ export function fieldView(scene, say = () => {}) {
       });
       let n = 0;
       for (const f of flights.values()) {
-        const at = f.target===self ? player : where.get(f.target)?.at ?? f.seen;
+        const at = f.land ?? (f.target===self ? player : where.get(f.target)?.at ?? f.seen);
         if (!at) continue;
         if (!rockets[n]) { rockets[n]=piece(ROCKET,layer); rockets[n].add(makeFlame()); }
         const m = rockets[n++], go = rocketAt(f,f.y,at,Math.min(1,Math.max(0,(mine-f.at)/FLIGHT_TICKS)));
