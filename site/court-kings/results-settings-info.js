@@ -8,7 +8,12 @@ export function describeSignalAudit(data, date, signal) {
   if (data?.slateDate !== date || (signal && !names.has(signal))) return prefix + 'No saved breakdown.';
   const group = signal ? data.signalsBreakdown?.[signal] : data;
   if ((signal && !group?.available) || !Array.isArray(group?.allResults)) return prefix + 'No saved breakdown.';
-  const s = summarizeScorecard(group.allResults.filter(e => String(e?.side || '').toLowerCase() !== 'under'));
+  const shared = signal === 'King' ? data.settledHistory?.kingHistory
+    : signal === 'Queen' ? data.settledHistory?.queenHistory : null;
+  const rows = Array.isArray(shared)
+    ? shared.filter(row => row.date === date).concat(group.allResults.filter(row => row.grade !== 'hit' && row.grade !== 'miss'))
+    : group.allResults;
+  const s = summarizeScorecard(rows.filter(e => String(e?.side || '').toLowerCase() !== 'under'));
   const rate = s.decided ? s.hitRatePct.toFixed(1) + '% hit rate' : 'No decided hit rate yet';
   return prefix + rate + ' · ' + s.hits + ' wins / ' + s.decided + ' decided · ' + s.pending + ' pending · ' + s.pushes + ' pushes · ' + s.voids + ' voids.';
 }
