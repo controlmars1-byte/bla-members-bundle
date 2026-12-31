@@ -21,7 +21,7 @@ function shot(opponents, roll=0, update=()=>{}) {
     else break;
   }
   assert.deepEqual(items.visible(96).turtles,[]);
-  assert.equal(rolls,+fired);
+  assert.equal(rolls,opponents.length ? +fired : 0, 'a turtle with nobody to home in on never rolls');
   assert.ok(impact.length<=1);
   if (impact.length) assert.deepEqual(impact[0].slice(1),['turtle','owner']);
   return {hit:impact[0]?.[0],path,held:items.held(owner.id),fired};
@@ -61,9 +61,12 @@ test('tracking follows the locked racer through motion, reacquires only on inval
   assert.equal(shot([kart('a',13,5),kart('b',18)],0,remove).hit,'b');
   assert.equal(shot([kart('a',13,5),kart('b',18)],9,remove).hit,undefined);
   assert.equal(shot([kart('a',13,5)],0,remove).hit,undefined);
+  // Alone on the course the turtle still leaves the kart: spent once, rolling ahead, hitting nobody.
   const empty=shot([]);
-  assert.equal(empty.fired,false);
-  assert.equal(empty.held,'turtle');
+  assert.equal(empty.fired,true);
+  assert.equal(empty.held,null);
+  assert.equal(empty.hit,undefined);
+  assert.ok(empty.path.length>=50 && empty.path.at(-1).z>empty.path[0].z+40);
 });
 
 test('retired, falling, finished and protected racers cannot intercept a turtle',()=>{

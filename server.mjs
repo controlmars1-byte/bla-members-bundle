@@ -1,7 +1,7 @@
 // Enable the membership transition on the hosted web service. Keep an explicit rollback override.
 if (process.env.RENDER === 'true' && process.env.NODE_ENV !== 'test') process.env.CK_WEEKLY_DRAFT ??= '1';
 const weeklyDraft = () => process.env.CK_WEEKLY_DRAFT === "1";
-const { premiumAccess, standardSlateInParts, freeResults, freeWeek, alignWeek, accountView } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
+const { premiumAccess, standardSlateInParts, freeResults, freeWeek, accountView } = weeklyDraft() ? await import('./weekly-access.mjs') : {};
 const { evaluatePreTipSignalSets: weeklySignals } = weeklyDraft() ? await import('./king-signal.mjs') : {};
 import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);
 
@@ -3912,6 +3912,73 @@ var CK_PUBLIC_LADDER_DAYS = [
 function ckPublicApiRoute(route) {
   return route === "home" || route === "public/challenge" || route === "public/leaderboards" || route === "public/signal-records" || route === "public/follow-card" || route === "ladder/official" || route === "bot-hub" || route === "forum" || route === "forum/thread" || route === "live-chat" || route === "profile" || route === "court-kings/slate" || route === "court-kings/player-stats" || route === "court-kings/scorecard" || route === "court-kings/headshot" || route === "court-kings/list";
 }
+// Playbook Today may read the public guest scorecard from the browser. Member answers stay same-origin only.
+var CK_GUEST_SCORECARD_CORS_ORIGINS = new Set([
+  "https://playbook-today.webflow.io",
+  "https://playbooktoday.app",
+  "https://www.playbooktoday.app"
+]);
+function ckGuestScorecardCorsOrigin(req) {
+  const origin = normalizeOrigin(req?.headers?.get?.("origin"));
+  return CK_GUEST_SCORECARD_CORS_ORIGINS.has(origin) ? origin : "";
+}
+function ckMarkGuestScorecardCorsVary(req, response) {
+  if (!req?.headers?.get?.("origin")) return response;
+  const vary = response.headers.get("vary");
+  if (!vary) response.headers.set("Vary", "Origin");
+  else if (!/(?:^|,)\s*Origin\s*(?:,|$)/i.test(vary)) response.headers.set("Vary", vary + ", Origin");
+  return response;
+}
+function ckApplyGuestScorecardCors(req, response) {
+  ckMarkGuestScorecardCorsVary(req, response);
+  const origin = ckGuestScorecardCorsOrigin(req);
+  if (origin) response.headers.set("Access-Control-Allow-Origin", origin);
+  return response;
+}
+async function ckPlaybookPublicSlate(kv2) {
+  const svc = await getCkSlateService();
+  return ckSharedSlate("public", async (again) => {
+    const safe = ckPublicSlate(await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }));
+    if (!safe.props.length || (await svc.getExternalSlate(Date.now())).analytics?.weak) again();
+    await breathe();
+    return weeklyDraft() ? standardSlateInParts(safe, [], breathe) : safe;
+  }).then((shared) => JSON.parse(Buffer.from(shared.bytes).toString("utf8")));
+}
+async function handlePlaybookNba(req, kv2, url) {
+  const route = url.pathname.replace(/^\/(\.netlify\/functions\/api|api)\/?/, "").replace(/\/+$/, "");
+  const mod = await import("./site/court-kings/playbook-nba.mjs");
+  if (route === "playbook/nba") return json2(200, mod.PLAYBOOK_NBA_INDEX);
+  if (route === "playbook/nba/portraits") return ckServeHeadshot(url.searchParams.get("id"));
+  if (route === "playbook/nba/players") {
+    const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+    const stats = await getPlayerStats(kv2);
+    let espnPlayerIds = {};
+    try {
+      espnPlayerIds = (await ckPlaybookPublicSlate(kv2))?.espnPlayerIds || {};
+    } catch {
+      espnPlayerIds = {};
+    }
+    const body = mod.projectPlaybookPlayers(stats, { espnPlayerIds, id: url.searchParams.get("id") || "" });
+    if (url.searchParams.get("id") && !body.players.length) return deny(404, "Player not found");
+    return json2(200, body);
+  }
+  if (route === "playbook/nba/props") {
+    return json2(200, mod.projectPlaybookProps(await ckPlaybookPublicSlate(kv2)));
+  }
+  return deny(404, "Unknown Playbook NBA route.");
+}
+function ckGuestScorecardCorsPreflight(req) {
+  const headers = { "cache-control": "no-store" };
+  if (req.headers.get("origin")) headers.vary = "Origin";
+  const origin = ckGuestScorecardCorsOrigin(req);
+  const method = String(req.headers.get("access-control-request-method") || "GET").toUpperCase();
+  if (origin && method === "GET") {
+    headers["access-control-allow-origin"] = origin;
+    headers["access-control-allow-methods"] = "GET, OPTIONS";
+    if (req.headers.get("access-control-request-headers")) headers["access-control-allow-headers"] = "Accept, Content-Type";
+  }
+  return new Response(null, { status: 204, headers });
+}
 function ckAiWatchingSource(value) {
   return /AI Watching/i.test(String(value || ""));
 }
@@ -5598,11 +5665,12 @@ async function ckPublicName(kv2, id) {
   return ident.displayName && !/@/.test(ident.displayName) ? ident.displayName : "Member"; // never an email address
 }
 async function readSignalHistory(kv2, now) {
-  const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard, guestSignalRecords }, { replayAdditions }, { formatEtSlateDate }] = await Promise.all([
+  const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard, guestSignalRecords }, { replayAdditions }, { formatEtSlateDate }, { followupVersion, keepKingResult }] = await Promise.all([
     import("./site/court-kings/scorecard-server.mjs"),
     import("./site/court-kings/guest-settled-view.mjs"),
     import("./king-prop-replay.mjs"),
     import("./site/court-kings/top-group.mjs"),
+    import("./king-followup.mjs"),
   ]);
   const dates = await listGuestScorecardDates(kv2, now);
   const cache = new Map();
@@ -5612,8 +5680,9 @@ async function readSignalHistory(kv2, now) {
     }));
     return cache.get(requestedDate);
   };
+  const kingPolicy = followupVersion();
   const { settledHistory, ...records } = await guestSignalRecords(kv2, dates, readDay,
-    saved => replayAdditions(saved, formatEtSlateDate(now)));
+    saved => replayAdditions(saved, formatEtSlateDate(now)), row => keepKingResult(row, kingPolicy));
   // All surfaces use the same deduplicated settled history, including labelled replays.
   if (weeklyDraft()) {
     for (const record of [records.king, records.queen]) Object.assign(record, {voids:null, pushes:null});
@@ -5621,8 +5690,7 @@ async function readSignalHistory(kv2, now) {
   records.kingIncludesReplay = settledHistory.kingReplay;
   settledHistory.to = records.to;
   // Keep the current rule separate from the historical grades.
-  const policy = await import("./king-followup.mjs").catch(() => null);
-  if (policy) settledHistory.kingPolicy = policy.followupVersion();
+  settledHistory.kingPolicy = kingPolicy;
   return {settledHistory,records,dates,readDay,newestCompletedGuestScorecard};
 }
 async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest = true) {
@@ -5684,7 +5752,7 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     // No private settings, source rows or unsettled results leave the server.
     if (settledHistory.kingPolicy) response.headers.set("X-CK-Pregame-Policy", settledHistory.kingPolicy);
     response.headers.set("X-CK-Top-Results", "tiers-v1");
-    return response;
+    return ckApplyGuestScorecardCors(req, response);
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
@@ -6198,17 +6266,18 @@ async function handle(req, deps) {
       const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate: memberSlate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes });
       // Saves the guest-safe copy on the side. The member's own answer never waits for it or changes with it.
       void import("./site/court-kings/guest-settled-view.mjs").then(mod => mod.publishGuestScorecard(kv2, graded)).catch(() => null);
-      return json2(200, await weeklyPremium(user,now) ? graded : await freeResults(graded,Number(now)));
+      const visible = await weeklyPremium(user,now) ? graded : await freeResults(graded,Number(now));
+      const { settledHistory } = await readSignalHistory(kv2,Number(now));
+      return json2(200, {...visible, settledHistory});
     }
     case "court-kings/week-results": {
       if (m !== "GET") return deny(405, "GET only");
       const { getWeekResults } = await import("./site/court-kings/scorecard-server.mjs");
+      const { alignWeek } = await import("./weekly-access.mjs");
       const { replayAdditions } = await import("./king-prop-replay.mjs");
-      let week=await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) });
-      if (weeklyDraft()) {
-        const {settledHistory}=await readSignalHistory(kv2,Number(now));
-        week=alignWeek(week,settledHistory,Number(now));
-      }
+      const snapshot = await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) });
+      const {settledHistory} = await readSignalHistory(kv2,Number(now));
+      const week = alignWeek(snapshot,settledHistory,Number(now));
       return json2(200, await weeklyPremium(user,now) ? week : await freeWeek(week,Number(now)));
     }
     case "court-kings/list": {
@@ -9310,6 +9379,15 @@ var api_default = async (req, _ctx) => {
   const cfg = configFromEnv((k) => Netlify.env.get(k));
   const now = Math.floor(Date.now() / 1e3);
   const route = new URL(req.url).pathname.replace(/^\/(\.netlify\/functions\/api|api)\/?/, "").replace(/\/+$/, "");
+  if (req.method === "OPTIONS" && (route === "court-kings/scorecard" || route === "playbook/nba" || route.startsWith("playbook/nba/"))) return ckGuestScorecardCorsPreflight(req);
+  if (route === "playbook/nba" || route.startsWith("playbook/nba/")) {
+    if (req.method !== "GET" && req.method !== "HEAD") return ckApplyGuestScorecardCors(req, deny(405, "GET only"));
+    try {
+      return ckApplyGuestScorecardCors(req, await handlePlaybookNba(req, kv(), new URL(req.url)));
+    } catch {
+      return ckApplyGuestScorecardCors(req, deny(500, "server_error"));
+    }
+  }
   const auth = await authRoute(req, route, cfg, fetch, now);
   if (auth) return auth;
   if (!sameOrigin(req, cfg)) return new Response(JSON.stringify({ error: "bad origin" }), { status: 403, headers: { "content-type": "application/json" } });
@@ -9674,7 +9752,7 @@ const siteSpeed = createSiteSpeed({ root: ROOT, transform: Object.fromEntries(Ob
   } });
 async function serveStatic(pathname, req, res, head) {
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
-  if (blockLolnbaInternals(p) || /^(?:site-speed|court-kings\/(nba-stats-server|pipeline|scorecard-server))\.mjs$/i.test(p.replace(/^\/+/, ""))) {
+  if (blockLolnbaInternals(p) || /^(?:site-speed|court-kings\/(nba-stats-server|pipeline|scorecard-server|playbook-nba))\.mjs$/i.test(p.replace(/^\/+/, ""))) {
     res.writeHead(404, { "content-type": "text/plain", ...SEC });
     res.end("not found");
     return;

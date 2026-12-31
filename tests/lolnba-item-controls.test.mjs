@@ -102,8 +102,12 @@ test('race controls on either side respond to the second thumb and keyboard only
           assert.equal(a.x,b.x);assert.equal(a.y,b.y);
         }
         await plusShots(1,()=>page.touchscreen.tap(b.x,b.y));
+        // No rival to lock on to: still pressable by touch and mouse; the server launches it into the air.
         await page.evaluate(()=>pick('rocket',2,false));
-        await plusShots(0,()=>page.touchscreen.tap(b.x,b.y));
+        assert.equal(await fire.isDisabled(),false);
+        assert.match(await fire.getAttribute('aria-label'),/^Launch rocket into the air/);
+        await plusShots(1,()=>page.touchscreen.tap(b.x,b.y));
+        await plusShots(1,()=>page.mouse.click(b.x,b.y));
         await page.evaluate(()=>pick(null));
         assert.ok(await fire.isHidden());
         await plusShots(0,()=>page.keyboard.press('f'));

@@ -9,6 +9,14 @@ Last updated: 26 Dec 2026 (Player Scout Card popup on landing and leaderboard). 
 - Live member cards load `GET /api/public/follow-card`. Limited history stays blank or marked limited — live cards do not invent ROI, markets, or last-5 results. Signed-in Follow uses the existing `/api/ladder/follow` API. Copy, Swap, and notify buttons stay independent of the scout card.
 - Shared UI lives in `site/gemini/player-scout-card.js` and `site/gemini/player-scout-card.css`. Close with the X button, backdrop click, or Escape.
 
+Last updated: 31 Dec 2026 (Playbook Today NBA stats, portraits and props feeds). Keep this file current: update it in the same PR as your change.
+
+## Playbook Today NBA feeds — 31 Dec 2026
+
+- Playbook Today (`https://playbook-today.webflow.io`, `https://playbooktoday.app`) can read public NBA player stats, portraits and props/lines from `GET /api/playbook/nba/players`, `GET /api/playbook/nba/props` and `GET /api/playbook/nba/portraits`. CORS matches the guest scorecard allowlist. Cookies are ignored.
+- Court Kingz results and the Queen Alt scorecard stay off these feeds. Those are single-leg Court Kingz records; Playbook Today will keep its own two-leg results later.
+- Drop-in Webflow snippet: `/embeds/playbook-nba.js`. Shapes are in `docs/playbook-nba.md`. Rank table, results, receipt ledger, member records, and the Pro layout are unchanged.
+
 Last updated: 30 Dec 2026 (Challenge Center Top 10 preview removed). Keep this file current: update it in the same PR as your change.
 
 ## Challenge Center Top 10 preview removed — 30 Dec 2026

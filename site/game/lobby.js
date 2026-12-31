@@ -144,11 +144,12 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
         if(m.raceId!==active) break;
         own.heardSeq(m.seq);
         fire.hidden=!m.held || m.sim.finished;
-        fire.disabled=m.aim===false;
+        // Always pressable while an item is held. With no rival to lock on to, the server launches it into the air instead.
+        fire.disabled=false;
         fire.dataset.item=m.held||'';
         const countdown = m.held==='rocket' && m.rocketSeconds > 0 ? String(m.rocketSeconds) : '';
         if (fire.textContent !== countdown) fire.textContent=countdown;
-        fire.setAttribute('aria-label', (fire.disabled ? 'Waiting for a rival' : 'Use '+(m.held||'item')) +
+        fire.setAttribute('aria-label', (m.aim===false ? 'Launch '+m.held+' into the air' : 'Use '+(m.held||'item')) +
           (countdown ? ', automatic launch in '+countdown+(countdown==='1'?' second':' seconds') : ''));
         self(m); break;
       case 'result':
