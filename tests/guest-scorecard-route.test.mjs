@@ -176,3 +176,45 @@ test('a grade that its own final stat contradicts is not published', () => {
   assert.deepEqual(out.allResults.map(x => x.finalStat), [11]);
 });
 
+test('guest scorecard CORS is limited to the public GET for Playbook Today origins', { timeout: 60000 }, async t => {
+  const h = harness(t), origin = await h.start();
+  const allowed = ['https://playbook-today.webflow.io', 'https://playbooktoday.app', 'https://www.playbooktoday.app'];
+  const noCors = (res, label) => {
+    assert.equal(res.headers.get('access-control-allow-origin'), null, label);
+    assert.equal(res.headers.get('access-control-allow-credentials'), null, label);
+  };
+  for (const site of allowed) {
+    const res = await fetch(origin + '/api/court-kings/scorecard', { headers: { origin: site } });
+    assert.equal(res.status, 200, site);
+    const body = await res.json();
+    assert.equal(body.guest, true, site);
+    assert.doesNotMatch(JSON.stringify(body), /Private Card|Unknown History|publicSettledEligible/);
+    assert.equal(res.headers.get('access-control-allow-origin'), site);
+    assert.equal(res.headers.get('access-control-allow-credentials'), null, site);
+    assert.match(res.headers.get('vary') || '', /(?:^|,\s*)Origin(?:,|$)/i);
+    const pre = await fetch(origin + '/api/court-kings/scorecard', { method: 'OPTIONS', headers: { origin: site, 'access-control-request-method': 'GET' } });
+    assert.equal(pre.status, 204, 'OPTIONS ' + site);
+    assert.equal(pre.headers.get('access-control-allow-origin'), site);
+    assert.equal(pre.headers.get('access-control-allow-credentials'), null, 'OPTIONS ' + site);
+    assert.match(pre.headers.get('access-control-allow-methods') || '', /GET/);
+    assert.match(pre.headers.get('vary') || '', /(?:^|,\s*)Origin(?:,|$)/i);
+  }
+  const denied = await fetch(origin + '/api/court-kings/scorecard', { headers: { origin: 'https://evil.example' } });
+  assert.equal(denied.status, 200);
+  assert.equal((await denied.json()).guest, true);
+  noCors(denied, 'disallowed guest GET');
+  const deniedPre = await fetch(origin + '/api/court-kings/scorecard', { method: 'OPTIONS', headers: { origin: 'https://evil.example', 'access-control-request-method': 'GET' } });
+  noCors(deniedPre, 'disallowed OPTIONS');
+  for (const path of ['/api/me', '/api/picks']) {
+    noCors(await fetch(origin + path, { headers: { origin: allowed[0] } }), path);
+    noCors(await fetch(origin + path, { method: 'OPTIONS', headers: { origin: allowed[0], 'access-control-request-method': 'GET' } }), 'OPTIONS ' + path);
+  }
+  const made = await fetch(origin + '/api/auth/signup', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ email: 'member@example.com', displayName: 'Member', password: 'correct-horse' }) });
+  assert.equal(made.status, 201);
+  const cookie = made.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+  const member = await fetch(origin + '/api/court-kings/scorecard', { headers: { origin: allowed[0], cookie } });
+  assert.equal(member.status, 200);
+  assert.equal((await member.json()).guest, undefined);
+  noCors(member, 'member scorecard GET');
+});
+
