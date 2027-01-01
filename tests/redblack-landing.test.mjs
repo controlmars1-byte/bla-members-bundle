@@ -106,6 +106,7 @@ test("guest / uses the King & Queen black-and-green landing page and removes the
   assert.match(html, /href="\/join"[^>]*data-testid="landing-free-cta"/);
   assert.match(html, /href="\/sign-in"/);
   assert.doesNotMatch(html, /guaranteed|sure win|proven|\bfilters?\b/i);
+  assert.doesNotMatch(html, /id="ladder-level-grid"|ladder-level-card|REWARD UNLOCKED|Climb odds|Base odds/);
 
   const s = await startServer();
   try {

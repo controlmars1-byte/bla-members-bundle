@@ -1,5 +1,12 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 27 Dec 2026 (Landing leftover Level 1–10 card styles removed). Keep this file current: update it in the same PR as your change.
+
+## Landing leftover Level 1–10 card styles removed — 27 Dec 2026
+
+- Guests get the current public landing at `/`, `/home`, and `/landing`. That page does not show the old Level 1–10 compounding cards.
+- Unused `.ladder-level-card` styles are removed from `site/landing.html`. Official ladder data and AI Tiffany’s published completed Days 1–4 HIT legs are unchanged.
+
 Last updated: 1 Jan 2027 (private unplayed-picks export). Keep this file current: update it in the same PR as your change.
 
 ## Private unplayed-picks export — 1 Jan 2027

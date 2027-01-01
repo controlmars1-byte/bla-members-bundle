@@ -381,6 +381,10 @@ test("landing 10-level Ladder Challenge preview uses a 100-coin start, $1.35 min
   assert.match(html, /Min \/ Target Odds/);
   assert.match(html, /Rollover Pot/);
   assert.doesNotMatch(html, /Reward Unlocked/);
+  assert.doesNotMatch(html, /id="ladder-level-grid"/);
+  assert.doesNotMatch(html, /ladder-level-card/);
+  assert.doesNotMatch(html, /renderLevelGrid/);
+  assert.match(html, /id="tiffany-completed-legs"/);
 
   const odds = [...html.matchAll(/\{ level: (\d+), odds: ([0-9.]+)/g)].map((m) => ({
     level: Number(m[1]),
