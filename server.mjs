@@ -9479,7 +9479,8 @@ async function api(req, res) {
   let out;
   try {
     out = await api_default(r, {});
-  } catch {
+  } catch (e) {
+    console.error("api:", e && e.message);
     out = new Response('{"error":"server_error"}', { status: 500, headers: { "content-type": "application/json" } });
   }
   const h = {};

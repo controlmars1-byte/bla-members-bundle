@@ -21,6 +21,7 @@ Last updated: 20 Dec 2026 (Audit: Middling Hub admin stats GET-only, unused foun
 ## Codebase audit cleanup — 20 Dec 2026
 
 - `GET /api/mh/admin/stats` stays admin-only. `POST` and `PUT` now return `405 GET only` instead of the stats payload. `GET`/`PUT /api/mh/admin/config` are unchanged.
+- Uncaught `/api` handler errors still return `{"error":"server_error"}` and now write the error message to the server log.
 - Removed unused `site/foundations/entry-nav.css`. No HTML, script, test, CI, or server route referenced that file. Days 1–4 HIT Rocket Ladder legs, Whop sign-in, and live pages are unchanged.
 - CI now runs Node checks on pushes to `main`, and the duplicate TV tracker browser step is gone.
 
