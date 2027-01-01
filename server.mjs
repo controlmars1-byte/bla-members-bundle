@@ -9716,6 +9716,18 @@ async function servePublicPage(req, res, head) {
   }
   return serveStatic(u.pathname, req, res, head);
 }
+const AI_PROMPT_CARD_RE = /<div class="ck-acc-prompt[^"]*"[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/div>/;
+const AI_PROMPT_GUEST_LOCK = `<div class="ck-acc-prompt mt-4 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3" data-ai-prompt-lock>
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Members only</div>
+            <p class="mt-2 text-sm text-slate-200 leading-relaxed">Register or sign in to unlock the AI bet-prep prompt.</p>
+          </div>`;
+function gateLandingAiPrompt(html, member) {
+  if (member) return html;
+  let next = String(html || "").replace(AI_PROMPT_CARD_RE, AI_PROMPT_GUEST_LOCK);
+  next = next.replace(/<button\b[^>]*\bdata-copy-prompt\b[\s\S]*?<\/button>/gi, "");
+  next = next.replace(/<textarea\b[^>]*\bid="ai-bet-prompt"[^>]*>[\s\S]*?<\/textarea>/gi, "");
+  return next;
+}
 // Public, crawlable NBA player pages + a sitemap that updates with the stats cache.
 // Returns true when the response was sent; false lets the static file answer (sitemap fallback).
 async function serveSeoPage(clean, req, res, head) {
@@ -9758,7 +9770,7 @@ async function serveSeoPage(clean, req, res, head) {
   const neighbours = [...players.slice(Math.max(0, idx - 4), idx), ...players.slice(idx + 1, idx + 5)];
   return send(200, "text/html; charset=utf-8", seo.renderPlayerPage(player, stats, neighbours), "public, max-age=600");
 }
-function ckPublicHoldCopy(html,kind){
+function ckPublicHoldCopy(html,kind,keepPrompt){
   let out=html;
   if(kind==="home"){
     out=out.replace(/href="\/membership\/checkout\/monthly"\s+class="ck-cta-primary"\s+data-whop-checkout="monthly"/,'href="#membership" class="ck-cta-primary"')
@@ -9773,7 +9785,8 @@ function ckPublicHoldCopy(html,kind){
     const cards=ckPublicHeldPlans().map(t=>`<article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="${t.id}"><div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">${t.name}</div><div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1">${t.priceLabel}</div><p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">${t.detail}</p><a class="membership-plan-cta" href="${t.checkoutPath}">${t.id==="trial-30d"?"Start free, no card":"Pay on Whop"}</a>${t.altPath?`<p class="text-[11px] text-slate-400 mt-2"><a href="${t.altPath}">Prefer Whop? The free month there needs a card.</a></p>`:""}</article>`).join("");
     out=out.replace(/(<div class="membership-plan-grid mt-4" data-membership-plan-row>)[\s\S]*?(?=\s*<div id="account")/,'<p role="status" class="text-sm text-slate-200 text-center">Start free on the website with email only, no password, no card. To keep your account later, pay on Whop with the same email.</p>$1'+cards+"</div>");
     // Admin asked public prompt and setup copy removed before new landing assets arrive.
-    out=out.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"").replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/textarea>\s*<\/div>/g,"");
+    // Signed-in members keep the original prompt card; guests never receive the prompt text.
+    if (!keepPrompt) out=out.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"").replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/div>/g,"");
   }
   if (weeklyDraft() && kind==="accounts") return out
     .replace(/<p class="ck-acc-checkout" data-acc-checkout hidden>[\s\S]*?<\/p>/,'<p class="ck-acc-checkout" data-acc-checkout hidden><a href="/join">Join free</a></p>')
@@ -9855,6 +9868,22 @@ async function serveStatic(pathname, req, res, head) {
     return res.end(head?undefined:html);
   }
   const ext = path.extname(file).toLowerCase();
+  if (path.basename(file) === "landing.html") {
+    const member = await signedInMember(req);
+    let body2 = Buffer.from(gateLandingAiPrompt(await readFile(file, "utf8"), member), "utf8");
+    const cache = "private, no-cache";
+    const ctype = TYPES[ext] || "application/octet-stream";
+    const acceptsGzip = /\bgzip\b/i.test(String(req?.headers?.["accept-encoding"] || ""));
+    if (!head && acceptsGzip && body2.length > 1024) {
+      const gz = await ckGzip(body2, 5);
+      res.writeHead(200, { "content-type": ctype, "content-encoding": "gzip", "vary": "Accept-Encoding, Cookie", "cache-control": cache, ...SEC });
+      res.end(gz);
+      return;
+    }
+    res.writeHead(200, { "content-type": ctype, "cache-control": cache, "vary": "Cookie", ...SEC });
+    res.end(head ? void 0 : body2);
+    return;
+  }
   const image = [".webp", ".png", ".jpg", ".jpeg", ".svg", ".woff2", ".woff", ".gif", ".ico"].includes(ext);
   const codeAsset = [".css", ".js", ".mjs"].includes(ext);
   const hasVersion = String(req?.url || "").includes("?v=");

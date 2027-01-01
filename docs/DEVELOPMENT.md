@@ -8,6 +8,15 @@ Last updated: 31 Dec 2026 (Playbook Today NBA stats, portraits and props feeds).
 - Court Kingz results and the Queen Alt scorecard stay off these feeds. Those are single-leg Court Kingz records; Playbook Today will keep its own two-leg results later.
 - Drop-in Webflow snippet: `/embeds/playbook-nba.js`. Shapes are in `docs/playbook-nba.md`. Rank table, results, receipt ledger, member records, and the Pro layout are unchanged.
 
+Last updated: 30 Dec 2026 (AI setup prompt stays members-only on the legacy landing). Keep this file current: update it in the same PR as your change.
+
+## AI setup prompt members-only on the legacy landing — 30 Dec 2026
+
+- Main replaced the old **Paste into Grok, ChatGPT, Dot, or Claude** card with the shared four-step AI setup prompt under **Sign in with Whop** in `site/landing.html`. The same picker also ships on the public install landing, guides, Settings, and the AI hub.
+- If `landing.html` is served to a guest, that sign-in prompt card is replaced with a compact **Members only** notice: `Register or sign in to unlock the AI bet-prep prompt.` Signed-in members still get the shared picker unchanged.
+- The server uses the same signed-in paid-member check as `/api/session` (`signedInMember` / `bl_session`). Public `/`, `/home`, `/landing`, and `/landing.html` stay on the current install landing, and signed-in members still go to `/dashboard`.
+- A landing response that depends on the session varies on `Cookie`. `landing.js` also locks the legacy sign-in card if a cached guest/member mismatch appears after `/api/session`.
+
 Last updated: 30 Dec 2026 (Challenge Center Top 10 preview removed). Keep this file current: update it in the same PR as your change.
 
 ## Challenge Center Top 10 preview removed — 30 Dec 2026

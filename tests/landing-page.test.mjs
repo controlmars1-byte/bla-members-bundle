@@ -555,6 +555,8 @@ test("legacy landing uses the shared four-step NBA setup under sign-in", () => {
   assert.match(promptBox, /provider-picker\.js/);
   assert.doesNotMatch(html, /id="ai-bet-prompt"|data-copy-prompt/);
   assert.doesNotMatch(js, /data-copy-prompt|ai-bet-prompt/);
+  assert.match(js, /data-ai-prompt-lock/);
+  assert.match(js, /Register or sign in to unlock the AI bet-prep prompt/);
 
   assert.match(html, /RULE THE COURT/);
   assert.match(html, /10-Level Ladder Challenge Preview/);
