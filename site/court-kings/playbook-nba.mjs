@@ -3,6 +3,15 @@
 
 import { APPROVED_NATIVE_PORTRAITS } from './approved-native-portraits.mjs';
 import { HOODIE_ROWS } from './hoodie-props-portraits.mjs';
+import { CK_ZONES } from './scoring.mjs';
+import { dvpGrade } from './dvp-grade.mjs';
+import { paceMeterView } from './pace-meter.mjs';
+import { buildPlayerStatsFilterContext } from './player-stats.mjs';
+import {
+  buildBeginnerConsiderations,
+  buildUnderstandingThisPlayer,
+  describeOpponentDefensePlain,
+} from '../foundations/experience-mode.js';
 
 const ID = /^[1-9][0-9]{0,11}$/;
 const TEAM = /^[A-Z]{2,3}$/;
@@ -30,6 +39,7 @@ export const PLAYBOOK_NBA_INDEX = Object.freeze({
 
 const str = value => typeof value === 'string' ? value : '';
 const num = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
+const round1 = value => (num(value) === null ? null : Math.round(value * 10) / 10);
 const idOf = value => {
   if (value == null || value === '') return '';
   const id = String(value);
@@ -143,12 +153,12 @@ export function projectPlaybookPlayers(stats, { espnPlayerIds = {}, id = '' } = 
   };
 }
 
-function projectQueenAltLine(value) {
+function projectAltQuote(value, { includeExtra = false } = {}) {
   if (!value || typeof value !== 'object') return null;
   const line = num(value.line);
   if (line === null) return null;
   const side = value.side === 'under' ? 'under' : 'over';
-  return {
+  const out = {
     line,
     side,
     decimalOdds: num(value.decimalOdds ?? value.odds),
@@ -156,6 +166,13 @@ function projectQueenAltLine(value) {
       ? String(value.americanOdds)
       : null,
   };
+  if (includeExtra) {
+    const bookmaker = str(value.bookmaker).trim();
+    if (bookmaker) out.bookmaker = bookmaker;
+    const reductionPct = num(value.reductionPct);
+    if (reductionPct !== null) out.reductionPct = reductionPct;
+  }
+  return out;
 }
 
 function projectLogs(logs) {
@@ -168,6 +185,101 @@ function projectLogs(logs) {
   })).filter(row => row.date || row.stat !== null);
 }
 
+function computeWindowHitRate(logs, line, side, count) {
+  if (!Array.isArray(logs) || line === null) return null;
+  const slice = logs.slice(0, count).filter(g => num(g?.stat) !== null);
+  if (!slice.length) return null;
+  let hits = 0;
+  let decisions = 0;
+  for (const g of slice) {
+    if (g.stat === line) continue;
+    decisions += 1;
+    if (side === 'under' ? g.stat < line : g.stat > line) hits += 1;
+  }
+  if (!decisions) return { hits: 0, decisions: 0, pct: null };
+  return { hits, decisions, pct: Math.round((100 * hits) / decisions) };
+}
+
+function projectPace(row) {
+  const b = row?.breakdown;
+  const meter = paceMeterView(b);
+  if (!meter && !b?.paceAvailable) return null;
+  return {
+    speed: meter?.speed || null,
+    marker: num(meter?.marker),
+    headline: meter?.headline || null,
+    trips: meter?.trips || null,
+    teamPace: round1(b?.teamPace),
+    oppPace: round1(b?.oppPace),
+    gamePace: round1(b?.gamePace),
+    paceChange: round1(b?.paceChange),
+    pacePts: round1(b?.pacePts),
+    projectedStatDelta: round1(b?.projectedStatDelta),
+  };
+}
+
+function projectShotZones(row) {
+  if (!row?.zones || typeof row.zones !== 'object') return null;
+  const zoneMode = str(row.zoneMode) || null;
+  const zones = [];
+  let totalAtt = 0;
+  let topZone = null;
+  for (const z of CK_ZONES) {
+    if (zoneMode === 'three' && !z.isThree) continue;
+    const zd = row.zones[z.id];
+    const fga = num(zd?.fga) ?? 0;
+    const fgm = num(zd?.fgm);
+    const fgPct = num(zd?.fgPct) ?? (fgm !== null && fga > 0 ? round1((100 * fgm) / fga) : null);
+    const oppFgPct = num(zd?.oppFgPct);
+    const oppRank = Number.isInteger(zd?.oppRank) ? zd.oppRank : null;
+    totalAtt += fga;
+    const item = {
+      id: z.id,
+      label: z.label,
+      isThree: z.isThree,
+      fga,
+      ...(fgm !== null ? { fgm } : {}),
+      ...(fgPct !== null ? { fgPct } : {}),
+      oppFgPct,
+      oppRank,
+    };
+    zones.push(item);
+    if (fga > 0 && (!topZone || fga > topZone.fga)) topZone = item;
+  }
+  if (!totalAtt) return null;
+  const b = row.breakdown || {};
+  return {
+    zonePts: round1(b.zonePts),
+    zoneAttempts: num(b.zoneAttempts) ?? totalAtt,
+    available: b.zonesAvailable === true,
+    skipped: b.zonesSkipped === true,
+    topZone: topZone
+      ? {
+          id: topZone.id,
+          label: topZone.label,
+          fga: topZone.fga,
+          sharePct: Math.round((topZone.fga / totalAtt) * 100),
+          oppFgPct: topZone.oppFgPct,
+          oppRank: topZone.oppRank,
+        }
+      : null,
+    zones,
+  };
+}
+
+function projectPlayingTime(ns) {
+  if (!ns || num(ns.seasonMpg) === null) return null;
+  return {
+    seasonMpg: round1(ns.seasonMpg),
+    seasonMpgDisplay: str(ns.seasonMpgDisplay) || String(round1(ns.seasonMpg)),
+    recentMpg: round1(ns.recentMpg),
+    deltaMpg: round1(ns.deltaMpg),
+    isFullLast5: ns.isFullLast5 === true,
+    roleRising: ns.roleRising === true,
+    roleFalling: ns.roleFalling === true,
+  };
+}
+
 export function projectPlaybookProp(row) {
   if (!row || typeof row !== 'object') return null;
   const player = str(row.player).trim();
@@ -175,9 +287,45 @@ export function projectPlaybookProp(row) {
   const line = num(row.line);
   if (!player || !market || line === null) return null;
   const espnPlayerId = idOf(row.espnPlayerId);
-  const nbaPlayerId = idOf(row.nbaPlayerId) || idOf(HOODIE_BY_ESPN.get(espnPlayerId)?.[0] || NATIVE_BY_ESPN.get(espnPlayerId)?.nba || SPECIAL_HOODIES.find(item => item.espn === espnPlayerId)?.nba);
+  const ns = row.nbaStats && typeof row.nbaStats === 'object' ? row.nbaStats : null;
+  const nbaPlayerId = idOf(row.nbaPlayerId ?? ns?.nbaPlayerId) || idOf(HOODIE_BY_ESPN.get(espnPlayerId)?.[0] || NATIVE_BY_ESPN.get(espnPlayerId)?.nba || SPECIAL_HOODIES.find(item => item.espn === espnPlayerId)?.nba);
   const team = TEAM.test(String(row.team || '').toUpperCase()) ? String(row.team).toUpperCase() : '';
-  const queenAltLine = projectQueenAltLine(row.queenAltLine);
+  const side = row.side === 'under' ? 'under' : 'over';
+  const logs = projectLogs(row.logs);
+  const queenAltLine = projectAltQuote(row.queenAltLine);
+  const lowAlt = projectAltQuote(row.queenAltLine, { includeExtra: true });
+  const mediumAlt = projectAltQuote(row.queenAltMedium, { includeExtra: true });
+  const dvpRank = Number.isInteger(row.dvpRank) && row.dvpRank >= 1 && row.dvpRank <= 30 ? row.dvpRank : null;
+  const matchupGrade = dvpGrade(dvpRank);
+  const dvpLabel = describeOpponentDefensePlain(row) || null;
+  const pace = projectPace(row);
+  const shotZones = projectShotZones(row);
+  const playingTime = projectPlayingTime(ns);
+  const seasonAvg = round1(ns?.seasonMarketAvg);
+  const seasonGames = num(ns?.gp);
+  const logs7 = logs.slice(0, 7).filter(g => g.stat !== null);
+  const last7Avg = logs7.length > 0
+    ? round1(logs7.reduce((sum, g) => sum + g.stat, 0) / logs7.length)
+    : (num(row.recentStatAvg) !== null && num(row.sampleSize) > 0 ? round1(row.recentStatAvg) : null);
+  const hitRates = {
+    l5: computeWindowHitRate(logs, line, side, 5),
+    l10: computeWindowHitRate(logs, line, side, 10),
+    overallPct: num(row.hitPct),
+  };
+  const thingsToKnow = buildBeginnerConsiderations(row).slice(0, 3).map(item => ({
+    tone: str(item?.tone) || 'neutral',
+    text: str(item?.text),
+  })).filter(item => item.text);
+  const understanding = buildUnderstandingThisPlayer(row)
+    .map(sentence => str(sentence).trim())
+    .filter(Boolean);
+  const regularQuote = {
+    line,
+    side,
+    decimalOdds: num(row.decimalOdds),
+    americanOdds: row.americanOdds == null || row.americanOdds === '' ? null : String(row.americanOdds),
+    bookmaker: str(row.bookmaker) || null,
+  };
   return {
     id: str(row.id) || null,
     player,
@@ -189,14 +337,36 @@ export function projectPlaybookProp(row) {
     espnPlayerId: espnPlayerId || null,
     market,
     marketLabel: str(row.marketLabel) || market,
-    side: row.side === 'under' ? 'under' : 'over',
+    side,
     line,
-    decimalOdds: num(row.decimalOdds),
-    americanOdds: row.americanOdds == null || row.americanOdds === '' ? null : String(row.americanOdds),
-    bookmaker: str(row.bookmaker) || null,
+    decimalOdds: regularQuote.decimalOdds,
+    americanOdds: regularQuote.americanOdds,
+    bookmaker: regularQuote.bookmaker,
     tipISO: str(row.tipISO) || null,
     position: str(row.verifiedPosition || row.position) || null,
-    logs: projectLogs(row.logs),
+    ...(row.questionable === true ? { questionable: true } : {}),
+    score: num(row.score),
+    matchupGrade,
+    dvpRank,
+    dvpAllowed: round1(row.dvpAllowed),
+    dvpLabel,
+    pace,
+    isScoringMarket: row.isScoringMarket === true,
+    zoneMode: str(row.zoneMode) || null,
+    shotZones,
+    seasonAvg,
+    seasonGames,
+    last7Avg,
+    playingTime,
+    hitRates,
+    thingsToKnow,
+    understanding,
+    altLines: {
+      regular: regularQuote,
+      low: lowAlt,
+      medium: mediumAlt,
+    },
+    logs,
     ...(queenAltLine ? { queenAltLine } : {}),
     ...playbookPortraitUrls({ nbaId: nbaPlayerId, espnId: espnPlayerId, team }),
   };
@@ -218,11 +388,25 @@ export function projectPlaybookGame(game) {
   };
 }
 
-export function projectPlaybookProps(slate) {
-  const props = (Array.isArray(slate?.props) ? slate.props : [])
+export function projectPlaybookProps(slate, { playerStats = null } = {}) {
+  const rawProps = Array.isArray(slate?.props) ? slate.props : [];
+  const rawGames = Array.isArray(slate?.games) ? slate.games : [];
+  let enrichedProps = rawProps;
+  if (Array.isArray(playerStats?.players) && playerStats.players.length && rawProps.length) {
+    const ctx = buildPlayerStatsFilterContext({
+      players: playerStats.players,
+      status: str(playerStats.status) || 'fresh',
+      slateProps: rawProps,
+      slateGames: rawGames,
+    });
+    if (ctx && typeof ctx.enrichRow === 'function') {
+      enrichedProps = rawProps.map(row => (row && typeof row === 'object' ? ctx.enrichRow(row) : row));
+    }
+  }
+  const props = enrichedProps
     .map(projectPlaybookProp)
     .filter(Boolean);
-  const games = (Array.isArray(slate?.games) ? slate.games : [])
+  const games = rawGames
     .map(projectPlaybookGame)
     .filter(Boolean);
   return {
@@ -243,6 +427,136 @@ export function projectPlaybookProps(slate) {
   };
 }
 
-export function playbookNbaRoute(route) {
-  return route === 'playbook/nba' || String(route || '').startsWith('playbook/nba/');
+const MIN_PAIR_DECIMAL_ODDS = 1.10;
+
+function normPairToken(value) {
+  return String(value ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+export function resolveRecordedPlaybookOdds(leg) {
+  if (!leg || typeof leg !== 'object') return null;
+  if (leg.synthetic === true || leg.inferred === true || leg.sample === true || leg.isSample === true) return null;
+  const direct = num(leg.decimalOdds ?? leg.odds);
+  if (direct !== null && direct >= MIN_PAIR_DECIMAL_ODDS) return Math.round(direct * 1000) / 1000;
+  if (leg.americanOdds != null && leg.americanOdds !== '') {
+    const am = Number(String(leg.americanOdds).trim().replace(/^\+/, ''));
+    if (!Number.isFinite(am) || (am > -101 && am < 100)) return null;
+    const dec = am > 0 ? 1 + am / 100 : 1 + 100 / Math.abs(am);
+    return dec >= MIN_PAIR_DECIMAL_ODDS ? Math.round(dec * 1000) / 1000 : null;
+  }
+  return null;
+}
+
+function extractPlaybookLegTeams(leg) {
+  const out = new Set();
+  for (const raw of [leg.team, leg.opp, leg.opponent, leg.home, leg.away]) {
+    const t = normPairToken(raw);
+    if (t) out.add(t);
+  }
+  const gk = str(leg.gameKey);
+  if (/^[A-Za-z]{2,4}-[A-Za-z]{2,4}$/.test(gk)) {
+    const [away, home] = gk.split('-');
+    if (away) out.add(normPairToken(away));
+    if (home) out.add(normPairToken(home));
+  }
+  return out;
+}
+
+function extractPlaybookLegGame(leg) {
+  if (leg.espnGameId) return `espn:${normPairToken(leg.espnGameId)}`;
+  if (leg.gameId) return `gid:${normPairToken(leg.gameId)}`;
+  if (leg.gameKey) return `gk:${normPairToken(leg.gameKey)}`;
+  if (leg.game) return `g:${normPairToken(leg.game)}`;
+  const teams = [...extractPlaybookLegTeams(leg)].sort();
+  return teams.length >= 2 ? `matchup:${teams.join('|')}` : '';
+}
+
+export function validatePlaybookStrictPair(legs) {
+  if (!Array.isArray(legs) || legs.length !== 2) {
+    return { ok: false, reason: 'INVALID_LEG_COUNT', defects: ['A strict pair requires exactly 2 legs.'], combinedDecimalOdds: null };
+  }
+  const defects = [];
+  const decA = resolveRecordedPlaybookOdds(legs[0]);
+  const decB = resolveRecordedPlaybookOdds(legs[1]);
+  if (decA === null) defects.push('LEG_1_MISSING_OR_INVALID_RECORDED_ODDS');
+  if (decB === null) defects.push('LEG_2_MISSING_OR_INVALID_RECORDED_ODDS');
+
+  const pA = normPairToken(legs[0]?.nbaPlayerId ?? legs[0]?.espnPlayerId ?? legs[0]?.playerId ?? legs[0]?.player);
+  const pB = normPairToken(legs[1]?.nbaPlayerId ?? legs[1]?.espnPlayerId ?? legs[1]?.playerId ?? legs[1]?.player);
+  if (!pA || !pB) defects.push('MISSING_PLAYER_IDENTITY');
+  else if (pA === pB) defects.push(`DUPLICATE_PLAYER:${pA}`);
+
+  const gA = extractPlaybookLegGame(legs[0] || {});
+  const gB = extractPlaybookLegGame(legs[1] || {});
+  if (!gA || !gB) defects.push('MISSING_GAME_IDENTITY');
+  else if (gA === gB) defects.push(`DUPLICATE_GAME:${gA}`);
+
+  const teamsA = extractPlaybookLegTeams(legs[0] || {});
+  const teamsB = extractPlaybookLegTeams(legs[1] || {});
+  if (!teamsA.size || !teamsB.size) defects.push('MISSING_TEAM_METADATA');
+  else {
+    for (const t of teamsA) {
+      if (teamsB.has(t)) defects.push(`DUPLICATE_OR_OPPONENT_TEAM:${t}`);
+    }
+  }
+
+  if (defects.length) return { ok: false, reason: defects[0], defects, combinedDecimalOdds: null };
+  return {
+    ok: true,
+    reason: null,
+    defects: [],
+    combinedDecimalOdds: Math.round(decA * decB * 100) / 100,
+    legDecimalOdds: [decA, decB],
+  };
+}
+
+export function selectDisjointPlaybookPair(props = [], { bankroll = 0, exposureFraction = 0.2, milestoneEtaDays = 14 } = {}) {
+  const candidates = (Array.isArray(props) ? props : [])
+    .filter(row => row && resolveRecordedPlaybookOdds(row) !== null)
+    .slice()
+    .sort((a, b) => (num(b.score) ?? 0) - (num(a.score) ?? 0));
+
+  for (let i = 0; i < candidates.length; i++) {
+    for (let j = i + 1; j < candidates.length; j++) {
+      const check = validatePlaybookStrictPair([candidates[i], candidates[j]]);
+      if (check.ok) {
+        const safeBankroll = num(bankroll) && bankroll > 0 ? bankroll : 0;
+        const safeExp = num(exposureFraction) && exposureFraction > 0 && exposureFraction <= 1 ? exposureFraction : 0.2;
+        const stakeDollars = safeBankroll > 0 ? Math.round(safeBankroll * safeExp * 100) / 100 : 0;
+        return {
+          ok: true,
+          guest: true,
+          public: true,
+          sport: 'nba',
+          action: 'PAIR_READY',
+          noBet: false,
+          reason: null,
+          combinedDecimalOdds: check.combinedDecimalOdds,
+          stakeDollars,
+          adjustedMilestoneEtaDays: Number.isFinite(milestoneEtaDays) ? milestoneEtaDays : 14,
+          pair: [candidates[i], candidates[j]],
+        };
+      }
+    }
+  }
+
+  const baseEta = Number.isFinite(milestoneEtaDays) ? milestoneEtaDays : 14;
+  return {
+    ok: true,
+    guest: true,
+    public: true,
+    sport: 'nba',
+    action: 'NO_BET',
+    noBet: true,
+    reason: candidates.length === 0 ? 'MISSING_FEED_DATA' : 'NO_DISJOINT_GAME_PAIR',
+    combinedDecimalOdds: null,
+    stakeDollars: 0,
+    adjustedMilestoneEtaDays: baseEta + 1,
+    pair: null,
+  };
 }
