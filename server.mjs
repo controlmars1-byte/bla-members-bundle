@@ -1154,7 +1154,18 @@ async function ckExportPicks(req, kv2, now) {
   const want = ckExportApiKey();
   const header = req.headers.get("authorization") || "";
   const got = /^Bearer\s+/i.test(header) ? header.replace(/^Bearer\s+/i, "").trim() : "";
-  if (!ckExportKeyMatches(got, want)) return deny(401, "Unauthorized");
+  const bearerOk = ckExportKeyMatches(got, want);
+  let signatureOk = false;
+  if (!bearerOk) {
+    const { verifyExportSignature } = await import("./site/court-kings/export-picks.mjs");
+    signatureOk = verifyExportSignature({
+      timestamp: req.headers.get("x-export-timestamp"),
+      signature: req.headers.get("x-export-signature"),
+      verifyKey: process.env.EXPORT_VERIFY_KEY,
+      nowMs: Number(now),
+    });
+  }
+  if (!bearerOk && !signatureOk) return deny(401, "Unauthorized");
   const svc = await getCkSlateService();
   const testerCards = await ckResearchCards(kv2, now);
   const base = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: false });

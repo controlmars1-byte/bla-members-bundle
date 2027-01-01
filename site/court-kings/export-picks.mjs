@@ -2,6 +2,7 @@
 // Reuses the same King rows, Queen selection, and saved pending results the signed-in dashboard uses.
 // Does not change selection rules, grading, or any existing route.
 
+import { createPublicKey, verify } from 'node:crypto';
 import { kingPropRows } from './king-props.mjs';
 import { queenPicks, queenLeaders } from './queen-signal.mjs';
 import {
@@ -17,6 +18,51 @@ export const KING_SIGNAL_LABELS = Object.freeze({
   'court-v1': "King's Court",
   'court-v2': "King's Court v2",
 });
+
+export const EXPORT_PICKS_PATH = '/api/export/picks';
+export const EXPORT_SIGNATURE_SKEW_MS = 5 * 60 * 1000;
+const ED25519_SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
+
+export function exportSignaturePayload(timestamp) {
+  return `${timestamp}\nGET\n${EXPORT_PICKS_PATH}`;
+}
+
+export function parseExportVerifyKey(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return null;
+  try {
+    if (text.includes('BEGIN PUBLIC KEY')) return createPublicKey(text);
+    const der = Buffer.from(text.replace(/\s+/g, ''), 'base64');
+    if (!der.length) return null;
+    if (der.length === 32) {
+      return createPublicKey({ key: Buffer.concat([ED25519_SPKI_PREFIX, der]), format: 'der', type: 'spki' });
+    }
+    return createPublicKey({ key: der, format: 'der', type: 'spki' });
+  } catch {
+    return null;
+  }
+}
+
+export function verifyExportSignature({ timestamp, signature, verifyKey, nowMs = Date.now() } = {}) {
+  const stamp = String(timestamp || '').trim();
+  if (!/^[0-9]{10,16}$/.test(stamp)) return false;
+  const ts = Number(stamp);
+  if (!Number.isSafeInteger(ts) || Math.abs(Number(nowMs) - ts) > EXPORT_SIGNATURE_SKEW_MS) return false;
+  const key = parseExportVerifyKey(verifyKey);
+  if (!key) return false;
+  let sig;
+  try {
+    sig = Buffer.from(String(signature || '').trim(), 'base64');
+  } catch {
+    return false;
+  }
+  if (sig.length !== 64) return false;
+  try {
+    return verify(null, Buffer.from(exportSignaturePayload(stamp), 'utf8'), key, sig);
+  } catch {
+    return false;
+  }
+}
 
 const FINAL_GRADES = new Set(['hit', 'miss', 'push', 'void', 'final']);
 

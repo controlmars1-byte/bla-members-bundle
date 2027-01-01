@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { randomBytes } from 'node:crypto';
+import { generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collectExportPicks } from '../site/court-kings/export-picks.mjs';
+import { collectExportPicks, exportSignaturePayload, parseExportVerifyKey, verifyExportSignature } from '../site/court-kings/export-picks.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const KEY = 'export-test-key-24chars-min';
@@ -132,4 +132,56 @@ test('GET /api/export/picks stays 401 when EXPORT_API_KEY is unset', { timeout: 
   const origin = await harness(t).start();
   const res = await fetch(origin + '/api/export/picks', { headers: { authorization: 'Bearer ' + KEY } });
   assert.equal(res.status, 401);
+});
+
+test('Ed25519 export signatures accept a fresh stamp and reject skew or a bad key', () => {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const pem = publicKey.export({ type: 'spki', format: 'pem' });
+  const spkiB64 = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+  const rawB64 = publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64');
+  const now = Date.now();
+  const stamp = String(now);
+  const signature = sign(null, Buffer.from(exportSignaturePayload(stamp), 'utf8'), privateKey).toString('base64');
+  assert.equal(verifyExportSignature({ timestamp: stamp, signature, verifyKey: pem, nowMs: now }), true);
+  assert.equal(verifyExportSignature({ timestamp: stamp, signature, verifyKey: spkiB64, nowMs: now }), true);
+  assert.equal(verifyExportSignature({ timestamp: stamp, signature, verifyKey: rawB64, nowMs: now }), true);
+  assert.equal(verifyExportSignature({ timestamp: String(now - 6 * 60 * 1000), signature, verifyKey: pem, nowMs: now }), false);
+  assert.equal(verifyExportSignature({ timestamp: stamp, signature: Buffer.alloc(64).toString('base64'), verifyKey: pem, nowMs: now }), false);
+  assert.equal(parseExportVerifyKey('not-a-key'), null);
+});
+
+test('GET /api/export/picks accepts a valid Ed25519 signature and keeps 401/429 behaviour', { timeout: 90000 }, async t => {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const pem = publicKey.export({ type: 'spki', format: 'pem' });
+  const origin = await harness(t, { EXPORT_VERIFY_KEY: pem }).start();
+  const signed = (stamp = Date.now()) => {
+    const timestamp = String(stamp);
+    return {
+      'x-export-timestamp': timestamp,
+      'x-export-signature': sign(null, Buffer.from(exportSignaturePayload(timestamp), 'utf8'), privateKey).toString('base64'),
+    };
+  };
+
+  const missing = await fetch(origin + '/api/export/picks');
+  assert.equal(missing.status, 401);
+
+  const stale = await fetch(origin + '/api/export/picks', { headers: signed(Date.now() - 6 * 60 * 1000) });
+  assert.equal(stale.status, 401);
+
+  const bad = await fetch(origin + '/api/export/picks', { headers: { 'x-export-timestamp': String(Date.now()), 'x-export-signature': Buffer.alloc(64).toString('base64') } });
+  assert.equal(bad.status, 401);
+
+  const ok = await fetch(origin + '/api/export/picks', { headers: signed() });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get('access-control-allow-origin'), null);
+  const body = await ok.json();
+  assert.equal(body.ok, true);
+  assert.ok(Array.isArray(body.picks));
+
+  let limited = 0;
+  for (let i = 0; i < 32; i++) {
+    const res = await fetch(origin + '/api/export/picks', { headers: signed() });
+    if (res.status === 429) limited++;
+  }
+  assert.ok(limited > 0);
 });
