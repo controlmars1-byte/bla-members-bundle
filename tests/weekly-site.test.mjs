@@ -26,7 +26,8 @@ test('weekly draft: access, receipt transitions, account switch, direct routes a
   const offer=await (await req('/api/membership')).json();
   assert.equal(offer.checkoutOpen,false);
   assert.deepEqual(offer.plans.map(p=>p.id),['free','weekly']);
-  assert.match(offer.plans[1].priceLabel,/US.2.99.*US.9.99.*week/);
+  assert.match(offer.plans[1].priceLabel,/First 7 days free.*Day 7 US\$4\.99.*Day 14\+ US\$9\.99 every 7 days/);
+  assert.doesNotMatch(JSON.stringify(offer),/2\.99|KINGZMONTH2/);
   assert.deepEqual(await door(''),[false,401,401]);
   const free=await join(email);
   assert.equal((await req('/dashboard',free)).status,200);

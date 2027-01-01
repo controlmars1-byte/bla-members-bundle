@@ -58,7 +58,7 @@ assert.deepEqual(await strip.locator('.is-miss').allTextContents(),['Misses 0','
 assert.doesNotMatch(await strip.locator('a').first().getAttribute('title'),/2026-12|\bET\b/)
 for(const text of await strip.locator('a').allTextContents())assert.doesNotMatch(text,/2026-12|\bET\b|replay/i)
 assert.match(await strip.locator('a').last().textContent(),/83\.3%/)
-if(width===1440)assert.equal(await p.getByRole('button',{name:/^(King Props|Queen Alt Lines)$/i}).count(),role==='paid'?2:0)
+if(width===1440){assert.equal(await p.getByRole('button',{name:/^(King Props|Queen Alt Lines)$/i}).count(),role==='paid'?2:1);assert.equal(await p.getByRole('button',{name:/^Queen Alt Lines$/i}).count(),role==='paid'?1:0)}
 }
 if(role!=='guest'){
 const tick=()=>p.evaluate(()=>{const now=Date.now();Date.now=()=>now+61000;window.dispatchEvent(new Event("ck:coins-change"))})

@@ -2,6 +2,7 @@
 (() => {
   const owner = decodeURIComponent(document.currentScript.dataset.owner);
   document.documentElement.dataset.ckOwner = owner;
+  if (document.currentScript.dataset.checkout) document.documentElement.dataset.ckCheckout = document.currentScript.dataset.checkout;
   const premium = document.currentScript.dataset.premium === "true";
   const themes = new Set(["npb.mb.style","npb.ck.theme","npb.mb.palette"]);
   const scoped = key => /^(bla\.|npb\.|ck\.)/.test(key) && !themes.has(key);
