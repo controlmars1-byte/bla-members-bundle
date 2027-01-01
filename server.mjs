@@ -1110,6 +1110,84 @@ async function blaBotFeed(req, kv2, now) {
   const doc = await kv2.get(K.forum) ?? { threads: [] };
   return json2(200, { generatedAt: now.toISOString(), note: "High-priority steam alerts from the Black Label Line comparing forum, newest first. Only act while the price still beats where the market moved.", alerts: blaSteamAlerts(doc, now) });
 }
+function ckExportApiKey() {
+  try {
+    return String(typeof process !== "undefined" && process.env && process.env.EXPORT_API_KEY || "").trim();
+  } catch (e) {
+    return "";
+  }
+}
+function ckExportKeyMatches(got, want) {
+  const left = blaHash("sha256").update(String(got || "")).digest();
+  const right = blaHash("sha256").update(String(want || "")).digest();
+  return left.length === right.length && timingSafeEqual(left, right) && String(want || "").length >= 24 && String(got || "").length > 0;
+}
+var ckExportHits = new Map();
+function ckExportRateLimited(key, nowMs) {
+  const windowMs = 60_000;
+  const max = 30;
+  const cur = ckExportHits.get(key);
+  if (!cur || cur.resetAt <= nowMs) {
+    ckExportHits.set(key, { count: 1, resetAt: nowMs + windowMs });
+    return false;
+  }
+  cur.count += 1;
+  return cur.count > max;
+}
+async function ckExportSavedEntries(kv2, nowMs) {
+  const { formatEtSlateDate } = await import("./site/court-kings/top-group.mjs");
+  const today = formatEtSlateDate(nowMs);
+  const index = await kv2.get("court-kings/scorecard/v1/index");
+  const dates = [...new Set([index?.dates, index?.archived, [today]].flatMap(list => (Array.isArray(list) ? list : [])))].filter(d => d >= today).sort();
+  const entries = [];
+  for (const date of dates) {
+    const doc = await kv2.get("court-kings/scorecard/v1/" + date);
+    if (Array.isArray(doc?.entries)) entries.push(...doc.entries);
+    if (Array.isArray(doc?.kingEntries)) entries.push(...doc.kingEntries);
+  }
+  return entries;
+}
+async function ckExportPicks(req, kv2, now) {
+  if (req.method !== "GET") return deny(405, "GET only");
+  const ip = String(req.headers.get("x-forwarded-for") || req.headers.get("x-nf-client-connection-ip") || "unknown").split(",")[0].trim().slice(0, 80) || "unknown";
+  if (ckExportRateLimited("export:" + ip, Number(now))) return deny(429, "Too many requests");
+  const want = ckExportApiKey();
+  const header = req.headers.get("authorization") || "";
+  const got = /^Bearer\s+/i.test(header) ? header.replace(/^Bearer\s+/i, "").trim() : "";
+  const bearerOk = ckExportKeyMatches(got, want);
+  let signatureOk = false;
+  if (!bearerOk) {
+    const { verifyExportSignature } = await import("./site/court-kings/export-picks.mjs");
+    signatureOk = verifyExportSignature({
+      timestamp: req.headers.get("x-export-timestamp"),
+      signature: req.headers.get("x-export-signature"),
+      verifyKey: process.env.EXPORT_VERIFY_KEY,
+      nowMs: Number(now),
+    });
+  }
+  if (!bearerOk && !signatureOk) return deny(401, "Unauthorized");
+  const svc = await getCkSlateService();
+  const testerCards = await ckResearchCards(kv2, now);
+  const base = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: false });
+  const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+  const stats = await getPlayerStats(kv2).catch(() => null);
+  const slate = await ckMemberKingSlate(kv2, base, now, stats).catch(() => base);
+  const [{ getWeekResults }, { replayAdditions }, { alignWeek }, { collectExportPicks }] = await Promise.all([
+    import("./site/court-kings/scorecard-server.mjs"),
+    import("./king-prop-replay.mjs"),
+    import("./weekly-access.mjs"),
+    import("./site/court-kings/export-picks.mjs"),
+  ]);
+  const snapshot = await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) });
+  const { settledHistory } = await readSignalHistory(kv2, Number(now));
+  const week = alignWeek(snapshot, settledHistory, Number(now));
+  const savedEntries = await ckExportSavedEntries(kv2, Number(now));
+  const body = collectExportPicks({ slate, statsData: stats, week, savedEntries, nowMs: Number(now) });
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json", "cache-control": "private, no-store" },
+  });
+}
 // Live +EV chat (8 Dec 2026 brief, section 3): live opportunities only, moderated.
 // Messages need a game the official NBA scoreboard shows in play; the score and clock are stamped by the server.
 var BLA_CHAT_KINDS = { lag: "Lagging line", timeout: "Timeout", break: "Break", score: "Score change" };
@@ -5864,6 +5942,7 @@ async function handle(req, deps) {
     return json2(200, await ckTiffanyAiAlerts(kv2, now));
   }
   if (route === "bot/feed") return blaBotFeed(req, kv2, now);
+  if (route === "export/picks") return ckExportPicks(req, kv2, now);
   if (route === "forum/bot-moderate") return f2BotModerate(req, kv2, now);
   if (!user || !user.id) {
     if (m === "GET" && ckPublicApiRoute(route)) user = { id: "guest", email: null, roles: ["guest"] };
