@@ -9,15 +9,25 @@ import { sanitiseInput } from "./shared/sim.js";
 // it starts from, and the server uses it from exactly that step. So steering answers at once and both reach the same place, however long the
 // message took. Only things this phone could not know, like being hit, need putting right.
 const KEEP = 240, SEND_MS = 32, REPEAT_MS = 66;
+const cloneSim = (s) => ({
+  ...s,
+  springShortcut: s.springShortcut ? { ...s.springShortcut } : null,
+  purpleFlight: s.purpleFlight ? { ...s.purpleFlight } : null,
+});
 export function makeOwnRacer() {
   let past = new Array(KEEP), leads = [], rate = 1, held = sanitiseInput(), sentAt = -Infinity, seq = 0, base = null;
   const same = (tick) => { const row = past[((tick % KEEP) + KEEP) % KEEP]; return row?.tick === tick ? row : null; };
   const reset = () => { past = new Array(KEEP); leads = []; rate = 1; held = sanitiseInput(); sentAt = -Infinity; base = null; };
   // After every step: the step count, what was pressed for it, and where it put the racer.
-  const note = (tick, input, p) => { past[tick % KEEP] = { tick, input, x: p.x, y: p.y, z: p.z, falling: !!p.falling, stun: p.stun > 0 }; };
+  const note = (tick, input, p) => {
+    const idx = ((tick % KEEP) + KEEP) % KEEP;
+    let slot = past[idx];
+    if (!slot) past[idx] = slot = { tick: 0, input: null, x: 0, y: 0, z: 0, falling: false, stun: false };
+    slot.tick = tick; slot.input = input; slot.x = p.x; slot.y = p.y; slot.z = p.z; slot.falling = !!p.falling; slot.stun = p.stun > 0;
+  };
   // From the server's last word on my racer to step `to`, with everything pressed since then. `meet(p, step)` bumps it into anybody it touches.
   function replay(to, meet) {
-    const p = structuredClone(base.sim); let input = same(base.tick)?.input ?? sanitiseInput();
+    const p = cloneSim(base.sim); let input = same(base.tick)?.input ?? sanitiseInput();
     for (let t = base.tick; t < to && !p.finished; t++) { input = same(t + 1)?.input ?? input; raceStep(p, input, t, base.slowUntil ?? 0, base.impactUntil ?? 0); meet(p, t + 1); note(t + 1, input, p); }
     return p;
   }
@@ -55,39 +65,67 @@ export function makeOwnRacer() {
 // moment of the race, and two karts that touch on the screen are two karts that touch. When the next news says otherwise they ease over to it.
 const SAVE = 64, EASE = 9, LEAN_STEPS = 18, PARTS = ["x", "y", "z"];
 const netBodyA = { seat: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, grounded: true, hit: false };
-const netBodyB = { seat: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, grounded: true, hit: false };
+const netBodyB = { seat: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, grounded: true, hit: false };
+const coastScratch = { n: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, air: false, wait: 0 };
+const writeSlot = (dst, n, g) => { dst.n = n; dst.x = g.x; dst.y = g.y; dst.z = g.z; dst.vx = g.vx; dst.vy = g.vy; dst.vz = g.vz; dst.air = g.air; dst.wait = g.wait; return dst; };
 export const lean = (bump, step) => { const k = bump ? (step - bump.n) / LEAN_STEPS : 1; return k > 0 && k < 1 ? bump.way * Math.sin(Math.PI * k) : 0; };
 export function makeOthers() {
   const all = new Map(), shown = new Map(); let last = null, seat = null, until = 0;
   const find = (path, n) => { const g = path[((n % SAVE) + SAVE) % SAVE]; return g?.n === n ? g : null; };
-  const put = (path, n, g) => { path[((n % SAVE) + SAVE) % SAVE] = { n, x: g.x, y: g.y, z: g.z, vx: g.vx, vy: g.vy, vz: g.vz, air: g.air, wait: g.wait }; };
+  const put = (path, n, g) => {
+    const i = ((n % SAVE) + SAVE) % SAVE;
+    let slot = path[i];
+    if (!slot) path[i] = slot = { n: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, air: false, wait: 0 };
+    writeSlot(slot, n, g);
+  };
   // `path` is what the news says. `hit` starts at the step where my own racer bumped into them, for as long as the news does not know about it yet.
   const row = (r, n) => r.hit && n >= r.hit.from ? find(r.hit.path, n) : find(r.path, n);
-  const drive = (path, r, from, to) => { for (let n = Math.max(from, to - SAVE + 2); n < to; n++) { const g = find(path, n) ?? find(path, from); if (!g) return; put(path, n + 1, coast({ ...g }, r.steer, r.mode, isHit(n, r.until))); } };
+  const drive = (path, r, from, to) => {
+    for (let n = Math.max(from, to - SAVE + 2); n < to; n++) {
+      const g = find(path, n) ?? find(path, from); if (!g) return;
+      writeSlot(coastScratch, n, g);
+      put(path, n + 1, coast(coastScratch, r.steer, r.mode, isHit(n, r.until)));
+    }
+  };
   const on = (r, to) => { if (r.to >= to) return; drive(r.path, r, r.to, to); if (r.hit) drive(r.hit.path, r, r.to, to); r.to = to; };
   // Where a racer is part of the way between two steps.
-  function place(r, at) {
-    const b = row(r, Math.min(Math.ceil(at), r.to)) ?? row(r, r.to) ?? r.news, a = row(r, b.n - 1) ?? b, k = Math.min(1, Math.max(0, at - b.n + 1)), cut = Math.abs(b.z - a.z) > 12, out = { vz: b.vz };
-    for (const key of PARTS) out[key] = cut ? b[key] : a[key] + (b[key] - a[key]) * k; return out;
+  function place(r, at, out = { x: 0, y: 0, z: 0, vz: 0 }) {
+    const b = row(r, Math.min(Math.ceil(at), r.to)) ?? row(r, r.to) ?? r.news, a = row(r, b.n - 1) ?? b, k = Math.min(1, Math.max(0, at - b.n + 1)), cut = Math.abs(b.z - a.z) > 12;
+    out.vz = b.vz;
+    for (const key of PARTS) out[key] = cut ? b[key] : a[key] + (b[key] - a[key]) * k;
+    return out;
   }
   return {
     reset(mine = null) { all.clear(); shown.clear(); last = null; seat = mine; until = 0; },
     // Until when my own racer is slowed by a hit. It matters for who is pushed how far.
     slowed(tick) { until = tick; },
     // Remember where everybody is drawn, before news changes it, and afterwards ease over from there.
-    hold() { for (const r of all.values()) r.was = last === null ? null : place(r, last); },
-    ease() { for (const r of all.values()) { if (!r.was) continue; const is = place(r, last); for (const k of PARTS) r.off[k] += r.was[k] - is[k]; if (Math.hypot(r.off.x, r.off.y, r.off.z) > 9) r.off = { x: 0, y: 0, z: 0 }; r.was = null; } },
+    hold() { for (const r of all.values()) r.was = last === null ? null : place(r, last, r.wasObj ??= { x: 0, y: 0, z: 0, vz: 0 }); },
+    ease() {
+      const tmp = { x: 0, y: 0, z: 0, vz: 0 };
+      for (const r of all.values()) {
+        if (!r.was) continue;
+        const is = place(r, last, tmp);
+        for (const k of PARTS) r.off[k] += r.was[k] - is[k];
+        if (Math.hypot(r.off.x, r.off.y, r.off.z) > 9) { r.off.x = 0; r.off.y = 0; r.off.z = 0; }
+        r.was = null;
+      }
+    },
     // `list` holds { id, tick, x, y, z, vx, vy, vz, steer, mode, until, bumped } in metres and seconds. `mine` is this phone's step now.
     hear(list, mine) {
       const here = new Set(), now = Math.ceil(mine);
       for (const m of list) {
-        here.add(m.id); let r = all.get(m.id); const fresh = !r; if (fresh) all.set(m.id, r = { path: [], tick: m.tick, to: m.tick, off: { x: 0, y: 0, z: 0 }, hit: null, bump: null });
+        here.add(m.id); let r = all.get(m.id); const fresh = !r;
+        if (fresh) all.set(m.id, r = { path: new Array(SAVE), tick: m.tick, to: m.tick, off: { x: 0, y: 0, z: 0 }, hit: null, bump: null, news: { n: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, air: false, wait: 0 }, wasObj: null });
         if (m.tick < r.tick) continue;
         r.hit = null; if (m.until > (r.until ?? 0)) r.flip = now; if (m.bumped > (r.bump?.n ?? 0) + 12) r.bump = { n: now, way: Math.sign(m.vx) || 1 };
         // The steps between the last news and this one are known better now. After a bump the server went back to that moment, so this phone does too.
         const g = { ...m, air: !!(m.mode & MODE.air), wait: Math.floor(m.mode / WAIT) }, from = Math.max(m.tick - SAVE + 2, m.bumped ? Math.min(r.tick, m.bumped) : r.tick), a = find(r.path, from), span = m.tick - from;
-        if (a && span > 1 && Math.abs(g.z - a.z) < 12) { const v = {}; for (const k of PARTS) v["v" + k] = (g[k] - a[k]) / (span * SIM.dt); for (let n = 1; n < span; n++) put(r.path, from + n, { ...v, x: a.x + (g.x - a.x) * n / span, y: a.y + (g.y - a.y) * n / span, z: a.z + (g.z - a.z) * n / span, air: a.air && g.air, wait: 0 }); }
-        r.tick = m.tick; r.steer = m.steer; r.mode = m.mode; r.until = m.until; put(r.path, m.tick, g); r.news = find(r.path, m.tick); r.to = m.tick; on(r, now);
+        if (a && span > 1 && Math.abs(g.z - a.z) < 12) {
+          const ax = a.x, ay = a.y, az = a.z, aAir = a.air, vx = (g.x - ax) / (span * SIM.dt), vy = (g.y - ay) / (span * SIM.dt), vz = (g.z - az) / (span * SIM.dt);
+          for (let n = 1; n < span; n++) put(r.path, from + n, { vx, vy, vz, x: ax + (g.x - ax) * n / span, y: ay + (g.y - ay) * n / span, z: az + (g.z - az) * n / span, air: aAir && g.air, wait: 0 });
+        }
+        r.tick = m.tick; r.steer = m.steer; r.mode = m.mode; r.until = m.until; put(r.path, m.tick, g); writeSlot(r.news, m.tick, g); r.to = m.tick; on(r, now);
       }
       for (const id of all.keys()) if (!here.has(id)) { all.delete(id); shown.delete(id); }
     },
@@ -110,7 +148,7 @@ export function makeOthers() {
         netBodyB.seat = id; netBodyB.x = g.x; netBodyB.y = g.y; netBodyB.z = g.z; netBodyB.vx = g.vx; netBodyB.vz = g.vz; netBodyB.grounded = !g.air; netBodyB.hit = isHit(n, r.until);
         const both = touch(netBodyA, netBodyB, n);
         if (!both) continue;
-        p.vx = both[0].vx; p.vz = both[0].vz; const hits = r.hit ??= { from: n, path: [] }; put(hits.path, n, { ...g, ...both[1] }); drive(hits.path, r, n, r.to);
+        p.vx = both[0].vx; p.vz = both[0].vz; const hits = r.hit ??= { from: n, path: new Array(SAVE) }; put(hits.path, n, { ...g, ...both[1] }); drive(hits.path, r, n, r.to);
         const way = Math.sign(g.x - p.x) || (seat < id ? 1 : -1); if (!r.bump || n > r.bump.n + 12) r.bump = { n, way }; hit = { n, way: -way, id };
       }
       return hit;
@@ -119,9 +157,13 @@ export function makeOthers() {
     at(mine) {
       const dt = last === null ? 0 : Math.min(0.1, Math.max(0, (mine - last) * SIM.dt)), fade = Math.exp(-EASE * dt); last = mine;
       for (const [id, r] of all) {
-        on(r, Math.ceil(mine)); const s = shown.get(id) ?? {}, at = place(r, mine); shown.set(id, s); s.r = r; s.at = at;
+        on(r, Math.ceil(mine));
+        let s = shown.get(id);
+        if (!s) { s = { r: null, at: { x: 0, y: 0, z: 0, vz: 0 }, next: null, from: { x: 0, y: 0, z: 0 } }; shown.set(id, s); }
+        const at = place(r, mine, s.at);
+        s.r = r;
         for (const k of PARTS) { r.off[k] *= fade; if (Math.abs(r.off[k]) < 0.004) r.off[k] = 0; at[k] += r.off[k]; }
-        s.next = at; s.from = { x: at.x, y: at.y, z: at.z - at.vz * 0.1 }; // as far as they go in a tenth of a second
+        s.next = at; s.from.x = at.x; s.from.y = at.y; s.from.z = at.z - at.vz * 0.1; // as far as they go in a tenth of a second
       }
       return shown;
     },

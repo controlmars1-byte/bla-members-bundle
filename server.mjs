@@ -1110,6 +1110,84 @@ async function blaBotFeed(req, kv2, now) {
   const doc = await kv2.get(K.forum) ?? { threads: [] };
   return json2(200, { generatedAt: now.toISOString(), note: "High-priority steam alerts from the Black Label Line comparing forum, newest first. Only act while the price still beats where the market moved.", alerts: blaSteamAlerts(doc, now) });
 }
+function ckExportApiKey() {
+  try {
+    return String(typeof process !== "undefined" && process.env && process.env.EXPORT_API_KEY || "").trim();
+  } catch (e) {
+    return "";
+  }
+}
+function ckExportKeyMatches(got, want) {
+  const left = blaHash("sha256").update(String(got || "")).digest();
+  const right = blaHash("sha256").update(String(want || "")).digest();
+  return left.length === right.length && timingSafeEqual(left, right) && String(want || "").length >= 24 && String(got || "").length > 0;
+}
+var ckExportHits = new Map();
+function ckExportRateLimited(key, nowMs) {
+  const windowMs = 60_000;
+  const max = 30;
+  const cur = ckExportHits.get(key);
+  if (!cur || cur.resetAt <= nowMs) {
+    ckExportHits.set(key, { count: 1, resetAt: nowMs + windowMs });
+    return false;
+  }
+  cur.count += 1;
+  return cur.count > max;
+}
+async function ckExportSavedEntries(kv2, nowMs) {
+  const { formatEtSlateDate } = await import("./site/court-kings/top-group.mjs");
+  const today = formatEtSlateDate(nowMs);
+  const index = await kv2.get("court-kings/scorecard/v1/index");
+  const dates = [...new Set([index?.dates, index?.archived, [today]].flatMap(list => (Array.isArray(list) ? list : [])))].filter(d => d >= today).sort();
+  const entries = [];
+  for (const date of dates) {
+    const doc = await kv2.get("court-kings/scorecard/v1/" + date);
+    if (Array.isArray(doc?.entries)) entries.push(...doc.entries);
+    if (Array.isArray(doc?.kingEntries)) entries.push(...doc.kingEntries);
+  }
+  return entries;
+}
+async function ckExportPicks(req, kv2, now) {
+  if (req.method !== "GET") return deny(405, "GET only");
+  const ip = String(req.headers.get("x-forwarded-for") || req.headers.get("x-nf-client-connection-ip") || "unknown").split(",")[0].trim().slice(0, 80) || "unknown";
+  if (ckExportRateLimited("export:" + ip, Number(now))) return deny(429, "Too many requests");
+  const want = ckExportApiKey();
+  const header = req.headers.get("authorization") || "";
+  const got = /^Bearer\s+/i.test(header) ? header.replace(/^Bearer\s+/i, "").trim() : "";
+  const bearerOk = ckExportKeyMatches(got, want);
+  let signatureOk = false;
+  if (!bearerOk) {
+    const { verifyExportSignature } = await import("./site/court-kings/export-picks.mjs");
+    signatureOk = verifyExportSignature({
+      timestamp: req.headers.get("x-export-timestamp"),
+      signature: req.headers.get("x-export-signature"),
+      verifyKey: process.env.EXPORT_VERIFY_KEY,
+      nowMs: Number(now),
+    });
+  }
+  if (!bearerOk && !signatureOk) return deny(401, "Unauthorized");
+  const svc = await getCkSlateService();
+  const testerCards = await ckResearchCards(kv2, now);
+  const base = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: false });
+  const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+  const stats = await getPlayerStats(kv2).catch(() => null);
+  const slate = await ckMemberKingSlate(kv2, base, now, stats).catch(() => base);
+  const [{ getWeekResults }, { replayAdditions }, { alignWeek }, { collectExportPicks }] = await Promise.all([
+    import("./site/court-kings/scorecard-server.mjs"),
+    import("./king-prop-replay.mjs"),
+    import("./weekly-access.mjs"),
+    import("./site/court-kings/export-picks.mjs"),
+  ]);
+  const snapshot = await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) });
+  const { settledHistory } = await readSignalHistory(kv2, Number(now));
+  const week = alignWeek(snapshot, settledHistory, Number(now));
+  const savedEntries = await ckExportSavedEntries(kv2, Number(now));
+  const body = collectExportPicks({ slate, statsData: stats, week, savedEntries, nowMs: Number(now) });
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json", "cache-control": "private, no-store" },
+  });
+}
 // Live +EV chat (8 Dec 2026 brief, section 3): live opportunities only, moderated.
 // Messages need a game the official NBA scoreboard shows in play; the score and clock are stamped by the server.
 var BLA_CHAT_KINDS = { lag: "Lagging line", timeout: "Timeout", break: "Break", score: "Score change" };
@@ -3932,9 +4010,20 @@ function ckMarkGuestScorecardCorsVary(req, response) {
 function ckApplyGuestScorecardCors(req, response) {
   ckMarkGuestScorecardCorsVary(req, response);
   const origin = ckGuestScorecardCorsOrigin(req);
-  if (origin) response.headers.set("Access-Control-Allow-Origin", origin);
+  if (origin) {
+    response.headers.set("Access-Control-Allow-Origin", origin);
+    if (response.headers.has("etag")) response.headers.set("Access-Control-Expose-Headers", "ETag");
+  }
   return response;
 }
+const ckPlaybookJsonBody = (shared, req, cacheControl = "public, max-age=20, stale-while-revalidate=100") => {
+  const headers = { "cache-control": cacheControl, etag: shared.name };
+  if (hasList(req?.headers?.get?.("if-none-match"), shared.name)) return new Response(null, { status: 304, headers });
+  const answer = new Response(shared.bytes, { status: 200, headers: { "content-type": "application/json", ...headers } });
+  ckSharedAnswers.set(answer, shared);
+  return answer;
+};
+let ckPlaybookIndexShared = null;
 async function ckPlaybookPublicSlate(kv2) {
   const svc = await getCkSlateService();
   return ckSharedSlate("public", async (again) => {
@@ -3947,9 +4036,28 @@ async function ckPlaybookPublicSlate(kv2) {
 async function handlePlaybookNba(req, kv2, url) {
   const route = url.pathname.replace(/^\/(\.netlify\/functions\/api|api)\/?/, "").replace(/\/+$/, "");
   const mod = await import("./site/court-kings/playbook-nba.mjs");
-  if (route === "playbook/nba") return json2(200, mod.PLAYBOOK_NBA_INDEX);
+  if (route === "playbook/nba") {
+    ckPlaybookIndexShared ??= namedList(mod.PLAYBOOK_NBA_INDEX);
+    return ckPlaybookJsonBody(ckPlaybookIndexShared, req, "public, max-age=60, stale-while-revalidate=300");
+  }
   if (route === "playbook/nba/portraits") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "playbook/nba/players") {
+    const wantedId = (url.searchParams.get("id") || "").trim();
+    const buildAllPlayers = async () => {
+      const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+      const stats = await getPlayerStats(kv2);
+      let espnPlayerIds = {};
+      try {
+        espnPlayerIds = (await ckPlaybookPublicSlate(kv2))?.espnPlayerIds || {};
+      } catch {
+        espnPlayerIds = {};
+      }
+      return mod.projectPlaybookPlayers(stats, { espnPlayerIds });
+    };
+    if (!wantedId) {
+      const shared = await ckSharedSlate("playbook-players", async () => buildAllPlayers());
+      return ckPlaybookJsonBody(shared, req);
+    }
     const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
     const stats = await getPlayerStats(kv2);
     let espnPlayerIds = {};
@@ -3958,12 +4066,39 @@ async function handlePlaybookNba(req, kv2, url) {
     } catch {
       espnPlayerIds = {};
     }
-    const body = mod.projectPlaybookPlayers(stats, { espnPlayerIds, id: url.searchParams.get("id") || "" });
-    if (url.searchParams.get("id") && !body.players.length) return deny(404, "Player not found");
-    return json2(200, body);
+    const body = mod.projectPlaybookPlayers(stats, { espnPlayerIds, id: wantedId });
+    if (!body.players.length) return deny(404, "Player not found");
+    return ckPlaybookJsonBody(namedList(body), req);
   }
   if (route === "playbook/nba/props") {
-    return json2(200, mod.projectPlaybookProps(await ckPlaybookPublicSlate(kv2)));
+    const shared = await ckSharedSlate("playbook-props", async (again) => {
+      const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+      const [slate, stats] = await Promise.all([
+        ckPlaybookPublicSlate(kv2),
+        getPlayerStats(kv2).catch(() => null),
+      ]);
+      const projected = mod.projectPlaybookProps(slate, { playerStats: stats });
+      if (!projected.props.length) again();
+      return projected;
+    });
+    return ckPlaybookJsonBody(shared, req);
+  }
+  if (route === "playbook/nba/pairs") {
+    const bankroll = Number(url.searchParams.get("bankroll") || 0);
+    const exposureFraction = Number(url.searchParams.get("exposure") || 0.2);
+    const milestoneEtaDays = Number(url.searchParams.get("etaDays") || 14);
+    const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+    const [slate, stats] = await Promise.all([
+      ckPlaybookPublicSlate(kv2),
+      getPlayerStats(kv2).catch(() => null),
+    ]);
+    const projected = mod.projectPlaybookProps(slate, { playerStats: stats });
+    const decision = mod.selectDisjointPlaybookPair(projected.props, {
+      bankroll: Number.isFinite(bankroll) ? bankroll : 0,
+      exposureFraction: Number.isFinite(exposureFraction) ? exposureFraction : 0.2,
+      milestoneEtaDays: Number.isFinite(milestoneEtaDays) ? milestoneEtaDays : 14,
+    });
+    return ckPlaybookJsonBody(namedList(decision), req);
   }
   return deny(404, "Unknown Playbook NBA route.");
 }
@@ -3975,7 +4110,7 @@ function ckGuestScorecardCorsPreflight(req) {
   if (origin && method === "GET") {
     headers["access-control-allow-origin"] = origin;
     headers["access-control-allow-methods"] = "GET, OPTIONS";
-    if (req.headers.get("access-control-request-headers")) headers["access-control-allow-headers"] = "Accept, Content-Type";
+    if (req.headers.get("access-control-request-headers")) headers["access-control-allow-headers"] = "Accept, Content-Type, If-None-Match";
   }
   return new Response(null, { status: 204, headers });
 }
@@ -5807,6 +5942,7 @@ async function handle(req, deps) {
     return json2(200, await ckTiffanyAiAlerts(kv2, now));
   }
   if (route === "bot/feed") return blaBotFeed(req, kv2, now);
+  if (route === "export/picks") return ckExportPicks(req, kv2, now);
   if (route === "forum/bot-moderate") return f2BotModerate(req, kv2, now);
   if (!user || !user.id) {
     if (m === "GET" && ckPublicApiRoute(route)) user = { id: "guest", email: null, roles: ["guest"] };

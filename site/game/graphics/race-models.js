@@ -5,7 +5,10 @@ import { ARRIVED } from "./arrived.js";
 import { glowCapPaint, glowCapShape } from "./glow-cap.js";
 
 export const HOME = "/art/race/";
-export const MODEL_RACERS = Object.freeze(["glow-cap", "nix-orbit", "zest-puffer", "hex-drift", "pip-pop"]);
+export const MODEL_RACERS = Object.freeze([
+  "glow-cap", "nix-orbit", "zest-puffer", "hex-drift", "pip-pop",
+  "bloop", "rimble", "pogo", "zippa", "munch", "bonk", "wobbles", "sprocket",
+]);
 const kept = new Map();
 let loader;
 export function loadShape(file, home = HOME, glow = 0.38) {
@@ -33,11 +36,14 @@ export async function dressRacer(id, rig, current, light = false) {
   } catch { return false; }
 }
 
-// Everyone else's kart: small ones first so the grid is right early, then the detailed ones where the phone can take them.
+// Everyone else's kart: small ones first so the grid is right early, then the detailed ones in parallel batches of 4 so 100-player grids stream fast.
 export async function dressField(install, isLight) {
   const put = async (tier, from, id) => { try { const s = await loadShape(`${from}/${id}`); install(id, tier, new THREE.Mesh(s.geometry, s.material)); } catch { /* the simple kart stays */ } };
   await Promise.all(MODEL_RACERS.map((id) => put("far", "far", id)));
-  for (const id of MODEL_RACERS) await put("full", isLight() ? "far" : "near", id);
+  for (let i = 0; i < MODEL_RACERS.length; i += 4) {
+    const from = isLight() ? "far" : "near";
+    await Promise.all(MODEL_RACERS.slice(i, i + 4).map((id) => put("full", from, id)));
+  }
 }
 
 // Pick-ups in the order the race numbers them: turtle, rocket, laser, token. Centred, and big enough to read at speed.
