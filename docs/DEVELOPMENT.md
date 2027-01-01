@@ -1,5 +1,13 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 1 Jan 2027 (private unplayed-picks export). Keep this file current: update it in the same PR as your change.
+
+## Private unplayed-picks export — 1 Jan 2027
+
+- `GET /api/export/picks` returns today's and upcoming unplayed King and Queen picks. It reuses the signed-in member slate (`ckMemberKingSlate`, `kingPropRows`, the v2 follow-up filter), Queen selection (`queenPicks`), and saved pending week results. Finals are left out.
+- The route requires `Authorization: Bearer <key>` compared in constant time with the Render env var `EXPORT_API_KEY`. Missing or wrong keys return 401. There is no CORS. Light rate limiting applies. Existing dashboard views, UI, and other endpoints are unchanged.
+- Set `EXPORT_API_KEY` on the Court Kingz Render web service (`bla-members-backup`) before callers can read the feed. Never commit the key.
+
 Last updated: 31 Dec 2026 (Playbook Today NBA stats, portraits and props feeds). Keep this file current: update it in the same PR as your change.
 
 ## Playbook Today NBA feeds — 31 Dec 2026
