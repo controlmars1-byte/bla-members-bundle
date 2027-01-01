@@ -1,0 +1,381 @@
+/* Player Scout Card — Court Kingz emerald/gold modal */
+.ck-scout-row {
+  cursor: pointer;
+}
+.ck-scout-row:hover,
+.ck-scout-row:focus-within {
+  background: rgba(52, 211, 153, 0.08);
+}
+.ck-scout-row:focus-visible,
+.ck-scout-open:focus-visible {
+  outline: 2px solid rgba(251, 191, 36, 0.85);
+  outline-offset: -2px;
+}
+.ck-scout-open {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ck-scout-hint {
+  margin: 0;
+  padding: 0.55rem 1.5rem 0.85rem;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #94a3b8;
+}
+
+#ck-scout-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 640;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+}
+#ck-scout-modal[hidden] {
+  display: none !important;
+}
+.ck-scout-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(3, 8, 6, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.ck-scout-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(560px, 100%);
+  max-height: min(92vh, 860px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 22px 22px 18px 18px;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.16), transparent 42%),
+    radial-gradient(circle at 90% 8%, rgba(245, 158, 11, 0.14), transparent 38%),
+    rgba(8, 16, 13, 0.96);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+}
+.ck-scout-dialog::-webkit-scrollbar { width: 6px; }
+.ck-scout-dialog::-webkit-scrollbar-thumb {
+  background: rgba(52, 211, 153, 0.35);
+  border-radius: 999px;
+}
+
+.ck-scout-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ck-scout-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.ck-scout-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 900;
+  font-size: 14px;
+  color: #042414;
+  overflow: hidden;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.18);
+}
+.ck-scout-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ck-scout-name {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 900;
+  line-height: 1.15;
+  word-break: break-word;
+}
+.ck-scout-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.ck-scout-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ck-scout-pill-rank {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fcd34d;
+}
+.ck-scout-pill-tier {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+}
+.ck-scout-pill-sample {
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  color: #fde68a;
+}
+.ck-scout-close {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 20, 0.9);
+  color: #e2e8f0;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ck-scout-close:hover {
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+}
+
+.ck-scout-body {
+  padding: 14px 16px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ck-scout-section-label {
+  margin: 0 0 8px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+.ck-scout-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ck-scout-stat {
+  min-width: 0;
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: rgba(2, 8, 6, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.ck-scout-stat span {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+.ck-scout-stat strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.05rem;
+  font-weight: 900;
+  line-height: 1.2;
+  word-break: break-word;
+}
+.ck-scout-pos { color: #34d399; }
+.ck-scout-neg { color: #fb7185; }
+.ck-scout-muted { color: #cbd5e1; }
+
+.ck-scout-wl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.ck-scout-wl i {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 900;
+}
+.ck-scout-wl .is-w {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+.ck-scout-wl .is-l {
+  background: rgba(244, 63, 94, 0.16);
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  color: #fda4af;
+}
+.ck-scout-wl .is-empty {
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  color: #64748b;
+}
+.ck-scout-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ck-scout-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(2, 8, 6, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+}
+.ck-scout-pick b {
+  font-weight: 800;
+  color: #f8fafc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ck-scout-pick em {
+  font-style: normal;
+  font-weight: 800;
+  color: #fcd34d;
+  font-variant-numeric: tabular-nums;
+}
+.ck-scout-pick .hit { color: #34d399; font-weight: 900; }
+.ck-scout-pick .miss { color: #fb7185; font-weight: 900; }
+.ck-scout-empty {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(2, 8, 6, 0.45);
+  border: 1px dashed rgba(148, 163, 184, 0.28);
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ck-scout-pattern {
+  display: grid;
+  gap: 8px;
+}
+.ck-scout-pattern-card {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(2, 8, 6, 0.5);
+  border: 1px solid rgba(52, 211, 153, 0.14);
+}
+.ck-scout-pattern-card h4 {
+  margin: 0 0 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #6ee7b7;
+}
+.ck-scout-pattern-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #e2e8f0;
+}
+.ck-scout-take {
+  border-color: rgba(251, 191, 36, 0.28);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(16, 185, 129, 0.08));
+}
+.ck-scout-take h4 { color: #fcd34d; }
+
+.ck-scout-foot {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 16px 16px;
+  background: linear-gradient(180deg, rgba(8, 16, 13, 0.72), rgba(8, 16, 13, 0.98) 36%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ck-scout-follow {
+  width: 100%;
+  min-height: 46px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%);
+  color: #042414;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 0 26px rgba(52, 211, 153, 0.35);
+}
+.ck-scout-follow.is-on {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  box-shadow: none;
+}
+.ck-scout-follow:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.ck-scout-follow-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+.ck-scout-follow-note a {
+  color: #6ee7b7;
+  font-weight: 800;
+  text-decoration: underline;
+}
+
+@media (min-width: 640px) {
+  #ck-scout-modal {
+    align-items: center;
+    padding: 24px;
+  }
+  .ck-scout-dialog {
+    border-radius: 24px;
+  }
+  .ck-scout-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ck-scout-head,
+  .ck-scout-body,
+  .ck-scout-foot {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
