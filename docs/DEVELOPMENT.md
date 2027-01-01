@@ -8,6 +8,16 @@ Last updated: 1 Jan 2027 (private unplayed-picks export). Keep this file current
 - The route accepts either `Authorization: Bearer <key>` compared in constant time with `EXPORT_API_KEY`, or `X-Export-Timestamp` (unix ms) plus `X-Export-Signature` (base64 Ed25519 signature over `${timestamp}\nGET\n/api/export/picks`) verified against `EXPORT_VERIFY_KEY`. `EXPORT_VERIFY_KEY` is an Ed25519 public key in SPKI PEM or base64. Timestamps more than 5 minutes off are rejected. Missing or wrong auth returns 401. There is no CORS. Light rate limiting still returns 429. Existing dashboard views, UI, and other endpoints are unchanged.
 - Set `EXPORT_API_KEY` and/or `EXPORT_VERIFY_KEY` on the Court Kingz Render web service (`bla-members-backup`) before callers can read the feed. Never commit `EXPORT_API_KEY`.
 
+Last updated: 31 Dec 2026 (Sign-in Top 15 Ladder Challenge and Professional Bettors boards). Keep this file current: update it in the same PR as your change.
+
+## Sign-in Top 15 leaderboards — 31 Dec 2026
+
+- `/sign-in` serves the street sign-in page in `site/sign-in.html`. Guest `/` links to `/sign-in`.
+- Under the Sign In panel, after **Sign in with Whop** and the existing email form, the page now shows live **Ladder Challenge** and **Professional Bettors** Top 15 previews. The Ladder Challenge board is the same public ladder ranking previously called Rocket Ladder.
+- Rows come from `GET /api/public/leaderboards` (`ladderLeaders` and `progress`). Signed-out visitors get the guest public projection only: display name, rank, strike, units, and ladder wins/runs. No emails, member ids, or demo padding.
+- Empty boards stay empty with a short status line. The Sign in with Whop button, email/username form, Google/Apple/Email Whop links, and Forgot password stay in place.
+- Guest `/` keeps its current public page from `main`. `/bot` keeps Top 5. `/challenge-center` keeps the Top 10 preview removal from `main`.
+
 Last updated: 31 Dec 2026 (Playbook Today NBA stats, portraits and props feeds). Keep this file current: update it in the same PR as your change.
 
 ## Playbook Today NBA feeds — 31 Dec 2026
