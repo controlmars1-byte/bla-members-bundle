@@ -426,3 +426,137 @@ export function projectPlaybookProps(slate, { playerStats = null } = {}) {
     },
   };
 }
+
+const MIN_PAIR_DECIMAL_ODDS = 1.10;
+
+function normPairToken(value) {
+  return String(value ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+export function resolveRecordedPlaybookOdds(leg) {
+  if (!leg || typeof leg !== 'object') return null;
+  if (leg.synthetic === true || leg.inferred === true || leg.sample === true || leg.isSample === true) return null;
+  const direct = num(leg.decimalOdds ?? leg.odds);
+  if (direct !== null && direct >= MIN_PAIR_DECIMAL_ODDS) return Math.round(direct * 1000) / 1000;
+  if (leg.americanOdds != null && leg.americanOdds !== '') {
+    const am = Number(String(leg.americanOdds).trim().replace(/^\+/, ''));
+    if (!Number.isFinite(am) || (am > -101 && am < 100)) return null;
+    const dec = am > 0 ? 1 + am / 100 : 1 + 100 / Math.abs(am);
+    return dec >= MIN_PAIR_DECIMAL_ODDS ? Math.round(dec * 1000) / 1000 : null;
+  }
+  return null;
+}
+
+function extractPlaybookLegTeams(leg) {
+  const out = new Set();
+  for (const raw of [leg.team, leg.opp, leg.opponent, leg.home, leg.away]) {
+    const t = normPairToken(raw);
+    if (t) out.add(t);
+  }
+  const gk = str(leg.gameKey);
+  if (/^[A-Za-z]{2,4}-[A-Za-z]{2,4}$/.test(gk)) {
+    const [away, home] = gk.split('-');
+    if (away) out.add(normPairToken(away));
+    if (home) out.add(normPairToken(home));
+  }
+  return out;
+}
+
+function extractPlaybookLegGame(leg) {
+  if (leg.espnGameId) return `espn:${normPairToken(leg.espnGameId)}`;
+  if (leg.gameId) return `gid:${normPairToken(leg.gameId)}`;
+  if (leg.gameKey) return `gk:${normPairToken(leg.gameKey)}`;
+  if (leg.game) return `g:${normPairToken(leg.game)}`;
+  const teams = [...extractPlaybookLegTeams(leg)].sort();
+  return teams.length >= 2 ? `matchup:${teams.join('|')}` : '';
+}
+
+export function validatePlaybookStrictPair(legs) {
+  if (!Array.isArray(legs) || legs.length !== 2) {
+    return { ok: false, reason: 'INVALID_LEG_COUNT', defects: ['A strict pair requires exactly 2 legs.'], combinedDecimalOdds: null };
+  }
+  const defects = [];
+  const decA = resolveRecordedPlaybookOdds(legs[0]);
+  const decB = resolveRecordedPlaybookOdds(legs[1]);
+  if (decA === null) defects.push('LEG_1_MISSING_OR_INVALID_RECORDED_ODDS');
+  if (decB === null) defects.push('LEG_2_MISSING_OR_INVALID_RECORDED_ODDS');
+
+  const pA = normPairToken(legs[0]?.nbaPlayerId ?? legs[0]?.espnPlayerId ?? legs[0]?.playerId ?? legs[0]?.player);
+  const pB = normPairToken(legs[1]?.nbaPlayerId ?? legs[1]?.espnPlayerId ?? legs[1]?.playerId ?? legs[1]?.player);
+  if (!pA || !pB) defects.push('MISSING_PLAYER_IDENTITY');
+  else if (pA === pB) defects.push(`DUPLICATE_PLAYER:${pA}`);
+
+  const gA = extractPlaybookLegGame(legs[0] || {});
+  const gB = extractPlaybookLegGame(legs[1] || {});
+  if (!gA || !gB) defects.push('MISSING_GAME_IDENTITY');
+  else if (gA === gB) defects.push(`DUPLICATE_GAME:${gA}`);
+
+  const teamsA = extractPlaybookLegTeams(legs[0] || {});
+  const teamsB = extractPlaybookLegTeams(legs[1] || {});
+  if (!teamsA.size || !teamsB.size) defects.push('MISSING_TEAM_METADATA');
+  else {
+    for (const t of teamsA) {
+      if (teamsB.has(t)) defects.push(`DUPLICATE_OR_OPPONENT_TEAM:${t}`);
+    }
+  }
+
+  if (defects.length) return { ok: false, reason: defects[0], defects, combinedDecimalOdds: null };
+  return {
+    ok: true,
+    reason: null,
+    defects: [],
+    combinedDecimalOdds: Math.round(decA * decB * 100) / 100,
+    legDecimalOdds: [decA, decB],
+  };
+}
+
+export function selectDisjointPlaybookPair(props = [], { bankroll = 0, exposureFraction = 0.2, milestoneEtaDays = 14 } = {}) {
+  const candidates = (Array.isArray(props) ? props : [])
+    .filter(row => row && resolveRecordedPlaybookOdds(row) !== null)
+    .slice()
+    .sort((a, b) => (num(b.score) ?? 0) - (num(a.score) ?? 0));
+
+  for (let i = 0; i < candidates.length; i++) {
+    for (let j = i + 1; j < candidates.length; j++) {
+      const check = validatePlaybookStrictPair([candidates[i], candidates[j]]);
+      if (check.ok) {
+        const safeBankroll = num(bankroll) && bankroll > 0 ? bankroll : 0;
+        const safeExp = num(exposureFraction) && exposureFraction > 0 && exposureFraction <= 1 ? exposureFraction : 0.2;
+        const stakeDollars = safeBankroll > 0 ? Math.round(safeBankroll * safeExp * 100) / 100 : 0;
+        return {
+          ok: true,
+          guest: true,
+          public: true,
+          sport: 'nba',
+          action: 'PAIR_READY',
+          noBet: false,
+          reason: null,
+          combinedDecimalOdds: check.combinedDecimalOdds,
+          stakeDollars,
+          adjustedMilestoneEtaDays: Number.isFinite(milestoneEtaDays) ? milestoneEtaDays : 14,
+          pair: [candidates[i], candidates[j]],
+        };
+      }
+    }
+  }
+
+  const baseEta = Number.isFinite(milestoneEtaDays) ? milestoneEtaDays : 14;
+  return {
+    ok: true,
+    guest: true,
+    public: true,
+    sport: 'nba',
+    action: 'NO_BET',
+    noBet: true,
+    reason: candidates.length === 0 ? 'MISSING_FEED_DATA' : 'NO_DISJOINT_GAME_PAIR',
+    combinedDecimalOdds: null,
+    stakeDollars: 0,
+    adjustedMilestoneEtaDays: baseEta + 1,
+    pair: null,
+  };
+}

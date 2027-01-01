@@ -87,6 +87,7 @@
       celebration = attachCelebration(box);
       updatePresentation();
     }).catch(() => {});
+    import('/gemini/poker-stage.js').then((m) => m.warmupPokerStage?.(1)).catch(() => {});
     box.addEventListener('close', () => { open = false; dropStage(); updatePresentation(); clearTimeout(wait); send({ t: 'leave' }); const s = sock; sock = null; setTimeout(() => s?.close(), 150); table = lobby = null; opener?.focus?.(); });
   }
   function connect() {
