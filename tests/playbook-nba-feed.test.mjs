@@ -47,15 +47,52 @@ test('player and prop projections keep public card fields and drop private resea
     id: 'p1', player: 'Nikola Jokic', team: 'DEN', opp: 'LAL', game: 'DEN @ LAL', gameKey: 'DEN-LAL',
     espnGameId: '401000001', espnPlayerId: '3112335', market: 'pts', marketLabel: 'Points', side: 'over',
     line: 26.5, decimalOdds: 1.9, americanOdds: '-110', bookmaker: 'DraftKings', tipISO: '2026-12-31T03:00:00.000Z',
-    score: 91, breakdown: { hidden: true }, coinEligible: true, source: 'AI Watching',
-    logs: [{ date: '12/29', opp: 'MEM', minutes: 34, stat: 31, secret: true }],
-    queenAltLine: { line: 18.5, side: 'over', decimalOdds: 1.4, americanOdds: '-250', source: 'BALLDONTLIE' },
+    position: 'C', dvpRank: 26, dvpAllowed: 25.4, score: 91, isScoringMarket: true, zoneMode: 'all',
+    breakdown: {
+      hidden: true,
+      defenseAvailable: true, defensePts: 4.5,
+      paceAvailable: true, teamPace: 98.2, oppPace: 102.4, gamePace: 100.3, paceChange: 2.1, pacePts: 2.2, projectedStatDelta: 0.6,
+      zonesAvailable: true, zonesSkipped: false, zonePts: 3.1, zoneAttempts: 42,
+    },
+    zones: {
+      rim: { fga: 22, oppFgPct: 68.5, oppRank: 27 },
+      paint: { fga: 12, oppFgPct: 45.2, oppRank: 20 },
+      midRange: { fga: 8, oppFgPct: 41.0, oppRank: 15 },
+    },
+    nbaStats: {
+      nbaPlayerId: 203999, gp: 10, seasonMarketAvg: 28.0, seasonMpg: 34.0, seasonMpgDisplay: '34.0',
+      recentMpg: 36.5, deltaMpg: 2.5, isFullLast5: true, roleRising: true, roleFalling: false, smallSample: false,
+    },
+    coinEligible: true, source: 'AI Watching',
+    logs: [
+      { date: '12/29', opp: 'MEM', minutes: 34, stat: 31, secret: true },
+      { date: '12/27', opp: 'PHX', minutes: 36, stat: 29 },
+      { date: '12/25', opp: 'GSW', minutes: 35, stat: 24 },
+    ],
+    queenAltLine: { line: 18.5, side: 'over', decimalOdds: 1.4, americanOdds: '-250', bookmaker: 'Sportsbet', reductionPct: 30, source: 'BALLDONTLIE' },
+    queenAltMedium: { line: 22.5, side: 'over', decimalOdds: 1.62, americanOdds: '-161', bookmaker: 'DraftKings' },
   });
   assert.equal(prop.line, 26.5);
   assert.equal(prop.headshotPath, '/api/playbook/nba/portraits?id=3112335');
   assert.equal(prop.portraitPath, '/court-kings/heads/203999-jokic-hoodie.bc3ab7464debaecb.webp');
   assert.deepEqual(prop.queenAltLine, { line: 18.5, side: 'over', decimalOdds: 1.4, americanOdds: '-250' });
-  assert.equal('score' in prop, false);
+  assert.equal(prop.score, 91);
+  assert.deepEqual(prop.matchupGrade, { label: 'A', tone: 'open' });
+  assert.equal(prop.dvpRank, 26);
+  assert.equal(prop.dvpAllowed, 25.4);
+  assert.equal(prop.pace?.speed, 'Faster');
+  assert.equal(prop.pace?.teamPace, 98.2);
+  assert.equal(prop.shotZones?.topZone?.id, 'rim');
+  assert.equal(prop.shotZones?.topZone?.sharePct, 52);
+  assert.equal(prop.seasonAvg, 28);
+  assert.equal(prop.last7Avg, 28);
+  assert.equal(prop.playingTime?.seasonMpgDisplay, '34.0');
+  assert.deepEqual(prop.hitRates?.l5, { hits: 2, decisions: 3, pct: 67 });
+  assert.equal(prop.thingsToKnow.length, 3);
+  assert.ok(prop.understanding.length >= 2);
+  assert.equal(prop.altLines?.low?.line, 18.5);
+  assert.equal(prop.altLines?.low?.bookmaker, 'Sportsbet');
+  assert.equal(prop.altLines?.medium?.line, 22.5);
   assert.equal('breakdown' in prop, false);
   assert.equal('source' in prop, false);
   assert.equal('coinEligible' in prop, false);
