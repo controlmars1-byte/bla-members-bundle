@@ -3932,9 +3932,20 @@ function ckMarkGuestScorecardCorsVary(req, response) {
 function ckApplyGuestScorecardCors(req, response) {
   ckMarkGuestScorecardCorsVary(req, response);
   const origin = ckGuestScorecardCorsOrigin(req);
-  if (origin) response.headers.set("Access-Control-Allow-Origin", origin);
+  if (origin) {
+    response.headers.set("Access-Control-Allow-Origin", origin);
+    if (response.headers.has("etag")) response.headers.set("Access-Control-Expose-Headers", "ETag");
+  }
   return response;
 }
+const ckPlaybookJsonBody = (shared, req, cacheControl = "public, max-age=20, stale-while-revalidate=100") => {
+  const headers = { "cache-control": cacheControl, etag: shared.name };
+  if (hasList(req?.headers?.get?.("if-none-match"), shared.name)) return new Response(null, { status: 304, headers });
+  const answer = new Response(shared.bytes, { status: 200, headers: { "content-type": "application/json", ...headers } });
+  ckSharedAnswers.set(answer, shared);
+  return answer;
+};
+let ckPlaybookIndexShared = null;
 async function ckPlaybookPublicSlate(kv2) {
   const svc = await getCkSlateService();
   return ckSharedSlate("public", async (again) => {
@@ -3947,9 +3958,28 @@ async function ckPlaybookPublicSlate(kv2) {
 async function handlePlaybookNba(req, kv2, url) {
   const route = url.pathname.replace(/^\/(\.netlify\/functions\/api|api)\/?/, "").replace(/\/+$/, "");
   const mod = await import("./site/court-kings/playbook-nba.mjs");
-  if (route === "playbook/nba") return json2(200, mod.PLAYBOOK_NBA_INDEX);
+  if (route === "playbook/nba") {
+    ckPlaybookIndexShared ??= namedList(mod.PLAYBOOK_NBA_INDEX);
+    return ckPlaybookJsonBody(ckPlaybookIndexShared, req, "public, max-age=60, stale-while-revalidate=300");
+  }
   if (route === "playbook/nba/portraits") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "playbook/nba/players") {
+    const wantedId = (url.searchParams.get("id") || "").trim();
+    const buildAllPlayers = async () => {
+      const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+      const stats = await getPlayerStats(kv2);
+      let espnPlayerIds = {};
+      try {
+        espnPlayerIds = (await ckPlaybookPublicSlate(kv2))?.espnPlayerIds || {};
+      } catch {
+        espnPlayerIds = {};
+      }
+      return mod.projectPlaybookPlayers(stats, { espnPlayerIds });
+    };
+    if (!wantedId) {
+      const shared = await ckSharedSlate("playbook-players", async () => buildAllPlayers());
+      return ckPlaybookJsonBody(shared, req);
+    }
     const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
     const stats = await getPlayerStats(kv2);
     let espnPlayerIds = {};
@@ -3958,17 +3988,39 @@ async function handlePlaybookNba(req, kv2, url) {
     } catch {
       espnPlayerIds = {};
     }
-    const body = mod.projectPlaybookPlayers(stats, { espnPlayerIds, id: url.searchParams.get("id") || "" });
-    if (url.searchParams.get("id") && !body.players.length) return deny(404, "Player not found");
-    return json2(200, body);
+    const body = mod.projectPlaybookPlayers(stats, { espnPlayerIds, id: wantedId });
+    if (!body.players.length) return deny(404, "Player not found");
+    return ckPlaybookJsonBody(namedList(body), req);
   }
   if (route === "playbook/nba/props") {
+    const shared = await ckSharedSlate("playbook-props", async (again) => {
+      const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+      const [slate, stats] = await Promise.all([
+        ckPlaybookPublicSlate(kv2),
+        getPlayerStats(kv2).catch(() => null),
+      ]);
+      const projected = mod.projectPlaybookProps(slate, { playerStats: stats });
+      if (!projected.props.length) again();
+      return projected;
+    });
+    return ckPlaybookJsonBody(shared, req);
+  }
+  if (route === "playbook/nba/pairs") {
+    const bankroll = Number(url.searchParams.get("bankroll") || 0);
+    const exposureFraction = Number(url.searchParams.get("exposure") || 0.2);
+    const milestoneEtaDays = Number(url.searchParams.get("etaDays") || 14);
     const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
     const [slate, stats] = await Promise.all([
       ckPlaybookPublicSlate(kv2),
       getPlayerStats(kv2).catch(() => null),
     ]);
-    return json2(200, mod.projectPlaybookProps(slate, { playerStats: stats }));
+    const projected = mod.projectPlaybookProps(slate, { playerStats: stats });
+    const decision = mod.selectDisjointPlaybookPair(projected.props, {
+      bankroll: Number.isFinite(bankroll) ? bankroll : 0,
+      exposureFraction: Number.isFinite(exposureFraction) ? exposureFraction : 0.2,
+      milestoneEtaDays: Number.isFinite(milestoneEtaDays) ? milestoneEtaDays : 14,
+    });
+    return ckPlaybookJsonBody(namedList(decision), req);
   }
   return deny(404, "Unknown Playbook NBA route.");
 }
@@ -3980,7 +4032,7 @@ function ckGuestScorecardCorsPreflight(req) {
   if (origin && method === "GET") {
     headers["access-control-allow-origin"] = origin;
     headers["access-control-allow-methods"] = "GET, OPTIONS";
-    if (req.headers.get("access-control-request-headers")) headers["access-control-allow-headers"] = "Accept, Content-Type";
+    if (req.headers.get("access-control-request-headers")) headers["access-control-allow-headers"] = "Accept, Content-Type, If-None-Match";
   }
   return new Response(null, { status: 204, headers });
 }
