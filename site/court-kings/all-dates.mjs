@@ -16,7 +16,9 @@ function newest(days, pick) {
 /** days: graded days, newest first. */
 export function latestResults(days, availableDates) {
   const signalsBreakdown = Object.fromEntries(SHOWN.map(k => [k, { available: days.some(d => d.signalsBreakdown?.[k]?.available), signal: k, ...newest(days, d => d.signalsBreakdown?.[k]?.allResults) }]));
-  return { ok: true, slateDate: ALL_DATES, availableDates, archivedDates: [], missingSnapshotGames: [], signalsAvailable: true, signalsBreakdown, ...newest(days, d => d.allResults) };
+  const lane = days.filter(d => d.queenV2);
+  const queenV2 = lane.length ? { label: 'Queen V2', status: lane.every(d => d.queenV2.status === 'evaluated') ? 'evaluated' : 'unknown', ...newest(lane, d=>d.queenV2.allResults) } : null;
+  return { ...(queenV2 ? { queenV2 } : {}), ok: true, slateDate: ALL_DATES, availableDates, archivedDates: [], missingSnapshotGames: [], signalsAvailable: true, signalsBreakdown, ...newest(days, d => d.allResults) };
 }
 /** Reads days newest first, a few at a time, and stops once every list is full. */
 export async function readLatestResults(dates, readDay, atOnce = 4) {
