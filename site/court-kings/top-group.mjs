@@ -404,13 +404,14 @@ export function freezePregameQualifyingProps({
   // V3 is separate from every existing King's denominator, even when one
   // offer qualifies under two rule versions. Only genuine server pre-tip IDs.
   const v3 = new Map(savedKingV3.map(r=>[r.snapshotKey,r]));
-  for (const r of kingV3PropRows(slate,nowMs)) {
+  const v3FreezeMs=Math.max(nowMs,Number(slate.kingProps?.v3?.evaluatedAt)||nowMs);
+  for (const r of kingV3PropRows(slate,v3FreezeMs)) {
     const gameKey=String(r.gameKey||r.game||'').trim().toUpperCase();
     const phase=gameStatesByKey?.get(gameKey)||r.gameState;
     if (!gameKey || (phase && phase!=='pre')) continue;
     const key='king-v3:'+buildScorecardSnapshotKey(r);
     if (v3.has(key)) continue;
-    v3.set(key,{snapshotKey:key,id:r.id||key,frozenAt:new Date(nowMs).toISOString(),tipISO:r.tipISO,
+    v3.set(key,{snapshotKey:key,id:r.id||key,frozenAt:new Date(v3FreezeMs).toISOString(),tipISO:r.tipISO,
       gameKey,game:r.game||gameKey,espnGameId:r.espnGameId||null,espnPlayerId:r.espnPlayerId||null,
       player:r.player,playerKey:r.playerKey||cleanPlayerKey(r.player),team:r.team,opp:r.opp,
       market:'pts',marketLabel:'Points',side:'over',line:r.line,kingV3Stamp:'King V3',
