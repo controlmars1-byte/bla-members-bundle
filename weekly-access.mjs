@@ -6,7 +6,7 @@ export function premiumAccess({admin=false, legacy=false, plan, proof, now=Date.
   return Boolean(plan && proof?.planId === plan && proof.active === true &&
     ['active','trialing'].includes(proof.status) && Number.isSafeInteger(proof.until) && now < proof.until);
 }
-const restricted = /^(?:kingProps?|kingSignal|kingIds?|isKingSignal|isQueenAltLine|isAltLine|queenAlt.*|altLines?|altLineProps|bdlAlt.*|alternateLines?|premiumSignals?|regularQueenIds)$/i;
+const restricted = /^(?:kingProps?|kingSignal|kingIds?|kingV3.*|king3PM.*|kingBoxStamp|isKingSignal|isQueenAltLine|isAltLine|queenAlt.*|altLines?|altLineProps|bdlAlt.*|alternateLines?|premiumSignals?|regularQueenIds)$/i;
 export function standardSlate(slate, queenIds = []) {
   const clean = obj => {
     if (!obj || typeof obj !== 'object') return obj;
@@ -90,7 +90,8 @@ export async function freeResults(doc,now,read=lookup) {
 export async function freeWeek(doc,now,read=lookup) {
   const [kingHistory,queenHistory]=await Promise.all([doc.kingHistory,doc.queenHistory].map(rows=>visibleRows(rows,now,read)));
   const pendingToday=[...kingHistory,...queenHistory].filter(r=>r.grade==='pending'&&r.date===formatEtSlateDate(now)).length;
-  return {...doc,kingHistory,queenHistory,pendingToday};
+  const {kingV3History, king3PMHistory, kingV3, king3PM, ...open} = doc;
+  return {...open,kingHistory,queenHistory,pendingToday};
 }
 
 // Use the exact public history for live percentages. Keep private pending rows

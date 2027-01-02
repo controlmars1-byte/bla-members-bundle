@@ -1,5 +1,5 @@
 import { mediumFor, mediumId, asAltSelection } from './prop-choices.mjs';
-import { kingPropRows } from './king-props.mjs';
+import { kingPropRows, kingBoxRows, kingBoxLabel } from './king-props.mjs';
 
 import { resolveDefaultProp } from './default-prop-preview.mjs';
 import { paceMeterView } from './pace-meter.mjs';
@@ -1016,6 +1016,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         hits: Array.isArray(data.hits) ? data.hits : [],
         allResults: Array.isArray(data.allResults) ? data.allResults : [],
         summary: data.summary || null,
+        kingV3: data.kingV3,
+        king3PM: data.king3PM,
         settledHistory: data.settledHistory,
         signalsBreakdown: data.signalsBreakdown,
       });
@@ -1322,8 +1324,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return { ranked: picks, diagnostics, ds };
     }
     if (state.kingSignal) {
-      const picks = visibleRanked.filter(r => r.side === 'over' && r.market === 'pts' && !isAltListRow(r) && ds.kingIds.has(r.id));
-      ds.signalIds = ds.kingIds;
+      const picks = canSeePremium() ? kingBoxRows(visibleRanked, ds.kingIds, state.slate, ds.now.getTime()) : [];
+      ds.signalIds = new Set(picks.map(r => r.id));
       return { ranked: picks, diagnostics, ds };
     }
     if (state.reboundSignal || state.blockSignal || state.stealSignal) {
@@ -1828,7 +1830,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </div>
         </div>
         <div class="cks-b3-line">
-          <span><span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'Under' : 'Over'} ${r.line}</span> ${esc(beginnerMarketLabel(r.market, r.marketLabel))}</span>
+          <span><span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'Under' : 'Over'} ${r.line}</span> ${esc(kingBoxLabel(r, beginnerMarketLabel(r.market, r.marketLabel)))}</span>
           ${price ? `<b>${esc(price)}</b>` : ''}
         </div>
         ${rowAltLine(r)}
@@ -3553,7 +3555,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               </div>
               <div class="cks-prop-line">
                 <span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'U' : 'O'}</span>
-                ${r.line} ${esc(r.marketLabel)}
+                ${r.line} ${esc(kingBoxLabel(r, r.marketLabel))}
                 ${priceLabel ? ` · <b>${proOddsHtml(r, priceLabel)}</b>` : ''}
               </div>
               ${rowAltLine(r)}
@@ -3610,7 +3612,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               </div>
               <div class="cks-prop-line">
                 <span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'Under' : 'Over'} ${r.line}</span>
-                ${esc(r.marketLabel)} · <b>${proOddsHtml(r, priceLabel)}</b>
+                ${esc(kingBoxLabel(r, r.marketLabel))} · <b>${proOddsHtml(r, priceLabel)}</b>
                 ${rowAltLine(r)}
               </div>
               ${rowContextHtml}
