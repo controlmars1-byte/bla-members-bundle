@@ -37,6 +37,8 @@ const work = mkdtempSync(join(tmpdir(), "bla-public-"));
 writeFileSync(join(work, "server.mjs"), readFileSync(join(ROOT, "server.mjs"), "utf8"));
 symlinkSync(join(ROOT, "site"), join(work, "site"));
 symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
+// Mirror the new optional server dependency in the isolated fixture, even when default-off.
+symlinkSync(join(ROOT, "propline-nba-ingestion.mjs"), join(work, "propline-nba-ingestion.mjs"));
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   SESSION_SECRET: randomBytes(36).toString("base64url"),

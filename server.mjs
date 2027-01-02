@@ -2752,8 +2752,9 @@ const ckJsonBody = (shared, req) => {
 };
 async function getCkSlateService() {
   if (!ckSlateServicePromise) {
-    ckSlateServicePromise = import("./site/court-kings/pipeline.mjs").then(m =>
+    ckSlateServicePromise = Promise.all([import("./site/court-kings/pipeline.mjs"), import("./propline-nba-ingestion.mjs")]).then(([m, pl]) =>
       m.createCourtKingsSlateService({
+        loadSupplementalAlt: pl.createPropLineNbaSource(),
         onAltLinesUpdated: () => {
           lists.changed();
           try { ckBumpLive("props"); } catch {}

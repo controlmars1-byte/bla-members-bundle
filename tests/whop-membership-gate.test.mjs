@@ -17,6 +17,8 @@ const work = mkdtempSync(join(tmpdir(), "bla-whop-gate-"));
 writeFileSync(join(work, "server.mjs"), readFileSync(join(ROOT, "server.mjs"), "utf8"));
 symlinkSync(join(ROOT, "site"), join(work, "site"));
 symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
+// Mirror the optional server dependency in this isolated fixture.
+symlinkSync(join(ROOT, "propline-nba-ingestion.mjs"), join(work, "propline-nba-ingestion.mjs"));
 const WEBHOOK_SECRET = "ws_test_court_kingz_membership_gate_secret";
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),

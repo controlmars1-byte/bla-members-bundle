@@ -169,6 +169,11 @@ function projectAltQuote(value, { includeExtra = false } = {}) {
   if (includeExtra) {
     const bookmaker = str(value.bookmaker).trim();
     if (bookmaker) out.bookmaker = bookmaker;
+    if (value.source === 'PropLine' && ['alternate','milestone'].includes(value.sourceLineType) && Number.isFinite(Date.parse(value.quotedAt))) {
+      out.source = 'PropLine';
+      out.sourceLineType = value.sourceLineType;
+      out.quotedAt = value.quotedAt;
+    }
     const reductionPct = num(value.reductionPct);
     if (reductionPct !== null) out.reductionPct = reductionPct;
   }
