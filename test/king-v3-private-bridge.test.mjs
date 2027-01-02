@@ -6,14 +6,14 @@ import { choosePinnedModuleBytes } from '../king-v3-bridge.mjs';
 import { createKingFeed } from '../king-prop-feed.mjs';
 import { dayNumber } from '../king-prop-rule.mjs';
 import { freezePregameQualifyingProps, gradeScorecardSnapshot } from '../site/court-kings/top-group.mjs';
-import { standardSlate, freeResults } from '../weekly-access.mjs';
+import { standardSlate, freeResults, freeWeek } from '../weekly-access.mjs';
 import { guestSettledScorecard } from '../site/court-kings/guest-settled-view.mjs';
 
 import { finalLineups, retainHistory, retainPairs, retainRegularInputs, observedRegular } from '../regular-observations.mjs';
 import { currentStarter } from '../king-prop-feed.mjs';
 import { kingBoxRows, kingBoxLabel, kingPropRows } from '../site/court-kings/king-props.mjs';
-import { renderPropScorecardHtml } from '../site/court-kings/scorecard.js';
-import { syncPregameScorecardToKv } from '../site/court-kings/scorecard-server.mjs';
+import { renderPropScorecardHtml, kingDisplayRows } from '../site/court-kings/scorecard.js';
+import { syncPregameScorecardToKv, getWeekResults } from '../site/court-kings/scorecard-server.mjs';
 import { latestResults } from '../site/court-kings/all-dates.mjs';
 const now=Date.parse('2027-01-02T20:00:00Z'), today='2027-01-02', tipISO='2027-01-03T00:30:00Z';
 const row={id:'regular',playerKey:'syntheticexample',bookmaker:'demo',decimalOdds:1.91,score:81,player:'Synthetic Example',espnPlayerId:'10',espnGameId:'20',market:'pts',line:18.5,side:'over',dvpRank:30,logs:[22,23,24,25,26].map((stat,i)=>({stat,minutes:30,date:'12/'+(30-i)})),
@@ -210,4 +210,42 @@ test('fixed digest enforces secret source integrity and source consistency',()=>
   assert.equal(choosePinnedModuleBytes(null,encoded+'!',digest),null);
   assert.equal(choosePinnedModuleBytes(null,encoded,'0'.repeat(64)),null);
   assert.equal(choosePinnedModuleBytes(null,undefined,digest),null);
+});
+
+test('display deduplicates only identical offers, retaining all stamps and source records',()=>{
+  const orig={...row,signals:['King'],grade:'hit',kingRule:'court-v2'};
+  const lanes=[{...orig,kingV3Stamp:'King V3'},{...triple,king3PMStamp:'King 3PM',grade:'miss'}];
+  const baseline=structuredClone([orig,...lanes]);
+  const rows=kingDisplayRows([orig],[...lanes,...lanes]);
+  assert.equal(rows.length,2);
+  assert.equal(rows[0].kingRule,'court-v2');
+  assert.equal(rows[0].kingSecondary,'king-v3');
+  assert.equal(rows[1].kingRule,'king-3pm');
+  assert.deepEqual([orig,...lanes],baseline);
+  assert.equal(kingDisplayRows([orig],[{...lanes[0],line:17.5}]).length,2);
+  assert.equal(kingDisplayRows([orig],[{...lanes[0],side:'under'}]).length,1);
+  assert.equal(kingDisplayRows([orig],[{...lanes[0],espnGameId:88}]).length,2);
+});
+test('member week and dated views share stamps without duplicating a line, public week stays intact',async()=>{
+  const slate=await get();
+  const doc=freezePregameQualifyingProps({slate,nowMs:now});
+  const kv={get:async k=>k.endsWith('/index')?{dates:[today]}:doc};
+  const opt={kv,replayAdditions:()=>[],nowMs:now,fetchImpl:async()=>Response.json({events:[]})};
+  const ordinary=await getWeekResults(opt),member=await getWeekResults({...opt,includeIndependentKings:true});
+  assert.equal(ordinary.kingV3History,undefined);
+  assert.equal(ordinary.king3PMHistory,undefined);
+  assert.equal(member.kingV3History.length,1);
+  assert.equal(member.king3PMHistory.length,1);
+  assert.deepEqual(member.kingHistory,ordinary.kingHistory);
+  assert.deepEqual(member.signals,ordinary.signals);
+  const initial=structuredClone(member),grade=gradeScorecardSnapshot(doc,new Map());
+  const html=renderPropScorecardHtml({scorecardData:grade,week:member,selectedSignal:'King'});
+  assert.equal(html.match(/data-king-result/g)?.length,2);
+  assert.match(html,/King V3/);assert.match(html,/King 3PM/);
+  assert.match(html,/Court v2/);
+  assert.deepEqual(member,initial);
+  const free=await freeWeek(member,now,async()=>null);
+  assert.equal(free.kingV3History,undefined);assert.equal(free.king3PMHistory,undefined);
+  assert.doesNotMatch(JSON.stringify(free),/kingV3Stamp|king3PMStamp/);
+  assert.deepEqual(await getWeekResults(opt),ordinary);
 });

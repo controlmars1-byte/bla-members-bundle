@@ -458,21 +458,24 @@ const tally = rows => {
 };
 const zero = Object.freeze({ hits: 0, misses: 0 });
 const add = (a, b) => ({ hits: a.hits + b.hits, misses: a.misses + b.misses });
-export async function getWeekResults({ kv, replayAdditions, fetchImpl = globalThis.fetch, nowMs = Date.now() } = {}) {
+export async function getWeekResults({ kv, replayAdditions, includeIndependentKings = false, fetchImpl = globalThis.fetch, nowMs = Date.now() } = {}) {
   const today = formatEtSlateDate(nowMs);
   const index = await kv.get(SCORECARD_INDEX_KEY);
   const dates = listedDates(index).filter(d => d <= today).sort();
 
   const count = async date => {
     const doc = await kv.get(`${SCORECARD_KEY_PREFIX}${date}`);
-    const key = `${date}|${doc?.updatedAt || ''}|${doc?.entries?.length || 0}`;
+    const privateCount = includeIndependentKings ? (doc?.kingV3Entries?.length || 0) + (doc?.king3PMEntries?.length || 0) : 0;
+    const key = `${date}|${doc?.updatedAt || ''}|${doc?.entries?.length || 0}|${privateCount}`;
     if (WEEK_DAY_CACHE.has(key)) return WEEK_DAY_CACHE.get(key);
-    const finals = doc?.entries?.length || doc?.kingEntries?.length ? await resolveOfficialFinalsForDate(date, { fetchImpl, nowMs }) : new Map();
+    const finals = doc?.entries?.length || doc?.kingEntries?.length || privateCount ? await resolveOfficialFinalsForDate(date, { fetchImpl, nowMs }) : new Map();
     const split = splitByMinutesRule(doc), graded = gradeScorecardSnapshot(split.doc, finals);
     const rows = graded.allResults, scored = rows.filter(r => typeof r.originalScore === 'number');
 
     const queen = graded.signalsBreakdown.Queen;
     const out = {
+      pointsRows: privateCount ? (graded.kingV3?.allResults || []).map(r=>({...r,date})) : [],
+      threesRows: privateCount ? (graded.king3PM?.allResults || []).map(r=>({...r,date})) : [],
       queenRows: queen.allResults.map(r => ({
         date, espnGameId:r.espnGameId, snapshotKey:r.snapshotKey, player:r.player, game:r.game, team:r.team,
         market:r.market, marketLabel:r.marketLabel, side:r.side, line:r.line, openingLine:r.openingLine,
@@ -489,7 +492,8 @@ export async function getWeekResults({ kv, replayAdditions, fetchImpl = globalTh
       alt: tally(queen.allResults), regular: { hits: queen.regularSummary?.hits || 0, misses: queen.regularSummary?.misses || 0 },
       signals: Object.fromEntries(Object.entries(graded.signalsBreakdown).map(([k, b]) => [k, tally(b.allResults)])),
     };
-    if (date < today && rows.length && !graded.summary.pending && !graded.signalsBreakdown.King.summary.pending) {
+    if (date < today && rows.length && !graded.summary.pending && !graded.signalsBreakdown.King.summary.pending &&
+        !out.pointsRows.some(r=>r.grade==='pending') && !out.threesRows.some(r=>r.grade==='pending')) {
       if (WEEK_DAY_CACHE.size > 400) WEEK_DAY_CACHE.clear(); // more than a season
       WEEK_DAY_CACHE.set(key, out);
     }
@@ -509,5 +513,8 @@ export async function getWeekResults({ kv, replayAdditions, fetchImpl = globalTh
   const pendingToday = [...kingHistory, ...queenHistory].filter(r =>
     r.date === today && r.grade === 'pending' && r.side === 'over').length;
   if (additions.length && process.env.CK_WEEKLY_DRAFT !== "1") signals.King = add(signals.King, tally(additions));
-  return { ...(replayAdditions ? {kingHistory, queenHistory} : {}), ...(process.env.CK_WEEKLY_DRAFT === "1" ? {liveOnly:true} : additions.length ? { kingReplay: true } : {}), ok: true, from: dates[0] || today, to: today, leftOut: total(d => d.leftOut), all: total(d => d.all), over70: total(d => d.over70), under70: total(d => d.under70), alt: total(d => d.alt), regular: total(d => d.regular), signals, pendingToday };
+  const v3 = includeIndependentKings ? days.flatMap(d=>d.pointsRows) : [];
+  const threes = includeIndependentKings ? days.flatMap(d=>d.threesRows) : [];
+  return { ...(v3.length ? {kingV3History:v3} : {}), ...(threes.length ? {king3PMHistory:threes} : {}),
+    ...(replayAdditions ? {kingHistory, queenHistory} : {}), ...(process.env.CK_WEEKLY_DRAFT === "1" ? {liveOnly:true} : additions.length ? { kingReplay: true } : {}), ok: true, from: dates[0] || today, to: today, leftOut: total(d => d.leftOut), all: total(d => d.all), over70: total(d => d.over70), under70: total(d => d.under70), alt: total(d => d.alt), regular: total(d => d.regular), signals, pendingToday };
 }

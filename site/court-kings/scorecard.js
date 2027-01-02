@@ -4,7 +4,7 @@
 // (King Signal, Queen Alt Lines).
 
 import { beginnerMarketLabel } from '../foundations/experience-mode.js';
-import { summarizeScorecard } from './top-group.mjs';
+import { formatEtSlateDate, summarizeScorecard } from './top-group.mjs';
 import { ALL_DATES, ALL_DATES_MAX } from './all-dates.mjs';
 import { analyzeStamps, renderHitStamp, renderLiveRecord, renderStampArt, renderStampNotes } from './scorecard-stamps.mjs?v=4';
 
@@ -27,6 +27,37 @@ const KING_RULE_LABELS = Object.freeze({
   'king-v3': 'King V3',
   'king-3pm': 'King 3PM',
 });
+// This is a display projection only. Preserve each original row, grade and
+// method label. An exact overlap becomes one row with both labels.
+export function kingDisplayRows(original,additional) {
+  const rows=[...original], indices=new Map(), ambiguous=new Set();
+  const identity=r=>r.espnGameId && r.espnPlayerId && Number.isFinite(r.line)
+    ? JSON.stringify([String(r.espnGameId),String(r.espnPlayerId),r.market,r.side,r.line]) : null;
+  rows.forEach((r,i)=>{
+    const key=identity(r);
+    if (!key) return;
+    if (indices.has(key)) ambiguous.add(key);
+    indices.set(key,i);
+  });
+  for(const r of additional) {
+    const key=identity(r);
+    if (!key || r.side!=='over' || ambiguous.has(key)) continue;
+    const rule = r.kingV3Stamp==='King V3' && r.market==='pts' ? 'king-v3' :
+      r.king3PMStamp==='King 3PM' && r.market==='fg3m' ? 'king-3pm' : null;
+    if (!rule) continue;
+    if (!indices.has(key)) {
+      indices.set(key,rows.length);
+      rows.push({...r,kingRule:rule,signals:['King']});
+      continue;
+    }
+    const i=indices.get(key), prior=rows[i];
+    if (prior.kingRule===rule) continue;
+    rows[i]={...prior,kingSecondary:rule,
+      signals:[...new Set([...(prior.signals || []),'King'])]};
+  }
+  return rows;
+}
+const newestFirst=(a,b)=>String(b.date || '').localeCompare(String(a.date || ''));
 const SIGNAL_DISPLAY_NAMES = Object.freeze({
   King: 'King Props',
   Queen: 'Queen Alt',
@@ -144,7 +175,20 @@ export function renderPropScorecardHtml({
   // The King card opens the same all-time pool counted in the King box.
   // Both history tabs use the same rows as their totals.
   week = isGuest ? data.settledHistory : week || data.settledHistory;
+  const extraKings = isGuest ? [] : [
+    ...(week?.kingV3History || []),...(week?.king3PMHistory || []),
+    ...(data.kingV3?.allResults || []).map(r=>({...r,date:r.date||data.slateDate})),
+    ...(data.king3PM?.allResults || []).map(r=>({...r,date:r.date||data.slateDate})),
+  ];
   const linked = Array.isArray(week?.queenHistory);
+  if (linked && extraKings.length) {
+    const before=week.kingHistory || [], today=formatEtSlateDate();
+    const pending = rows=>rows.filter(r=>r.date===today && r.grade==='pending').length;
+    const kingHistory=kingDisplayRows(before,extraKings).sort(newestFirst);
+    const summary=summarizeScorecard(week.liveOnly ? kingHistory.filter(r=>!r.replay) : kingHistory);
+    week={...week,kingHistory,signals:{...week.signals,King:{hits:summary.hits,misses:summary.misses}},
+      pendingToday:(week.pendingToday||0)+pending(kingHistory)-pending(before)};
+  }
   const allDates = !linked && (selectedDate || data.slateDate) === ALL_DATES;
   const shiftDay = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
   const monday = day => shiftDay(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));
@@ -184,26 +228,11 @@ export function renderPropScorecardHtml({
     buckets.Queen = {available:true, summary:summarizeScorecard(history),
       allResults:history, hits:history.filter(r=>r.grade==='hit')};
   }
-  // The member King view collects already graded rows in the existing
-  // label slot. Never write the display list back to a saved result.
-  if (!isGuest && (data.kingV3 || data.king3PM)) {
-    const extra = [];
-    for (const [lane,field,rule,label,market] of [
-      [data.kingV3,'kingV3Stamp','king-v3','King V3','pts'],
-      [data.king3PM,'king3PMStamp','king-3pm','King 3PM','fg3m']
-    ]) {
-      for (const row of lane?.allResults || []) {
-        const date=row.date || data.slateDate;
-        if (row[field]!==label || row.market!==market || row.side!=='over' ||
-            (chosen && !inWeek({...row,date}))) continue;
-        extra.push({...row,date,kingRule:rule,signals:['King']});
-      }
-    }
-    if (extra.length) {
-      const combined = [...(buckets.King?.allResults || []),...extra];
-      buckets.King={...buckets.King,available:true,allResults:combined,
-        summary:summarizeScorecard(combined),hits:combined.filter(r=>r.grade==='hit')};
-    }
+  if (!linked && extraKings.length) {
+    const merged = kingDisplayRows(buckets.King?.allResults || [],extraKings);
+    const combined = allDates ? merged.sort(newestFirst).slice(0, ALL_DATES_MAX) : merged;
+    buckets.King={...buckets.King,available:true,allResults:combined,
+      summary:summarizeScorecard(combined),hits:combined.filter(r=>r.grade==='hit')};
   }
   const visibleSignalCodes = SIGNAL_CODES;
   const isAllowedRow = e => {
@@ -312,6 +341,7 @@ export function renderPropScorecardHtml({
                       </div>
                       <div class="cks-sc-checks">
                         ${rowSignals.map(sig => `<span class="cks-sc-check-pill is-sig">♛ ${esc((sig === 'King' && KING_RULE_LABELS[row.kingRule]) || SIGNAL_DISPLAY_NAMES[sig] || sig)}</span>`).join('')}
+                        ${activeSignal==='King' && !isGuest && KING_RULE_LABELS[row.kingSecondary] ? `<span class="cks-sc-check-pill is-sig">♛ ${esc(KING_RULE_LABELS[row.kingSecondary])}</span>` : ''}
                         ${checks.map(chk => `<span class="cks-sc-check-pill">✓ ${esc(chk)}</span>`).join('')}
                         ${activeSignal === 'Queen' && !row.queenRule ? '<span class="cks-neu" style="font-size:0.76rem;">Earlier Queen rule</span>' : ''}
                       </div>

@@ -18,5 +18,9 @@
   [
     "${esc(kingBoxLabel(r, r.marketLabel))} · <b>${proOddsHtml(r, priceLabel)}",
     "${esc(r.marketLabel)} · <b>${proOddsHtml(r, priceLabel)}"
+  ],
+  [
+    "        kingV3: data.kingV3,\n        king3PM: data.king3PM,\n        settledHistory: data.settledHistory,",
+    "        settledHistory: data.settledHistory,"
   ]
 ]

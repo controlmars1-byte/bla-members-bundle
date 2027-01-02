@@ -6402,10 +6402,11 @@ async function handle(req, deps) {
       const { getWeekResults } = await import("./site/court-kings/scorecard-server.mjs");
       const { alignWeek } = await import("./weekly-access.mjs");
       const { replayAdditions } = await import("./king-prop-replay.mjs");
-      const snapshot = await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) });
+      const premium = await weeklyPremium(user,now);
+      const snapshot = await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now), includeIndependentKings:premium });
       const {settledHistory} = await readSignalHistory(kv2,Number(now));
       const week = alignWeek(snapshot,settledHistory,Number(now));
-      return json2(200, await weeklyPremium(user,now) ? week : await freeWeek(week,Number(now)));
+      return json2(200, premium ? week : await freeWeek(week,Number(now)));
     }
     case "court-kings/list": {
       if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");

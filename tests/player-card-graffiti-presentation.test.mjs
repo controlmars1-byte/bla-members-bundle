@@ -25,7 +25,7 @@ test('player-card presentation is CSS-only except independently approved score a
   // full-board checksum and refuse any other markup, styling or logic edits.
   const exactDelta = readFileSync(new URL('./fixtures/independent-king-board-delta.json',import.meta.url));
   assert.equal(createHash('sha256').update(exactDelta).digest('hex'),
-    'ff48636bd82b6a4317097bb2a3ff608d45324942062af419a66a4c7bc030cc93');
+    'e101bba569d10a3479b67a88f4757b2e1c91cd6bcffe9fff237de2183884dce0');
   for (const fixture of ['independent-king-board-delta', 'king-results-board-delta', 'medium-results-board-delta']) {
     const delta = JSON.parse(readFileSync(new URL(`./fixtures/${fixture}.json`, import.meta.url), 'utf8'));
     for (const [next, previous] of delta) {

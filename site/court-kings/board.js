@@ -1016,6 +1016,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         hits: Array.isArray(data.hits) ? data.hits : [],
         allResults: Array.isArray(data.allResults) ? data.allResults : [],
         summary: data.summary || null,
+        kingV3: data.kingV3,
+        king3PM: data.king3PM,
         settledHistory: data.settledHistory,
         signalsBreakdown: data.signalsBreakdown,
       });
