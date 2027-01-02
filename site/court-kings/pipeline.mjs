@@ -588,6 +588,7 @@ export function createCourtKingsSlateService({
   analyticsTtlMs = 45 * 60 * 1000,
   rosterTtlMs = 30 * 60 * 1000,
   onAltLinesUpdated = () => {},
+  loadSupplementalAlt = async () => new Map(),
   loadGames = async () => null,
   saveGames = async () => {},
 } = {}) {
@@ -1199,6 +1200,10 @@ export function createCourtKingsSlateService({
       refreshCompletedAnalytics(apiKey, nowMs),
     ]);
 
+    const supplementalPromise = activeEvents.some(g => g.state === 'pre')
+      ? Promise.resolve().then(() => loadSupplementalAlt({ games: activeEvents, rosters, nowMs })).catch(() => new Map())
+      : Promise.resolve(new Map());
+
     // Prune snapshots for games no longer on the active slate
     const activeSet = new Set(activeEvents.map(e => e.gameKey));
     for (const k of propSnapshotByGame.keys()) {
@@ -1518,7 +1523,9 @@ export function createCourtKingsSlateService({
       }
     }
 
+    const supplementalAlt = await supplementalPromise;
     return {
+      supplementalAlt,
       games: activeEvents,
       externalProps,
       analytics,
@@ -1838,6 +1845,7 @@ export function createCourtKingsSlateService({
     }
 
     retainQueenOffers(enrichedProps);
+    fillMissingSupplementalQueenOffers(enrichedProps, ext.supplementalAlt, gamesMap, nowMs);
     for (const p of enrichedProps) {
       // A medium line is a card option only, never another Queen signal or result.
       delete p.queenAltMedium;
@@ -1914,4 +1922,32 @@ export function retainQueenOffers(enrichedProps) {
   const offers = enrichedProps.filter(p => p.queenAltLine);
   const selected = closestQueenRows(offers.filter(p => !p.oddsStale && genuineQueenAlt(p)));
   for (const p of offers) if (!selected.has(p)) p.queenAltLine = null;
+}
+
+// Supplement only empty game/player/market groups; preserve all original regular lines and existing offers.
+export function fillMissingSupplementalQueenOffers(rows, pool, games, nowMs) {
+  if (!(pool instanceof Map) || !pool.size || !(games instanceof Map)) return;
+  const groupKey = p => `${p.playerKey}|${p.gameKey}|${p.market}`;
+  const occupied = new Set(rows.filter(p => genuineQueenAlt(p)).map(groupKey));
+  let added = false;
+  for (const p of rows) {
+    const key = groupKey(p);
+    if (occupied.has(key) || p.oddsStale || p.side !== 'over' || !p.espnPlayerId || !p.espnGameId) continue;
+    const g = games.get(p.gameKey);
+    if (g?.state !== 'pre' || !(Date.parse(g.tipISO) > nowMs)) continue;
+    const candidates = (pool.get(key) || []).filter(q => q.source === 'PropLine' &&
+      q.playerId === String(p.espnPlayerId) && q.eventId === String(p.espnGameId) &&
+      ['alternate','milestone'].includes(q.sourceLineType) && Date.parse(q.quotedAt) <= nowMs &&
+      nowMs - Date.parse(q.quotedAt) < 15 * 60_000);
+    const quote = findClosestQueenAltLine(p.line, candidates, {
+      preferredVendor: p.bookmaker || null, market: p.market, logs: p.logs || [],
+      eventId: String(p.espnGameId), playerId: String(p.espnPlayerId), nowMs, maxQuoteAgeMs: 15 * 60_000,
+    });
+    if (!quote) continue;
+    const sourceQuote = candidates.find(q => q.quoteId === quote.quoteId);
+    if (!sourceQuote) continue;
+    p.queenAltLine = { ...quote, sourceLineType: sourceQuote.sourceLineType };
+    added = true;
+  }
+  if (added) retainQueenOffers(rows);
 }
