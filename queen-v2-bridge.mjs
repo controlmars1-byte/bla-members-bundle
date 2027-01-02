@@ -4,6 +4,48 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
+import { createPlayerMatcher, computePerGameLeaders, regularSeason } from './site/court-kings/player-stats.mjs';
+import { observedLeagueLogs } from './site/court-kings/nba-stats-server.mjs';
+import { observedGameOffers } from './site/court-kings/pipeline.mjs';
+
+// An old response copied from JSON cannot be upgraded into fresh evidence.
+export function matchObservedQuotes(rows, stats, nowMs) {
+  const observed = observedLeagueLogs(stats);
+  const empty = {rows:[], evidence:null};
+  if (!observed || !Number.isFinite(nowMs) || stats.status !== 'fresh' || !stats.logsVerified ||
+      stats.season !== regularSeason(new Date(nowMs)) || !Number.isFinite(stats.updated) ||
+      Date.parse(observed.observedAt) < stats.updated || Date.parse(observed.observedAt) > nowMs) return empty;
+  const match = createPlayerMatcher(stats.players);
+  const ranks = new Map(computePerGameLeaders(stats.players, 'PTS').map(p=>[p.id, p.rank]));
+  const evidence = new Map(), candidates = [], conflicts = new Set();
+  for (const row of rows) {
+    if (row?.side !== 'over' || row.market !== 'pts' || row.stale || row.oddsStale) continue;
+    const offers = observedGameOffers(row);
+    if (!offers.length) continue;
+    const player = match(row);
+    const logs = observed.histories.get(player?.id);
+    for (const offer of offers) {
+      const cut = Date.parse(offer.observedAt);
+      if (!Number.isFinite(cut) || cut > nowMs || nowMs - cut > 30*60000 ||
+          cut < Date.parse(observed.observedAt) || cut >= Date.parse(row.tipISO)) continue;
+      const q = {...offer, quotedAt:offer.observedAt};
+      candidates.push({...row, queenAltLine:q});
+      if (!logs?.length || !player) continue;
+      const entry = {playerId:String(row.espnPlayerId),gameId:String(row.espnGameId),market:row.market,
+        side:row.side,line:q.line,decimalOdds:q.decimalOdds,capturedAt:q.quotedAt,
+        ppgRank:ranks.get(player.id),ppgRankAsOf:observed.observedAt,
+        ppgRankBasis:'league_season_points_per_game',logs};
+      const prior = evidence.get(q.quoteId);
+      if (prior && (prior.gameId !== entry.gameId || prior.playerId !== entry.playerId ||
+          prior.line !== entry.line || prior.decimalOdds !== entry.decimalOdds ||
+          prior.capturedAt !== entry.capturedAt)) conflicts.add(q.quoteId);
+      else evidence.set(q.quoteId,entry);
+    }
+  }
+  for (const id of conflicts) evidence.delete(id);
+  return candidates.length ? { rows:candidates, evidence } : empty;
+}
+
 const modulePath = '/etc/secrets/ck-queen-v2-private.mjs';
 const moduleSha256 = '5270825af30a185763554c3c5f5d5ee155f1eff5146198f3d894cc15601e32f1';
 const enabled = process.env.CK_QUEEN_V2_ENABLED === '1';
@@ -23,6 +65,7 @@ if (enabled) {
 // In particular, current season stats, un-timestamped logs or injury strings
 // must not be converted into historical evidence.
 export function evaluateQueenV2Candidates(rows, evidence, nowMs, evaluate = evaluator) {
+  if (nowMs instanceof Date) nowMs = nowMs.getTime();
   if (!Number.isFinite(nowMs) || typeof evaluate !== 'function' || !(evidence instanceof Map)) return { status: 'unknown', entries: [] };
   const entries = [], seen = new Set();
   let unknown = false;

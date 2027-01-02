@@ -10,7 +10,7 @@ import {
 } from './top-group.mjs';
 import { evaluatePreTipSignalSets } from '../../king-signal.mjs';
 import { splitByMinutesRule } from './minutes-rule.mjs';
-import { evaluateQueenV2Candidates, queenV2Enabled } from '../../queen-v2-bridge.mjs';
+import { evaluateQueenV2Candidates, queenV2Enabled, matchObservedQuotes } from '../../queen-v2-bridge.mjs';
 
 const SCORECARD_KEY_PREFIX = 'court-kings/scorecard/v1/';
 const SCORECARD_INDEX_KEY = 'court-kings/scorecard/v1/index';
@@ -352,7 +352,17 @@ async function savePregame({ kv, slate, statsData = null, nowMs = Date.now(), ki
       (r.side === 'over' && r.signalsEvaluated === true &&
         ((r.market === 'pts' && r.signals?.includes('King')) ||
          (r.signals?.includes('Queen') && r.queenAltLine?.line > 0 && r.queenAltLine.line < r.line))));
-    if (queenV2Enabled()) nextDoc.queenV2 = freezeQueenV2Lane(existing?.queenV2, dateProps, null, slate.stale ? null : queenV2Evidence, nowMs);
+    if (queenV2Enabled()) {
+      const captured = Number(nowMs);
+      let batch = { rows: [], evidence: null };
+      if (!slate.stale) {
+        try {
+          batch = queenV2Evidence instanceof Map ? { rows:dateProps, evidence:queenV2Evidence }
+            : matchObservedQuotes(dateProps, statsData, captured);
+        } catch { /* a missing source must not interrupt other captures */ }
+      }
+      nextDoc.queenV2 = freezeQueenV2Lane(existing?.queenV2, batch.rows, null, batch.evidence, captured);
+    }
     else if (existing?.queenV2) nextDoc.queenV2 = existing.queenV2;
     if (nextDoc.entries.length > 0 || nextDoc.kingEntries?.length || nextDoc.queenV2?.entries?.length || existing) {
       await kv.set(key, nextDoc);
