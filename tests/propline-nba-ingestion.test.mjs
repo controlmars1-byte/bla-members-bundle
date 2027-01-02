@@ -8,7 +8,7 @@ const iso = ms => new Date(ms).toISOString();
 const game = {state:'pre',espnGameId:'123',gameKey:'UTA-BOS',home:'BOS',away:'UTA',tipISO:iso(now+7200000)};
 const player = {espnPlayerId:'42',playerKey:'sampleplayer',name:'Sample Player',team:'BOS',status:'Active'};
 const rosters = {byId:new Map([['42',player]])};
-const outcome = {name:'5+ Assists',description:'Sample Player',price:-150,player_id:'p',player_team:'Boston Celtics',last_seen_at:iso(now-60000)};
+const outcome = {name:'5+ Assists',description:'Sample Player',price:-150,player_id:'nba:synthetic',player_team:'Boston Celtics',last_seen_at:iso(now-60000)};
 const raw = (o=outcome, lineType='milestone') => [{id:'e',sport_key:'basketball_nba',home_team:'Boston Celtics',away_team:'Utah Jazz',commence_time:game.tipISO,live:false,bookmakers:[{key:'fanduel',markets:[{key:'player_assists',line_type:lineType,outcomes:[o]}]}]}];
 const key = 'sampleplayer|UTA-BOS|ast';
 const pool = () => matchPropLineToSlate(normalizePropLineNba(raw(),now),[game],rosters,now);
