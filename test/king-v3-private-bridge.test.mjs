@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
+import { choosePinnedModuleBytes } from '../king-v3-bridge.mjs';
 import { createKingFeed } from '../king-prop-feed.mjs';
 import { dayNumber } from '../king-prop-rule.mjs';
 import { freezePregameQualifyingProps, gradeScorecardSnapshot } from '../site/court-kings/top-group.mjs';
@@ -52,4 +54,15 @@ test('real member King feed keeps V2 and independently stamps verified V3 candid
   assert.equal(grade.summary.hits,0);
   assert.equal(guestSettledScorecard(grade).kingV3,undefined);
   assert.equal((await freeResults(grade,now)).kingV3,undefined);
+});
+
+test('fixed digest enforces secret source integrity and source consistency',()=>{
+  const bytes=Buffer.from('synthetic module bytes'), digest=createHash('sha256').update(bytes).digest('hex'), encoded=bytes.toString('base64');
+  assert.deepEqual(choosePinnedModuleBytes(bytes,undefined,digest),bytes);
+  assert.deepEqual(choosePinnedModuleBytes(null,encoded,digest),bytes);
+  assert.deepEqual(choosePinnedModuleBytes(bytes,encoded,digest),bytes);
+  assert.equal(choosePinnedModuleBytes(bytes,Buffer.from('different').toString('base64'),digest),null);
+  assert.equal(choosePinnedModuleBytes(null,encoded+'!',digest),null);
+  assert.equal(choosePinnedModuleBytes(null,encoded,'0'.repeat(64)),null);
+  assert.equal(choosePinnedModuleBytes(null,undefined,digest),null);
 });
