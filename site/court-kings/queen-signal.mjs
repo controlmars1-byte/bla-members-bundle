@@ -211,8 +211,76 @@ export function queenPicks(rows, {postedRows = rows, includePace = true, slateSt
   return picks.filter(r => keep.has(r));
 }
 
+// View-only collector. Existing Queen decisions stay untouched. Only a
+// matching member response can attach a second stamp to a ranked card.
+// Board ranking creates shallow copies. A module-local symbol survives
+// that copy without serializing the marker or trusting any JSON flag.
+const queenBoxOrigin = Symbol('member-queen-source');
+export function queenSource(row, selectingAlt = false) {
+  const meta = row?.[queenBoxOrigin];
+  if (!meta || meta.shared) return row;
+  if (!selectingAlt) return meta.base;
+  // A secondary offer must not inherit the regular price provider.
+  return { ...row, id:meta.base.id, source:null, bookmaker:null, vendor:null };
+}
+export function queenBoxAlt(row) {
+  return genuineQueenAlt(row) || !!row?.[queenBoxOrigin];
+}
+function queenBoxCaption(row, name) {
+  const entry=row?.[queenBoxOrigin];
+  return !entry ? name : entry.shared ? name+' · Queen V2' : 'Queen V2';
+}
+export function queenBoxPicks(rows, options = {}) {
+  const existing = queenPicks(rows,options);
+  if (options.slateStale || !Array.isArray(rows)) return existing;
+  const nowMs = options.nowMs ?? Date.now();
+  const posted = new Map((options.postedRows || rows).map(r=>[r?.id,r]));
+  const key = (row, q) => [row.espnGameId,row.espnPlayerId,row.market,row.side,q.line,q.decimalOdds].join('|');
+  const prior = new Map(existing.map((r,i)=>[key(r,r.queenAltLine),i]));
+  const out = existing.slice(), seen = new Set(), ids = new Set(existing.map(r=>r.id));
+  for (const base of rows) {
+    const raw = posted.get(base?.id);
+    if (!raw || !Array.isArray(raw.queenAltV2Outputs) || !raw.id || raw.oddsStale || raw.stale ||
+        raw.isQueenAltLine || raw.isAltLine || raw.selectionKind==='alt' || raw.market!=='pts' ||
+        raw.side!=='over' || (raw.gameState && raw.gameState!=='pre') || base.oddsStale || base.stale ||
+        (base.gameState && base.gameState!=='pre') || raw.team!==base.team ||
+        raw.side!==base.side || raw.market!==base.market || raw.line!==base.line ||
+        !raw.espnPlayerId || !raw.espnGameId || String(raw.espnPlayerId)!==String(base.espnPlayerId) ||
+        String(raw.espnGameId)!==String(base.espnGameId) || raw.tipISO!==base.tipISO) continue;
+    for (const q of raw.queenAltV2Outputs) {
+      if (q?.stamp!=='Queen V2' || !q.quoteId || q.regularLine!==base.line ||
+          q.market!==base.market || q.side!==base.side || q.game!==String(raw.espnGameId) ||
+          q.player!==String(raw.espnPlayerId) || q.tipISO!==raw.tipISO ||
+          !Number.isFinite(q.line) || !(q.line>0 && q.line<base.line) ||
+          !Number.isFinite(q.decimalOdds) || q.decimalOdds<=1 || !Number.isFinite(q.validUntil) ||
+          !(Date.parse(q.quotedAt)<=nowMs && nowMs<q.validUntil && q.validUntil<=Date.parse(raw.tipISO))) continue;
+      const name=key(raw,q);
+      if (seen.has(name)) continue;
+      seen.add(name);
+      if (prior.has(name)) {
+        const i=prior.get(name);
+        out[i]={...existing[i],[queenBoxOrigin]:{shared:true}};
+        continue;
+      }
+      // Keep each alternate addressable even if one player qualified
+      // on several genuine prices. Never write a view ID into a slip.
+      const id=ids.has(base.id) ? base.id+'::qv2-'+q.line+'-'+q.decimalOdds : base.id;
+      if (ids.has(id)) continue;
+      ids.add(id);
+      const entry={...base, id, queenAltMedium:null, queenAltLine:{
+        line:q.line, side:q.side, market:q.market, decimalOdds:q.decimalOdds,
+        quoteId:q.quoteId, quotedAt:q.quotedAt
+      }};
+      entry[queenBoxOrigin]={shared:false,base};
+      out.push(entry);
+    }
+  }
+  return out;
+}
+
 export function queenResearchLabel(row, name = 'Queen Alt Line') {
-  if (!genuineQueenAlt(row)) {
+  name = queenBoxCaption(row,name);
+  if (!queenBoxAlt(row)) {
     if (row && row.side === 'over') return `<small class="cks-queen-research">${esc(name)}: <span class="cks-alt-unavailable">unavailable</span></small>`;
     return '';
   }
@@ -245,7 +313,8 @@ export function altAllGreen(row, logs, includePace = true) {
   return greenCount >= 2;
 }
 export function proAltRowHtml(row, logs, name = 'Alt Line') {
-  if (!genuineQueenAlt(row)) {
+  name = queenBoxCaption(row,name);
+  if (!queenBoxAlt(row)) {
     if (row && row.side === 'over') return `<small class="cks-queen-research">${esc(name)}: <span class="cks-alt-unavailable">unavailable</span></small>`;
     return '';
   }

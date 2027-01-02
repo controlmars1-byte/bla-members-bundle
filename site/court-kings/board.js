@@ -8,7 +8,7 @@ import { austinPropsPortraitFor } from './austin-props-portrait.mjs';
 import { curryPropsPortraitFor } from './curry-props-portrait.mjs';
 import { jokicPropsPortraitFor } from './jokic-props-portrait.mjs';
 import { hoodiePropsPortraitFor } from './hoodie-props-portraits.mjs';
-import { queenPicks, queenLeaders, queenResearchLabel, eligibleAltPrice, genuineQueenAlt, exactLineHitRate, proAltRowHtml, altAllGreen, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-10';
+import { queenBoxPicks, queenSource, queenLeaders, queenResearchLabel, eligibleAltPrice, queenBoxAlt, exactLineHitRate, proAltRowHtml, altAllGreen, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-11';
 // COURT KINGZ — Dual-Mode (Beginner & Pro) Interactive Statistical Prop Board, 3D Cards & Universal Tray
 // Shares ONE verified statistical calculation engine (scoring.mjs + player-stats.mjs) across both modes.
 import {
@@ -1018,6 +1018,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         summary: data.summary || null,
         settledHistory: data.settledHistory,
         signalsBreakdown: data.signalsBreakdown,
+        queenV2: data.queenV2,
       });
     } catch {
       return '';
@@ -1149,11 +1150,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
   // The slate's own game logs keep the void markers that scoring removes.
   function sourceLogsOf(r) {
-    return (state.slate.props || []).find(p => p.id === r.id)?.logs || r.logs;
+    return (state.slate.props || []).find(p => p.id === queenSource(r).id)?.logs || r.logs;
   }
   // Pro: the alternate price sits beside the regular one as "regular ALT LINE alternate". Same posted prices, nothing calculated.
   function proOddsHtml(r, regular) {
-    const alt = !guestVisitor() && (state.queenSignal || proAltLinesOn()) && genuineQueenAlt(r) ? formatCardDecimalOdds(r.queenAltLine) : '';
+    const alt = !guestVisitor() && (state.queenSignal || proAltLinesOn()) && queenBoxAlt(r) ? formatCardDecimalOdds(r.queenAltLine) : '';
     if (!alt) return esc(regular);
     const altPrice = altAllGreen(r, sourceLogsOf(r), state.includePace)
       ? `<strong class="cks-alt-hot" title="Matchup, zones and pace are all green, and the last 5 games all cleared this Alt line">${esc(alt)}</strong>`
@@ -1315,10 +1316,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ds.signalIds=ids;
         return {ranked:visibleRanked.filter(r=>r.side==='over' && ids.has(r.id)),diagnostics,ds};
       }
-      const picks = queenPicks(visibleRanked, { postedRows: state.slate.props, includePace: state.includePace,
+      const picks = queenBoxPicks(visibleRanked, { postedRows: state.slate.props, includePace: state.includePace,
         slateStale: Boolean(state.slate?.stale), nowMs: ds.now.getTime(),
         leaders: ds.psContext.statsAvailable && state.statsData?.status === 'fresh' ? queenLeaders(state.statsData) : null });
-      ds.signalIds = new Set(picks.map(r => r.id));
+      ds.signalIds = new Set(picks.map(r => queenSource(r).id));
       return { ranked: picks, diagnostics, ds };
     }
     if (state.kingSignal) {
@@ -1796,8 +1797,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   function renderBeginnerCard(r, selected, locallyQualifiedKing) {
     const b = r.breakdown;
     const ns = r.nbaStats;
-    const inList = slipCtrl.has(r);
-    const starred = state.watchlist.has(r.id);
+    const inList = slipCtrl.has(queenSource(r));
+    const starred = state.watchlist.has(queenSource(r).id);
     const price = formatCardDecimalOdds(r);
     const l5 = exactLineHitRate(sourceLogsOf(r), r.line, r.side, 5);
     // Colour only. Last 5: 70% and over green, 50% to under 70% orange, under 50% red.
@@ -1871,7 +1872,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const thirdTone = propIndicatorTone(thirdAvailable, thirdValue, 0.05);
     const ns = selected.nbaStats;
     const showZones = hasShotZoneData(selected);
-    const low = genuineQueenAlt(selected) ? selected.queenAltLine : null;
+    const low = queenBoxAlt(selected) ? selected.queenAltLine : null;
     const medium = low && canSeePremium() && !state.slate?.stale ? mediumFor(selected) : null;
     const savedChartMode = state.chartLineModeByProp[selected.id];
     const mediumChanged = savedChartMode === 'medium' && (!medium ||
@@ -1900,10 +1901,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const altShortPrice = low ? chartOdds(low.decimalOdds, low.americanOdds || '') : '';
     const activeOddsText = activeLineMode === 'alt' && altObj ? altOddsText : oddsText;
     const activeBookmaker = activeLineMode === 'alt' && altObj ? (altObj.bookmaker || selected.bookmaker) : selected.bookmaker;
-    const activeSlipTarget = tier === 'main' ? selected : asAltSelection(selected,tier);
+    const activeSlipTarget = tier === 'main' ? queenSource(selected) : asAltSelection(queenSource(selected,true),tier);
     const inList = slipCtrl.has(activeSlipTarget);
-    const mainInList = slipCtrl.has(selected);
-    const altInList = Boolean(altObj) && slipCtrl.has(asAltSelection(selected,tier));
+    const mainInList = slipCtrl.has(queenSource(selected));
+    const altInList = Boolean(altObj) && slipCtrl.has(asAltSelection(queenSource(selected,true),tier));
     const tierName = tier === 'medium' ? 'Medium' : medium ? 'Low' : 'Alt';
     const lineChoices = medium ? `<div class="cks-tier-options" role="group" aria-label="Choose a line" data-testid="ck-line-tiers">${[
         ['alt','Low',low],['medium','Medium',medium],['main','Regular',selected]
@@ -1911,7 +1912,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         aria-pressed="${tier===mode && !mediumChanged}" aria-label="${label} Over ${esc(q.line)}, ${esc(chartOdds(q.decimalOdds,q.americanOdds))} at ${esc(q.bookmaker || selected.bookmaker)}">
         <small>${label}</small><strong>${esc(q.line)}</strong><span>${esc(chartOdds(q.decimalOdds,q.americanOdds))}</span><span>${esc(q.bookmaker || selected.bookmaker)}</span>
       </button>`).join('')}</div>` : '';
-    const isStarred = state.watchlist.has(selected.id);
+    const isStarred = state.watchlist.has(queenSource(selected).id);
     const statPlain = beginnerMarketLabel(selected.market, selected.marketLabel);
     const targetExplain = explainTargetLine({ side: selected.side, line: activeLine, marketId: selected.market });
     const paceHelps = b.paceAvailable && b.pacePts > 0.05;
@@ -1930,7 +1931,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
     // The score normalizer strips explicit void markers; preserve only those
     // markers for the chart from the same visible slate prop, not for scoring.
-    const sourceLogRows = (state.slate.props || []).filter(row => row.id === selected.id);
+    const sourceLogRows = (state.slate.props || []).filter(row => row.id === queenSource(selected).id);
     const sourceChartLogs = sourceLogRows.length === 1 ? sourceLogRows[0].logs : null;
     const logs = Array.isArray(selected.logs) ? selected.logs.slice(0, 10).map((g, idx) => {
       const raw = Array.isArray(sourceChartLogs) ? sourceChartLogs[idx] : null;
@@ -3528,8 +3529,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
   function renderProTableRow(r, selected, locallyQualifiedKing) {
     const b = r.breakdown;
-    const inList = slipCtrl.has(r);
-    const starred = state.watchlist.has(r.id);
+    const inList = slipCtrl.has(queenSource(r));
+    const starred = state.watchlist.has(queenSource(r).id);
     const dvpTone = !r.dvpRank ? 'cks-neu' : b.defensePts > 0 ? 'cks-pos' : b.defensePts < 0 ? 'cks-neg' : 'cks-neu';
     const zoneTone = b.zonesSkipped || !b.zonesAvailable ? 'cks-neu' : b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu';
     const paceTone = !b.paceAvailable ? 'cks-neu' : b.pacePts > 0.05 ? 'cks-pos' : b.pacePts < -0.05 ? 'cks-neg' : 'cks-neu';
@@ -3582,7 +3583,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   function renderProMobileCard(r, selected, locallyQualifiedKing) {
     const b = r.breakdown;
-    const inList = slipCtrl.has(r);
+    const inList = slipCtrl.has(queenSource(r));
     const priceLabel = formatCardDecimalOdds(r) || 'No price';
     const rowContextHtml = renderNbaRowContext(r, state.ps, true);
     const cardTeamColor = NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed';
@@ -4411,7 +4412,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     if (act === 'star') {
       ev.stopPropagation();
-      const id = el.dataset.id;
+      const id = state.queenSignal && el.dataset.id.includes('::qv2-')
+        ? queenSource(activeRankedRows().ranked.find(r => r.id === el.dataset.id))?.id
+        : el.dataset.id;
+      if (!id) return;
       if (state.watchlist.has(id)) state.watchlist.delete(id);
       else state.watchlist.add(id);
       writeJsonStorage(WATCHLIST_KEY, [...state.watchlist]);
@@ -4425,10 +4429,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       if (row) {
         const mode = el.dataset.lineMode;
         const alt = mode === 'alt' || mode === 'medium';
-        if (alt && !genuineQueenAlt(row)) return;
+        if (alt && !queenBoxAlt(row)) return;
         if (mode === 'medium' && (!canSeePremium() || state.slate?.stale || !mediumFor(row) ||
             state.mediumOfferByProp[row.id] !== mediumId(row.id, row.queenAltMedium))) return;
-        const target = alt ? asAltSelection(row,mode) : row;
+        const target = alt ? asAltSelection(queenSource(row,true),mode) : queenSource(row);
         if (!target) return;
         void toggleUniversalProp(target);
       }

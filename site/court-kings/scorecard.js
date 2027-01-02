@@ -4,7 +4,7 @@
 // (King Signal, Queen Alt Lines).
 
 import { beginnerMarketLabel } from '../foundations/experience-mode.js';
-import { summarizeScorecard } from './top-group.mjs';
+import { formatEtSlateDate, summarizeScorecard } from './top-group.mjs';
 import { ALL_DATES, ALL_DATES_MAX } from './all-dates.mjs';
 import { analyzeStamps, renderHitStamp, renderLiveRecord, renderStampArt, renderStampNotes } from './scorecard-stamps.mjs?v=4';
 
@@ -30,6 +30,32 @@ const SIGNAL_DISPLAY_NAMES = Object.freeze({
   Queen: 'Queen Alt',
 });
 
+// Join only at display time. Neither saved ledger nor any guest view is changed.
+export function queenDisplayRows(original, additional) {
+  const result = [...original];
+  const byId = new Map(), byName = new Map();
+  const key = (r, player) => JSON.stringify([String(r.espnGameId), String(player), r.market, r.side, r.line]);
+  const index = (r, i) => {
+    if (!r.espnGameId || !Number.isFinite(r.line)) return;
+    if (r.espnPlayerId) byId.set(key(r, r.espnPlayerId), i);
+    else if (r.player) byName.set(key(r, r.player), i);
+  };
+  original.forEach(index);
+  for (const r of additional) {
+    if (r?.stamp !== 'Queen V2' || !r.espnGameId || !r.espnPlayerId ||
+        r.side !== 'over' || !Number.isFinite(r.line)) continue;
+    const i = byId.get(key(r, r.espnPlayerId)) ?? byName.get(key(r, r.player));
+    if (i == null) {
+      index(r, result.length);
+      result.push({ ...r, queenV2Stamp: true });
+    } else {
+      const old = result[i];
+      result[i] = { ...old, queenV2Stamp: true,
+        signals: [...new Set([...(old.signals || []), ...(old.stamp === 'Queen V2' ? [] : ['Queen'])])] };
+    }
+  }
+  return result;
+}
 export function renderSavedKingPending(rows, date, liveRows, unavailable) {
   const quoteKey = row => JSON.stringify([
     row.espnGameId || row.game, row.espnPlayerId || row.player, row.market, row.side, row.line,
@@ -143,6 +169,19 @@ export function renderPropScorecardHtml({
   // Both history tabs use the same rows as their totals.
   week = isGuest ? data.settledHistory : week || data.settledHistory;
   const linked = Array.isArray(week?.queenHistory);
+  const extra = isGuest ? [] : [
+    ...(Array.isArray(data.queenV2?.allResults) ? data.queenV2.allResults : []),
+    ...(Array.isArray(week?.queenV2History) ? week.queenV2History : []),
+  ];
+  if (linked && extra.length) {
+    const queenHistory = queenDisplayRows(week.queenHistory,extra)
+      .sort((a,b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const summary = summarizeScorecard(queenHistory);
+    const today = formatEtSlateDate();
+    const pending = rows => rows.filter(r=>r.date === today && r.grade === 'pending').length;
+    week = { ...week, queenHistory, signals:{ ...week.signals, Queen:{hits:summary.hits,misses:summary.misses} },
+      pendingToday:(week.pendingToday || 0) + pending(queenHistory) - pending(week.queenHistory) };
+  }
   const allDates = !linked && (selectedDate || data.slateDate) === ALL_DATES;
   const shiftDay = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
   const monday = day => shiftDay(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));
@@ -181,6 +220,14 @@ export function renderPropScorecardHtml({
     const history = allDates ? list.filter(r=>r.grade !== 'pending').slice(0, ALL_DATES_MAX) : list;
     buckets.Queen = {available:true, summary:summarizeScorecard(history),
       allResults:history, hits:history.filter(r=>r.grade==='hit')};
+  }
+  if (!linked && extra.length) {
+    const merged = queenDisplayRows(buckets.Queen?.allResults || [], extra);
+    const rows = allDates
+      ? merged.sort((a,b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, ALL_DATES_MAX)
+      : merged;
+    buckets.Queen = { ...buckets.Queen, available: true, allResults: rows,
+      hits: rows.filter(r => r.grade === 'hit'), summary: summarizeScorecard(rows) };
   }
   const visibleSignalCodes = SIGNAL_CODES;
   const isAllowedRow = e => {
@@ -289,8 +336,9 @@ export function renderPropScorecardHtml({
                       </div>
                       <div class="cks-sc-checks">
                         ${rowSignals.map(sig => `<span class="cks-sc-check-pill is-sig">♛ ${esc((sig === 'King' && KING_RULE_LABELS[row.kingRule]) || SIGNAL_DISPLAY_NAMES[sig] || sig)}</span>`).join('')}
+                        ${!isGuest && row.queenV2Stamp ? '<span class="cks-sc-check-pill is-sig">♛ Queen V2</span>' : ''}
                         ${checks.map(chk => `<span class="cks-sc-check-pill">✓ ${esc(chk)}</span>`).join('')}
-                        ${activeSignal === 'Queen' && !row.queenRule ? '<span class="cks-neu" style="font-size:0.76rem;">Earlier Queen rule</span>' : ''}
+                        ${activeSignal === 'Queen' && !row.queenRule && !row.queenV2Stamp ? '<span class="cks-neu" style="font-size:0.76rem;">Earlier Queen rule</span>' : ''}
                       </div>
                       ${renderStampNotes(stamps.flags(row))}
                     </div>

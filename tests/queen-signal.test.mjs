@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { queenPicks, queenLeaders, queenResearchLabel, exactLineHitRate, proAltRowHtml, findClosestQueenAltLine, QUEEN_CROWN } from '../site/court-kings/queen-signal.mjs';
+import { asAltSelection } from '../site/court-kings/prop-choices.mjs';
+import { queenPicks, queenBoxPicks, queenSource, genuineQueenAlt, queenBoxAlt, queenLeaders, queenResearchLabel, exactLineHitRate, proAltRowHtml, findClosestQueenAltLine, QUEEN_CROWN } from '../site/court-kings/queen-signal.mjs';
 import { selectStatLeaderSignal } from '../site/court-kings/scorecard-signals.mjs';
 import { evaluateTopGroupQualification } from '../site/court-kings/top-group.mjs';
 const alt=(line=13.5,overrides={})=>({line,reductionPct:30.8,decimalOdds:1.25,americanOdds:'-400',bookmaker:'DraftKings',...overrides});
@@ -197,4 +198,66 @@ test('Queen floor is strictly above 1.10 at displayed precision before ranking a
    assert.equal(r.decimalOdds,1.08);
  }
  assert.ok(genuineQueenAlt(row('pts',{queenAltLine:alt(14,{decimalOdds:1.11})})));
+});
+
+// The collector consumes outputs only. None of these fixtures encodes the
+// rule for qualifying for the private lane.
+const memberRow=(extra={})=>row('pts',{espnGameId:'g',espnPlayerId:'1',team:'DAL',...extra});
+const offer=(extra={})=>({stamp:'Queen V2',side:'over',market:'pts',line:10.5,decimalOdds:1.10,
+  regularLine:19.5,tipISO:row().tipISO,game:'g',player:'1',quoteId:'member-1',
+  quotedAt:new Date(opts.nowMs-2000).toISOString(),validUntil:opts.nowMs+20000,...extra});
+test('Queen member box leaves legacy selections intact and resolves each alternate to its originating prop',()=>{
+  const r=memberRow({queenAltV2Outputs:[offer(),offer(),offer({line:11.5,decimalOdds:1.16,quoteId:'member-2'})]});
+  const snapshot=structuredClone(r);
+  const combined=queenBoxPicks([r],opts);
+  assert.equal(combined.length,3);
+  assert.strictEqual(combined[0],r);
+  assert.deepEqual(queenPicks([r],opts),[r]);
+  assert.equal(new Set(combined.map(x=>x.id)).size,3);
+  assert.deepEqual(combined.map(x=>x.queenAltLine.line),[13.5,10.5,11.5]);
+  for (const [i,v] of combined.slice(1).entries()) {
+    assert.equal(queenSource({...v}),r);
+    const alt=asAltSelection(queenSource({...v},true),'alt');
+    assert.equal(alt.id,r.id+'::alt-'+v.queenAltLine.line);
+    assert.equal(alt.quoteId,'member-'+(i+1));
+    assert.equal(alt.line,v.queenAltLine.line);
+    assert.equal(alt.decimalOdds,v.queenAltLine.decimalOdds);
+    assert.equal(alt.bookmaker,null);
+    assert.match(queenResearchLabel(v),/Queen V2: Over/);
+    assert.match(proAltRowHtml(v,r.logs),/Queen V2: Over/);
+  }
+  assert.equal(genuineQueenAlt(combined[1]),false);
+  assert.equal(queenBoxAlt(combined[1]),true);
+  assert.equal(queenBoxAlt(JSON.parse(JSON.stringify(combined[1]))),false);
+  assert.deepEqual(r,snapshot);
+});
+test('a shared quote displays both stamps once and leaves the original quote and object alone',()=>{
+  const r=memberRow({queenAltV2Outputs:[offer({line:13.5,decimalOdds:1.25})]});
+  const [also,...rest]=queenBoxPicks([r],opts);
+  assert.equal(rest.length,0);
+  assert.equal(also.id,r.id);
+  assert.strictEqual(also.queenAltLine,r.queenAltLine);
+  assert.match(queenResearchLabel(also),/Queen Alt Line · Queen V2: Over/);
+  assert.match(proAltRowHtml(also,r.logs,'Low'),/Low · Queen V2: Over/);
+  assert.doesNotMatch(queenResearchLabel(r),/V2/);
+  assert.strictEqual(queenPicks([r],opts)[0],r);
+});
+test('a V2-only row needs its own matching posted output and never falls back to stale or mismatched data',()=>{
+  const r=memberRow({queenAltLine:null,nbaStats:null,queenAltV2Outputs:[offer()]});
+  assert.equal(queenPicks([r],opts).length,0);
+  assert.equal(queenBoxPicks([r],opts).length,1);
+  const pick=(posted,settings)=>queenBoxPicks([r],{...opts,postedRows:[posted],...settings});
+  for (const bad of [
+      {quoteId:''},{tipISO:''},{regularLine:17.5},{player:'2'},{game:'other'},{side:'under'},
+      {market:'fg3m'},{stamp:'Queen'},{line:0},{line:19.5},{decimalOdds:1},{decimalOdds:Infinity},
+      {quotedAt:new Date(opts.nowMs+500).toISOString()},{validUntil:opts.nowMs},{validUntil:Date.parse(r.tipISO)+1}
+    ]) assert.deepEqual(pick({...r,queenAltV2Outputs:[offer(bad)]}),[],JSON.stringify(bad));
+  for (const change of [
+      {id:'other'},{espnPlayerId:2},{espnGameId:333},{tipISO:'changed'},{team:'other'},
+      {line:18.5},{market:'fg3m'},{side:'under'},{oddsStale:true},{stale:true},{gameState:'post'},
+      {isQueenAltLine:true},{selectionKind:'alt'},{queenAltV2Outputs:null}
+    ]) assert.deepEqual(pick({...r,...change}),[],JSON.stringify(change));
+  assert.deepEqual(pick(r,{slateStale:true}),[]);
+  assert.deepEqual(pick(r,{postedRows:[]}),[]);
+  assert.deepEqual(pick(r,{nowMs:opts.nowMs+20000}),[]);
 });

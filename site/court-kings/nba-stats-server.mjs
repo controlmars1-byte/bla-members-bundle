@@ -7,6 +7,41 @@ export const NBA_GAMELOGS_ENDPOINT = 'https://stats.nba.com/stats/playergamelogs
 export const NBA_TRADITIONAL_PAGE_URL = season =>
   `https://www.nba.com/stats/players/traditional?Season=${encodeURIComponent(season)}&SeasonType=Regular+Season`;
 
+// Observation time is an upper bound on completion. It is never a guessed game end.
+const observedLogs = new WeakMap();
+export const observedLeagueLogs = stats => observedLogs.get(stats?.players) || null;
+function retainOfficialLogs(players, payload, observedMs) {
+  const table = payload?.resultSets?.find(t => t.name === 'PlayerGameLogs');
+  if (!table?.headers?.includes('PTS') || !Number.isFinite(observedMs)) return;
+  const idx = Object.fromEntries(table.headers.map((k,i) => [k,i]));
+  const byId = new Map(), bad = new Set();
+  const observedAt = new Date(observedMs).toISOString();
+  for (const row of table.rowSet) {
+    const id = row[idx.PLAYER_ID], gameId = String(row[idx.GAME_ID] || '');
+    const date = String(row[idx.GAME_DATE] || '').slice(0,10);
+    const minutes = row[idx.MIN], stat = parseTotalNumeric(row[idx.PTS], 'PTS');
+    if (minutes === 0 || minutes == null) continue;
+    if (!byId.has(id)) byId.set(id, new Map());
+    const games = byId.get(id);
+    if (!gameId || games.has(gameId) || !Number.isFinite(Date.parse(date)) ||
+        Date.parse(date) > observedMs || !['W','L'].includes(row[idx.WL]) ||
+        !Number.isFinite(minutes) || minutes <= 0 || stat == null) {
+      bad.add(id); continue;
+    }
+    games.set(gameId, {gameId,date,minutes,stat,completed:true,completedAt:observedAt});
+  }
+  const histories = new Map();
+  for (const player of players) {
+    const games = byId.get(player.id);
+    if (!games || bad.has(player.id) || games.size !== player.GP) continue;
+    const history = [...games.values()].sort((a,b) => b.date.localeCompare(a.date));
+    if (new Set(history.map(g=>g.date)).size !== history.length ||
+        history.reduce((sum,g)=>sum+g.stat,0) !== player.PTS) continue;
+    histories.set(player.id, history.slice(0,10));
+  }
+  observedLogs.set(players, {observedAt, histories});
+}
+
 const CORE_INT_FIELDS = ['GP', 'PTS', 'REB', 'AST', 'FG3M', 'STL', 'BLK'];
 const OPTIONAL_INT_FIELDS = ['FG3A'];
 const ALL_TOTAL_FIELDS = ['MIN', ...CORE_INT_FIELDS, ...OPTIONAL_INT_FIELDS];
@@ -314,6 +349,9 @@ export function createPlayerStatsService({ fetchFn = fetch, clock = Date.now } =
           try {
             const logsJson = await fetchNbaJson(fetchFn, nbaGameLogsUrl(season), now);
             logSummaries = parseNbaGameLogs(logsJson, season);
+            if (process.env.CK_QUEEN_V2_ENABLED === '1') {
+              try { retainOfficialLogs(players, logsJson, clock()); } catch { /* fail closed without changing totals */ }
+            }
           } catch (err) {
             retryAt = Math.max(retryAt, err?.retryAt || 0);
             // Secondary verification: LastNGames=5 is ONLY safe when a player appeared in all 5 of 5 games

@@ -9,6 +9,10 @@ import { closestQueenRows } from './top-group.mjs?v=two-greens-1';
 import { CK_MARKETS, CK_ZONES, normalizeCkMarket, scorePropRow } from './scoring.mjs';
 import { computeExactLineLastTen, findClosestQueenAltLine, eligibleAltPrice, genuineQueenAlt } from './queen-signal.mjs';
 
+// Keep provider observations in memory only. They never become response fields.
+const observedOffers = new WeakMap();
+export const observedGameOffers = row => observedOffers.get(row) || [];
+
 const TEAM_ALIASES = Object.freeze({
   GS: 'GSW', NO: 'NOP', NY: 'NYK', SA: 'SAS', UTAH: 'UTA',
   WSH: 'WAS', PHO: 'PHX', BRK: 'BKN', CHO: 'CHA', NJN: 'BKN',
@@ -1247,6 +1251,13 @@ export function createCourtKingsSlateService({
         const pushCandidate = cand => {
           Object.assign(cand, { gameKey, playerKey:pKey, observedAt, tipISO:bg.datetime || eg?.tipISO || null });
           const gArr = perGameAlt.get(fullKey) || [];
+          if (process.env.CK_QUEEN_V2_ENABLED === '1' && item.id != null && item.vendor && (mType === 'milestone' || item.is_alternate === true || item.market?.is_alternate === true)) {
+            const raw = Number(mType === 'milestone' ? (item.market.odds ?? item.market.over_odds) : item.market.over_odds);
+            const value = raw <= -100 ? 1-100/raw : raw >= 100 ? 1+raw/100 : raw;
+            if (Number.isFinite(value) && value > 1) {
+              Object.defineProperty(cand, 'observedOffer', { value: { ...cand, decimalOdds:value, team:pInfo.team } });
+            }
+          }
           gArr.push(cand);
           perGameAlt.set(fullKey, gArr);
         };
@@ -1834,6 +1845,13 @@ export function createCourtKingsSlateService({
       );
       if (queenAltLine && !preScored.queenAltLine) preScored.queenAltLine = queenAltLine;
       if (regularL10 && !preScored.regularL10) preScored.regularL10 = regularL10;
+      if (process.env.CK_QUEEN_V2_ENABLED === '1' && preScored.side === 'over' && preScored.espnPlayerId && preScored.espnGameId) {
+        const offers = (overAltPool.get(altPoolKey) || []).map(c => c.observedOffer).filter(q =>
+          q && q.team && normalizeTeamTri(q.team) === normalizeTeamTri(preScored.team) &&
+          q.gameKey === preScored.gameKey && q.playerKey === preScored.playerKey &&
+          Date.parse(q.tipISO) === Date.parse(preScored.tipISO) && q.line < preScored.line);
+        if (offers.length) observedOffers.set(preScored, offers);
+      }
       enrichedProps.push(preScored);
     }
 

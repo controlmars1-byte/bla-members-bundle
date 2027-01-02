@@ -6363,7 +6363,14 @@ async function handle(req, deps) {
           const signals=weeklySignals({slate,statsData:stats,nowMs:Number(now)});
           return standardSlateInParts(slate,signals.idsBySignal?.get("Queen"),breathe);
         }
-        return weeklyDraft() ? {...slate,premiumSignals:true} : slate;
+        let display = slate;
+        if (premium && process.env.CK_QUEEN_V2_ENABLED === "1") {
+          try {
+            const { queenV2ForMember } = await import("./queen-v2-bridge.mjs");
+            display = queenV2ForMember(slate, stats, Math.max(Number(now), Date.now()));
+          } catch { /* Keep existing selections when the optional lane is unavailable. */ }
+        }
+        return weeklyDraft() ? {...display,premiumSignals:true} : display;
       };
       if (!force) return ckJsonBody(await ckSharedSlate(premium ? "member" : "standard", make), req);
       lists.changed();
@@ -6400,10 +6407,11 @@ async function handle(req, deps) {
       const { getWeekResults } = await import("./site/court-kings/scorecard-server.mjs");
       const { alignWeek } = await import("./weekly-access.mjs");
       const { replayAdditions } = await import("./king-prop-replay.mjs");
-      const snapshot = await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) });
+      const premium = await weeklyPremium(user,now);
+      const snapshot = await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now), includeQueenV2:premium });
       const {settledHistory} = await readSignalHistory(kv2,Number(now));
       const week = alignWeek(snapshot,settledHistory,Number(now));
-      return json2(200, await weeklyPremium(user,now) ? week : await freeWeek(week,Number(now)));
+      return json2(200, premium ? week : await freeWeek(week,Number(now)));
     }
     case "court-kings/list": {
       if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");
@@ -10279,10 +10287,26 @@ blaBoot().then(async () => {
       .catch(() => console.log("BALLDONTLIE AI Watching batch: unavailable"));
   }
   if (seedLoaded() && process.env.NODE_ENV !== "test" && !process.env.BLA_BLT_NO_TIMER) {
-    const warmCkSlate = () => getCkSlateService()
-      .then(svc => svc.getExternalSlate(Date.now(), true))
-      .then(() => { lists.changed(); ckBumpLive("props"); void keepVisitorSlate(); })
-      .catch(() => {});
+    const warmCkSlate = () => {
+      // Share the same price request within this refresh only. Invalidate and
+      // notify immediately, before any optional member capture can wait or fail.
+      let prices;
+      return getCkSlateService()
+        .then(svc => prices = svc.getExternalSlate(Date.now(), true))
+        .then(() => { lists.changed(); ckBumpLive("props"); void keepVisitorSlate(); })
+        .then(() => captureQueenV2Prices(prices))
+        .catch(() => {});
+    };
+    const captureQueenV2Prices = async prices => {
+      if (process.env.CK_QUEEN_V2_ENABLED !== "1") return;
+      const ext = await prices;
+      if (!ext?.games?.some(g => Date.parse(g.tipISO) > Date.now())) return;
+      const { syncPregameScorecardToKv } = await import("./site/court-kings/scorecard-server.mjs");
+      const store = kv(), statsData = await warmCkPlayerStats();
+      if (!statsData?.logsVerified) return;
+      const slate = await (await getCkSlateService()).buildSlate({ kv:store, forceRefresh:false });
+      await syncPregameScorecardToKv({ kv:store, slate, statsData, nowMs:Date.now(), queenV2Only:true });
+    };
     // The visitors' list is always ready. Making it takes this server seconds, and the first visitor after a quiet spell had to wait for that.
     const keepVisitorSlate = () => handleGuestApi(null, "court-kings/slate", "GET", kv(), {}, new Date(), new URL("http://localhost/api/court-kings/slate")).catch(() => {});
     setInterval(keepVisitorSlate, 75_000).unref?.();
