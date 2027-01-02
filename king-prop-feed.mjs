@@ -184,8 +184,9 @@ export function createKingFeed({env = process.env, fetchImpl = globalThis.fetch,
     const ids = combineKingProps(original,additional).map(r=>r.id);
     const originalIds = new Set(original.map(row => row.id));
     const rules = Object.fromEntries(ids.map(id => [id, originalIds.has(id) ? 'original' : `court-${version}`]));
+    const v3DecisionMs=env.NODE_ENV==='test' ? nowMs : Math.max(nowMs,Date.now());
     const v3 = env.CK_KING_V3_ENABLED === '1'
-      ? { ...evaluateKingV3Candidates({feed, confirmedStarterRows:feed ? confirmedRegularStarterRows(slate,feed.games,feed.lineups,nowMs) : null, nowMs, evaluate:kingV3Evaluator}), until:feed?.until || nowMs }
+      ? { ...evaluateKingV3Candidates({feed, confirmedStarterRows:feed ? confirmedRegularStarterRows(slate,feed.games,feed.lineups,v3DecisionMs) : null, nowMs:v3DecisionMs, evaluate:kingV3Evaluator}), evaluatedAt:v3DecisionMs, until:feed?.until || nowMs }
       : null;
     return { ...slate, kingProps: {ids,rules,until:nowMs+16*60000,...(v3 ? {v3} : {})} };
   };
