@@ -10,22 +10,23 @@ import { standardSlate, freeResults } from '../weekly-access.mjs';
 import { guestSettledScorecard } from '../site/court-kings/guest-settled-view.mjs';
 
 const now=Date.parse('2027-01-02T20:00:00Z'), today='2027-01-02', tipISO='2027-01-03T00:30:00Z';
-const row={id:'regular',player:'Synthetic Example',espnPlayerId:'10',espnGameId:'20',market:'pts',line:18.5,side:'over',
+const row={id:'regular',player:'Synthetic Example',espnPlayerId:'10',espnGameId:'20',market:'pts',line:18.5,side:'over',dvpRank:30,logs:[22,23,24,25,26].map((stat,i)=>({stat,minutes:30,date:'12/'+(30-i)})),
   game:'BOS-NYK',gameKey:'BOS-NYK',team:'BOS',opp:'NYK',tipISO};
 const game={id:1,date:today,datetime:tipISO,visitor_team:{id:2,abbreviation:'BOS'},home_team:{id:3,abbreviation:'NYK'},status_state:'scheduled'};
 const lineup={team_id:2,game_id:1,status:'confirmed',updated_at:'2027-01-02T19:55:00Z',lineup:Array.from({length:5},(_,i)=>({player:{id:i+11,first_name:i?'Other':'Synthetic',last_name:i?String(i):'Example'}}))};
 const saved={through:dayNumber(today)-1,players:{'10':{trigger:dayNumber(today)-1,last:dayNumber(today)-1,minutes:[30,30,30,30,30],points:Array(20).fill(25),lastGamePoints:25}}};
 const env={CK_KP_SCHEMA_V1:JSON.stringify({days:[1,2]}),BALLDONTLIE_API_KEY:'fixture',CK_KP_FOLLOWUP_VERSION:'v2',CK_KING_V3_ENABLED:'1',NODE_ENV:'test'};
-const fixture=()=>({get:async()=>({gz:gzipSync(JSON.stringify(saved)).toString('base64')}),set:async()=>{}});
+const fixture=(state=saved)=>({get:async()=>({gz:gzipSync(JSON.stringify(state)).toString('base64')}),set:async()=>{}});
 const fetchImpl=async url=>({ok:true,json:async()=>({data:url.includes('projected_lineups')?[lineup]:[game]})});
 const evaluator=e=> {
-  assert.equal(e.verifiedV2,true);
+  assert.equal(e.verifiedRegularPointsOver,true);
+  assert.ok(Number.isFinite(e.approvedSiteScore));
   assert.equal(e.confirmedStarter,true);
   assert.equal(e.historyThrough,dayNumber(today)-1);
   assert.deepEqual(e.completedMinutes,saved.players['10'].minutes);
   return {status:'qualifies',stamp:'King V3'};
 };
-test('real member King feed keeps V2 and independently stamps verified V3 candidates',async()=>{
+test('real member King feed independently stamps confirmed V3 candidates without changing V2',async()=>{
   const make=createKingFeed({env,fetchImpl,kingV3Evaluator:evaluator});
   const slate=await make(fixture(),{props:[row]},null,now,true);
   assert.deepEqual(slate.kingProps.ids,['regular']);
@@ -37,7 +38,7 @@ test('real member King feed keeps V2 and independently stamps verified V3 candid
   assert.deepEqual(baseline.kingProps.rules,slate.kingProps.rules);
   assert.equal(baseline.kingProps.v3,undefined);
   const noV2=await createKingFeed({env:{...env,CK_KP_FOLLOWUP_VERSION:'v1'},fetchImpl,kingV3Evaluator:evaluator})(fixture(),{props:[row]},null,now,true);
-  assert.deepEqual(noV2.kingProps.v3.ids,[]);
+  assert.deepEqual(noV2.kingProps.v3.ids,['regular']);
   const unconfirmed=await createKingFeed({env,fetchImpl:async url=>({ok:true,json:async()=>({data:url.includes('projected_lineups')?[{...lineup,status:'expected'}]:[game]})}),kingV3Evaluator:()=>{throw Error('No unconfirmed lineup should reach V3')}})(fixture(),{props:[row]},null,now,true);
   assert.deepEqual(unconfirmed.kingProps.v3.ids,[]);
   const bench=await createKingFeed({env,fetchImpl:async url=>({ok:true,json:async()=>({data:url.includes('projected_lineups')?[{...lineup,lineup:lineup.lineup.map((r,i)=>i===0?{player:{id:999,first_name:'Bench',last_name:'Other'}}:r)}]:[game]})}),kingV3Evaluator:()=>{throw Error('No bench player should reach V3')}})(fixture(),{props:[row]},null,now,true);
@@ -45,9 +46,17 @@ test('real member King feed keeps V2 and independently stamps verified V3 candid
   const uncertain=await createKingFeed({env,fetchImpl,kingV3Evaluator:()=>({status:'unknown'})})(fixture(),{props:[row]},null,now,true);
   assert.equal(uncertain.kingProps.v3.status,'unknown');
   assert.deepEqual(uncertain.kingProps.v3.ids,[]);
+  const nonWindow=structuredClone(saved); nonWindow.players['10'].trigger=dayNumber(today)-99;
+  const standalone=await createKingFeed({env,fetchImpl,kingV3Evaluator:evaluator})(fixture(nonWindow),{props:[row]},null,now,true);
+  assert.deepEqual(standalone.kingProps.ids,[]);
+  assert.deepEqual(standalone.kingProps.v3.ids,['regular']);
+  const standaloneDoc=freezePregameQualifyingProps({slate:standalone,nowMs:now});
+  assert.equal(standaloneDoc.kingEntries,undefined);
+  assert.equal(standaloneDoc.kingV3Entries.length,1);
   const doc=freezePregameQualifyingProps({slate,nowMs:now});
   assert.equal(doc.kingEntries[0].kingRule,'court-v2');
-  assert.equal(doc.kingEntries[0].kingV3Stamp,'King V3');
+  assert.equal(doc.kingEntries[0].kingV3Stamp,undefined);
+  assert.equal(doc.kingV3Entries[0].kingV3Stamp,'King V3');
   const grade=gradeScorecardSnapshot(doc,new Map([['20',{officialFinal:true,playersById:new Map([['10',{pts:20,played:true}]])}]]));
   assert.equal(grade.kingV3.summary.hits,1);
   assert.equal(grade.signalsBreakdown.King.summary.hits,1);
