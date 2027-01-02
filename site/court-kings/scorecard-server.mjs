@@ -317,10 +317,12 @@ async function savePregame({ kv, slate, statsData = null, nowMs = Date.now(), ki
       nowMs,
     });
     if (kingOnly) {
-      if (!nextDoc.kingEntries?.length || nextDoc.kingEntries.length === existing?.kingEntries?.length) continue;
+      const kingChanged=(nextDoc.kingEntries?.length||0)!==(existing?.kingEntries?.length||0);
+      const v3Changed=(nextDoc.kingV3Entries?.length||0)!==(existing?.kingV3Entries?.length||0);
+      if (!kingChanged && !v3Changed) continue;
       // Do not change the independent Elite/Queen ledgers on a King timer tick.
-      const { kingEntries, updatedAt } = nextDoc;
-      const merged = { ...(existing || { slateDate, entries: [], missingSnapshotGames: [] }), kingEntries, updatedAt };
+      const { kingEntries, kingV3Entries, updatedAt } = nextDoc;
+      const merged = { ...(existing || { slateDate, entries: [], missingSnapshotGames: [] }), ...(kingEntries ? {kingEntries} : {}), ...(kingV3Entries ? {kingV3Entries} : {}), updatedAt };
       await kv.set(key, merged);
       datesSet.add(slateDate);
       latestDoc = merged;
@@ -332,7 +334,7 @@ async function savePregame({ kv, slate, statsData = null, nowMs = Date.now(), ki
       (r.side === 'over' && r.signalsEvaluated === true &&
         ((r.market === 'pts' && r.signals?.includes('King')) ||
          (r.signals?.includes('Queen') && r.queenAltLine?.line > 0 && r.queenAltLine.line < r.line))));
-    if (nextDoc.entries.length > 0 || nextDoc.kingEntries?.length || existing) {
+    if (nextDoc.entries.length > 0 || nextDoc.kingEntries?.length || nextDoc.kingV3Entries?.length || existing) {
       await kv.set(key, nextDoc);
       datesSet.add(slateDate);
       latestDoc = nextDoc;
@@ -397,7 +399,7 @@ export async function getGradedScorecardFromKv({
     missingSnapshotGames: [],
   };
 
-  const snapshots = [...storeDoc.entries, ...(storeDoc.kingEntries || [])];
+  const snapshots = [...storeDoc.entries, ...(storeDoc.kingEntries || []), ...(storeDoc.kingV3Entries || [])];
   const finals = cachedOnly ? (FINAL_BOX_CACHE.get(targetDate.replace(/-/g, ''))?.finals || new Map()) : snapshots.length
     ? await resolveOfficialFinalsForDate(targetDate, { fetchImpl, nowMs })
     : new Map();
