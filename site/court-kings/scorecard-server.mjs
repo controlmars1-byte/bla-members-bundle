@@ -10,6 +10,7 @@ import {
 } from './top-group.mjs';
 import { evaluatePreTipSignalSets } from '../../king-signal.mjs';
 import { splitByMinutesRule } from './minutes-rule.mjs';
+import { evaluateQueenV2Candidates, queenV2Enabled } from '../../queen-v2-bridge.mjs';
 
 const SCORECARD_KEY_PREFIX = 'court-kings/scorecard/v1/';
 const SCORECARD_INDEX_KEY = 'court-kings/scorecard/v1/index';
@@ -284,7 +285,20 @@ export function syncPregameScorecardToKv(args = {}) {
   saving = job.catch(() => null);
   return job;
 }
-async function savePregame({ kv, slate, statsData = null, nowMs = Date.now(), kingOnly = false } = {}) {
+// Separate ledger: do not mutate existing Queen/King counts or rows.
+export function freezeQueenV2Lane(existing, rows, signalEvaluation, evidence, nowMs, evaluate) {
+  const candidates = rows.map(r => ({ ...r, queenAltLine: signalEvaluation?.queenAltByPropId?.get(r.id) || r.queenAltLine }));
+  const current = evaluateQueenV2Candidates(candidates, evidence, nowMs, evaluate);
+  const saved = new Map((existing?.entries || []).map(r => [r.snapshotKey, r]));
+  for (const r of current.entries) if (!saved.has(r.snapshotKey)) saved.set(r.snapshotKey, r);
+  return { status: current.status, entries: [...saved.values()] };
+}
+export function gradeQueenV2Lane(lane, finals) {
+  if (!lane && !queenV2Enabled()) return null;
+  const graded = gradeScorecardSnapshot({ entries: lane?.entries || [] }, finals);
+  return { label: 'Queen V2', status: lane?.status || 'unknown', allResults: graded.allResults, summary: graded.summary };
+}
+async function savePregame({ kv, slate, statsData = null, nowMs = Date.now(), kingOnly = false, queenV2Evidence = null } = {}) {
   if (!kv || !slate || !Array.isArray(slate.props)) return null;
 
   const signalEvaluation = statsData
@@ -332,7 +346,9 @@ async function savePregame({ kv, slate, statsData = null, nowMs = Date.now(), ki
       (r.side === 'over' && r.signalsEvaluated === true &&
         ((r.market === 'pts' && r.signals?.includes('King')) ||
          (r.signals?.includes('Queen') && r.queenAltLine?.line > 0 && r.queenAltLine.line < r.line))));
-    if (nextDoc.entries.length > 0 || nextDoc.kingEntries?.length || existing) {
+    if (queenV2Enabled()) nextDoc.queenV2 = freezeQueenV2Lane(existing?.queenV2, dateProps, signalEvaluation, queenV2Evidence, nowMs);
+    else if (existing?.queenV2) nextDoc.queenV2 = existing.queenV2;
+    if (nextDoc.entries.length > 0 || nextDoc.kingEntries?.length || nextDoc.queenV2?.entries?.length || existing) {
       await kv.set(key, nextDoc);
       datesSet.add(slateDate);
       latestDoc = nextDoc;
@@ -397,7 +413,7 @@ export async function getGradedScorecardFromKv({
     missingSnapshotGames: [],
   };
 
-  const snapshots = [...storeDoc.entries, ...(storeDoc.kingEntries || [])];
+  const snapshots = [...storeDoc.entries, ...(storeDoc.kingEntries || []), ...(storeDoc.queenV2?.entries || [])];
   const finals = cachedOnly ? (FINAL_BOX_CACHE.get(targetDate.replace(/-/g, ''))?.finals || new Map()) : snapshots.length
     ? await resolveOfficialFinalsForDate(targetDate, { fetchImpl, nowMs })
     : new Map();
@@ -427,8 +443,10 @@ export async function getGradedScorecardFromKv({
   // Counts only: the page says how many picks came out after the games, never which rule took them out.
   const original = leftOut ? gradeScorecardSnapshot(storeDoc, finals).summary : null;
   const removedAfter = leftOut ? { count: leftOut.entries.length, hits: original.hits, decided: original.decided } : null;
+  const queenV2 = gradeQueenV2Lane(storeDoc.queenV2, finals);
   const result = {
     ok: true,
+    ...(queenV2 ? { queenV2 } : {}),
     slateDate: targetDate,
     availableDates: [...new Set(availableDates)],
     archivedDates,
