@@ -289,6 +289,7 @@ export function renderPropScorecardHtml({
                       </div>
                       <div class="cks-sc-checks">
                         ${rowSignals.map(sig => `<span class="cks-sc-check-pill is-sig">♛ ${esc((sig === 'King' && KING_RULE_LABELS[row.kingRule]) || SIGNAL_DISPLAY_NAMES[sig] || sig)}</span>`).join('')}
+                        ${row.kingV3Stamp === 'King V3' ? '<span class="cks-sc-check-pill is-sig" data-testid="ck-king-v3-result-stamp">♛ King V3</span>' : ''}
                         ${checks.map(chk => `<span class="cks-sc-check-pill">✓ ${esc(chk)}</span>`).join('')}
                         ${activeSignal === 'Queen' && !row.queenRule ? '<span class="cks-neu" style="font-size:0.76rem;">Earlier Queen rule</span>' : ''}
                       </div>
@@ -468,6 +469,10 @@ export function renderPropScorecardHtml({
         ${loading || error ? '' : renderRemovedNote(data.removedAfter)}
       </section>
 
+      ${!isGuest && data.kingV3?.allResults?.length ? `<details class="cks-card-box" data-testid="ck-king-v3-lane">
+        <summary><strong>King V3</strong> · ${data.kingV3.summary.hits} wins · ${data.kingV3.summary.misses} losses · ${data.kingV3.summary.pending} pending</summary>
+        <ul>${data.kingV3.allResults.map(r=>`<li><strong>King V3</strong> · ${esc(r.player)} · Over ${esc(r.line)} Points · ${esc(r.grade)}</li>`).join('')}</ul>
+      </details>` : ''}
       ${loading || error ? '' : renderLiveRecord(summary)}
       ${resultRows}
     </section>
