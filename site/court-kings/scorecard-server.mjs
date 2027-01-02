@@ -304,10 +304,11 @@ export function gradeQueenV2Lane(lane, finals) {
   const graded = gradeScorecardSnapshot({ entries: lane?.entries || [] }, finals);
   return { label: 'Queen V2', status: lane?.status || 'unknown', allResults: graded.allResults, summary: graded.summary };
 }
-async function savePregame({ kv, slate, statsData = null, nowMs = Date.now(), kingOnly = false, queenV2Evidence = null } = {}) {
+async function savePregame({ kv, slate, statsData = null, nowMs = Date.now(), kingOnly = false, queenV2Only = false, queenV2Evidence = null } = {}) {
   if (!kv || !slate || !Array.isArray(slate.props)) return null;
 
-  const signalEvaluation = statsData
+  if (queenV2Only && (!queenV2Enabled() || slate.stale)) return null;
+  const signalEvaluation = !queenV2Only && statsData
     ? evaluatePreTipSignalSets({ slate, statsData, nowMs })
     : null;
 
@@ -330,6 +331,27 @@ async function savePregame({ kv, slate, statsData = null, nowMs = Date.now(), ki
   for (const [slateDate, dateProps] of propsByDate.entries()) {
     const key = `${SCORECARD_KEY_PREFIX}${slateDate}`;
     const existing = await kv.get(key);
+    const captureQueenV2 = () => {
+      const captured = Number(nowMs);
+      let batch = { rows: [], evidence: null };
+      if (!slate.stale) {
+        try {
+          batch = queenV2Evidence instanceof Map ? { rows:dateProps, evidence:queenV2Evidence }
+            : matchObservedQuotes(dateProps, statsData, captured);
+        } catch { /* a missing source must not interrupt other captures */ }
+      }
+      return freezeQueenV2Lane(existing?.queenV2, batch.rows, null, batch.evidence, captured);
+    };
+    if (queenV2Only) {
+      const queenV2 = captureQueenV2();
+      if (queenV2.entries.length <= (existing?.queenV2?.entries?.length || 0)) continue;
+      const merged = { ...(existing || { slateDate, entries:[], missingSnapshotGames:[] }), queenV2,
+        updatedAt:new Date(nowMs).toISOString() };
+      await kv.set(key,merged);
+      datesSet.add(slateDate);
+      latestDoc = merged;
+      continue;
+    }
     const nextDoc = freezePregameQualifyingProps({
       existingStore: existing || { slateDate, entries: [], missingSnapshotGames: [] },
       slate: { ...slate, props: dateProps },
@@ -352,17 +374,7 @@ async function savePregame({ kv, slate, statsData = null, nowMs = Date.now(), ki
       (r.side === 'over' && r.signalsEvaluated === true &&
         ((r.market === 'pts' && r.signals?.includes('King')) ||
          (r.signals?.includes('Queen') && r.queenAltLine?.line > 0 && r.queenAltLine.line < r.line))));
-    if (queenV2Enabled()) {
-      const captured = Number(nowMs);
-      let batch = { rows: [], evidence: null };
-      if (!slate.stale) {
-        try {
-          batch = queenV2Evidence instanceof Map ? { rows:dateProps, evidence:queenV2Evidence }
-            : matchObservedQuotes(dateProps, statsData, captured);
-        } catch { /* a missing source must not interrupt other captures */ }
-      }
-      nextDoc.queenV2 = freezeQueenV2Lane(existing?.queenV2, batch.rows, null, batch.evidence, captured);
-    }
+    if (queenV2Enabled()) nextDoc.queenV2 = captureQueenV2();
     else if (existing?.queenV2) nextDoc.queenV2 = existing.queenV2;
     if (nextDoc.entries.length > 0 || nextDoc.kingEntries?.length || nextDoc.queenV2?.entries?.length || existing) {
       await kv.set(key, nextDoc);
@@ -371,7 +383,7 @@ async function savePregame({ kv, slate, statsData = null, nowMs = Date.now(), ki
     }
   }
 
-  if (kingOnly && !latestDoc) return null;
+  if ((kingOnly || queenV2Only) && !latestDoc) return null;
   const all = [...datesSet].sort();
   const archived = [...new Set([...(Array.isArray(rawIndex?.archived) ? rawIndex.archived : []), ...all])].filter(d => d < SCORECARD_FRESH_START).sort();
   const sortedDates = all.filter(d => d >= SCORECARD_FRESH_START);
@@ -490,21 +502,23 @@ const tally = rows => {
 };
 const zero = Object.freeze({ hits: 0, misses: 0 });
 const add = (a, b) => ({ hits: a.hits + b.hits, misses: a.misses + b.misses });
-export async function getWeekResults({ kv, replayAdditions, fetchImpl = globalThis.fetch, nowMs = Date.now() } = {}) {
+export async function getWeekResults({ kv, replayAdditions, includeQueenV2 = false, fetchImpl = globalThis.fetch, nowMs = Date.now() } = {}) {
   const today = formatEtSlateDate(nowMs);
   const index = await kv.get(SCORECARD_INDEX_KEY);
   const dates = listedDates(index).filter(d => d <= today).sort();
 
   const count = async date => {
     const doc = await kv.get(`${SCORECARD_KEY_PREFIX}${date}`);
-    const key = `${date}|${doc?.updatedAt || ''}|${doc?.entries?.length || 0}`;
+    const v2Count = includeQueenV2 ? doc?.queenV2?.entries?.length || 0 : 0;
+    const key = `${date}|${doc?.updatedAt || ''}|${doc?.entries?.length || 0}|${v2Count}`;
     if (WEEK_DAY_CACHE.has(key)) return WEEK_DAY_CACHE.get(key);
-    const finals = doc?.entries?.length || doc?.kingEntries?.length ? await resolveOfficialFinalsForDate(date, { fetchImpl, nowMs }) : new Map();
+    const finals = doc?.entries?.length || doc?.kingEntries?.length || v2Count ? await resolveOfficialFinalsForDate(date, { fetchImpl, nowMs }) : new Map();
     const split = splitByMinutesRule(doc), graded = gradeScorecardSnapshot(split.doc, finals);
     const rows = graded.allResults, scored = rows.filter(r => typeof r.originalScore === 'number');
 
     const queen = graded.signalsBreakdown.Queen;
     const out = {
+      queenV2Rows: v2Count ? gradeQueenV2Lane(doc.queenV2, finals).allResults.map(r => ({...r, date})) : [],
       queenRows: queen.allResults.map(r => ({
         date, espnGameId:r.espnGameId, snapshotKey:r.snapshotKey, player:r.player, game:r.game, team:r.team,
         market:r.market, marketLabel:r.marketLabel, side:r.side, line:r.line, openingLine:r.openingLine,
@@ -521,7 +535,8 @@ export async function getWeekResults({ kv, replayAdditions, fetchImpl = globalTh
       alt: tally(queen.allResults), regular: { hits: queen.regularSummary?.hits || 0, misses: queen.regularSummary?.misses || 0 },
       signals: Object.fromEntries(Object.entries(graded.signalsBreakdown).map(([k, b]) => [k, tally(b.allResults)])),
     };
-    if (date < today && rows.length && !graded.summary.pending && !graded.signalsBreakdown.King.summary.pending) {
+    if (date < today && rows.length && !graded.summary.pending && !graded.signalsBreakdown.King.summary.pending &&
+        !out.queenV2Rows.some(r=>r.grade === 'pending')) {
       if (WEEK_DAY_CACHE.size > 400) WEEK_DAY_CACHE.clear(); // more than a season
       WEEK_DAY_CACHE.set(key, out);
     }
@@ -541,5 +556,7 @@ export async function getWeekResults({ kv, replayAdditions, fetchImpl = globalTh
   const pendingToday = [...kingHistory, ...queenHistory].filter(r =>
     r.date === today && r.grade === 'pending' && r.side === 'over').length;
   if (additions.length && process.env.CK_WEEKLY_DRAFT !== "1") signals.King = add(signals.King, tally(additions));
-  return { ...(replayAdditions ? {kingHistory, queenHistory} : {}), ...(process.env.CK_WEEKLY_DRAFT === "1" ? {liveOnly:true} : additions.length ? { kingReplay: true } : {}), ok: true, from: dates[0] || today, to: today, leftOut: total(d => d.leftOut), all: total(d => d.all), over70: total(d => d.over70), under70: total(d => d.under70), alt: total(d => d.alt), regular: total(d => d.regular), signals, pendingToday };
+  const privateRows = includeQueenV2 ? days.flatMap(d=>d.queenV2Rows) : [];
+  return { ...(privateRows.length ? { queenV2History:privateRows } : {}),
+    ...(replayAdditions ? {kingHistory, queenHistory} : {}), ...(process.env.CK_WEEKLY_DRAFT === "1" ? {liveOnly:true} : additions.length ? { kingReplay: true } : {}), ok: true, from: dates[0] || today, to: today, leftOut: total(d => d.leftOut), all: total(d => d.all), over70: total(d => d.over70), under70: total(d => d.under70), alt: total(d => d.alt), regular: total(d => d.regular), signals, pendingToday };
 }

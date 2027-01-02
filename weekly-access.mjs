@@ -90,7 +90,8 @@ export async function freeResults(doc,now,read=lookup) {
 export async function freeWeek(doc,now,read=lookup) {
   const [kingHistory,queenHistory]=await Promise.all([doc.kingHistory,doc.queenHistory].map(rows=>visibleRows(rows,now,read)));
   const pendingToday=[...kingHistory,...queenHistory].filter(r=>r.grade==='pending'&&r.date===formatEtSlateDate(now)).length;
-  return {...doc,kingHistory,queenHistory,pendingToday};
+  const {queenV2History, ...visible} = doc;
+  return {...visible,kingHistory,queenHistory,pendingToday};
 }
 
 // Use the exact public history for live percentages. Keep private pending rows

@@ -54,3 +54,33 @@ test('one shared display row for matching sources, original saved grade and gues
   assert.match(html,/♛ Queen Alt/);
   assert.doesNotMatch(render(true),/Queen V2/);
 });
+
+test('prior dates persist in the member box without changing legacy totals or free history',async()=>{
+  const {getWeekResults}=await import('../site/court-kings/scorecard-server.mjs');
+  const {freeWeek}=await import('../weekly-access.mjs');
+  const date='2027-01-01';
+  const doc={slateDate:date,entries:[],queenV2:capture(inputs)};
+  const kv={get:async k=>k.endsWith('/index')?{dates:[date]}:doc};
+  const fetchImpl=async url=>Response.json(String(url).includes('scoreboard')
+    ? {events:[{id:'20',status:{type:{state:'post',completed:true}},competitions:[{}]}]}
+    : {boxscore:{players:[{statistics:[{keys:['minutes','points'],
+      athletes:[{athlete:{id:'10',displayName:'Example'},stats:['34','17']}]}]}]}});
+  const args={kv,fetchImpl,nowMs:Date.parse('2027-01-03T12:00Z'),replayAdditions:()=>[]};
+  const week=await getWeekResults({...args,includeQueenV2:true});
+  assert.deepEqual(week.queenV2History.map(r=>r.grade).sort(),['hit','miss']);
+  assert.ok(week.queenV2History.every(r=>r.date===date));
+  assert.deepEqual(week.signals.Queen,{hits:0,misses:0});
+  assert.equal((await getWeekResults(args)).queenV2History,undefined);
+  assert.equal((await freeWeek(week,args.nowMs)).queenV2History,undefined);
+  const first=week.queenV2History.find(r=>r.grade==='hit');
+  const legacy={...first,stamp:undefined,signals:['Queen'],snapshotKey:'original'};
+  const props={week:{...week,queenHistory:[legacy]},selectedSignal:'Queen',
+    scorecardData:{slateDate:'2027-01-03',signalsAvailable:true,signalsBreakdown:{}}};
+  const html=renderPropScorecardHtml(props);
+  assert.match(html,/1 hit · 1 miss/);
+  assert.equal((html.match(/data-testid="ck-scorecard-row"/g)||[]).length,2);
+  assert.equal((html.match(/♛ Queen V2/g)||[]).length,2);
+  assert.match(html,/data-snapshot-key="original"/);
+  assert.equal(legacy.queenV2Stamp,undefined);
+  assert.doesNotMatch(renderPropScorecardHtml({...props,scorecardData:{...props.scorecardData,guest:true}}),/Queen V2/);
+});

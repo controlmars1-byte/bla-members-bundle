@@ -1018,6 +1018,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         summary: data.summary || null,
         settledHistory: data.settledHistory,
         signalsBreakdown: data.signalsBreakdown,
+        queenV2: data.queenV2,
       });
     } catch {
       return '';
