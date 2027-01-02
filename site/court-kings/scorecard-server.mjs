@@ -286,12 +286,18 @@ export function syncPregameScorecardToKv(args = {}) {
   return job;
 }
 // Separate ledger: do not mutate existing Queen/King counts or rows.
-export function freezeQueenV2Lane(existing, rows, signalEvaluation, evidence, nowMs, evaluate) {
-  const candidates = rows.map(r => ({ ...r, queenAltLine: signalEvaluation?.queenAltByPropId?.get(r.id) || r.queenAltLine }));
-  const current = evaluateQueenV2Candidates(candidates, evidence, nowMs, evaluate);
-  const saved = new Map((existing?.entries || []).map(r => [r.snapshotKey, r]));
-  for (const r of current.entries) if (!saved.has(r.snapshotKey)) saved.set(r.snapshotKey, r);
-  return { status: current.status, entries: [...saved.values()] };
+export function freezeQueenV2Lane(existing, rows, _signalEvaluation, evidence, nowMs, evaluate) {
+  // Never take another signal's shortlist as the candidate pool.
+  const current = evaluateQueenV2Candidates(rows, evidence, nowMs, evaluate);
+  const saved = [...(existing?.entries || [])];
+  // Older snapshots have a key without the line. Preserve those objects verbatim.
+  const identity = r => [r.espnGameId, r.espnPlayerId, r.market, r.side, r.line].join('|');
+  const seen = new Set(saved.map(identity));
+  for (const r of current.entries) {
+    const key = identity(r);
+    if (!seen.has(key)) { saved.push(r); seen.add(key); }
+  }
+  return { status: current.status, entries: saved };
 }
 export function gradeQueenV2Lane(lane, finals) {
   if (!lane && !queenV2Enabled()) return null;
@@ -346,7 +352,7 @@ async function savePregame({ kv, slate, statsData = null, nowMs = Date.now(), ki
       (r.side === 'over' && r.signalsEvaluated === true &&
         ((r.market === 'pts' && r.signals?.includes('King')) ||
          (r.signals?.includes('Queen') && r.queenAltLine?.line > 0 && r.queenAltLine.line < r.line))));
-    if (queenV2Enabled()) nextDoc.queenV2 = freezeQueenV2Lane(existing?.queenV2, dateProps, signalEvaluation, queenV2Evidence, nowMs);
+    if (queenV2Enabled()) nextDoc.queenV2 = freezeQueenV2Lane(existing?.queenV2, dateProps, null, slate.stale ? null : queenV2Evidence, nowMs);
     else if (existing?.queenV2) nextDoc.queenV2 = existing.queenV2;
     if (nextDoc.entries.length > 0 || nextDoc.kingEntries?.length || nextDoc.queenV2?.entries?.length || existing) {
       await kv.set(key, nextDoc);
@@ -444,6 +450,7 @@ export async function getGradedScorecardFromKv({
   const original = leftOut ? gradeScorecardSnapshot(storeDoc, finals).summary : null;
   const removedAfter = leftOut ? { count: leftOut.entries.length, hits: original.hits, decided: original.decided } : null;
   const queenV2 = gradeQueenV2Lane(storeDoc.queenV2, finals);
+  if (queenV2) queenV2.allResults = queenV2.allResults.map(r => ({ ...r, date: targetDate }));
   const result = {
     ok: true,
     ...(queenV2 ? { queenV2 } : {}),
