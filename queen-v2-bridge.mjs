@@ -42,7 +42,7 @@ export function evaluateQueenV2Candidates(rows, evidence, nowMs, evaluate = eval
     } catch { unknown = true; continue; }
     if (result?.status === 'unknown') { unknown = true; continue; }
     if (result?.status !== 'qualifies' || result.stamp !== 'Queen V2') continue;
-    const key = [row.espnGameId, row.espnPlayerId, row.market, 'over', q.line].join('|');
+    const key = [row.espnGameId, row.espnPlayerId, row.market, 'over'].join('|');
     if (seen.has(key)) continue;
     seen.add(key);
     // Explicit allowlist: do not persist or expose private rule inputs/results.
