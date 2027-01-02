@@ -2,6 +2,7 @@
 const TTL_MS = 15 * 60_000;
 const MATCH_TIP_TOLERANCE_MS = 15 * 60_000;
 const RESERVE_REQUESTS = 100;
+const MAX_BODY_BYTES = 20 * 1024 * 1024;
 const MARKETS = Object.freeze({
   player_points: 'pts', player_rebounds: 'reb', player_assists: 'ast',
   player_threes: 'fg3m', player_points_rebounds_assists: 'pra',
@@ -125,6 +126,32 @@ export function matchPropLineToSlate(events, games, rosters, nowMs) {
   return out;
 }
 
+// Bound the decoded response in the live fetch, so unexpectedly large boards cannot
+// exhaust the small service's memory. Synthetic test fetch adapters may omit body.
+async function boundedJson(r) {
+  const declared = Number(r?.headers?.get?.('content-length'));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+    await r?.body?.cancel?.();
+    return null;
+  }
+  if (!r?.body?.getReader) return r.json();
+  const reader = r.body.getReader(), chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_BODY_BYTES) { await reader.cancel(); return null; }
+      chunks.push(value);
+    }
+    const combined = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { combined.set(chunk, offset); offset += chunk.byteLength; }
+    return JSON.parse(new TextDecoder().decode(combined));
+  } finally { reader.releaseLock(); }
+}
+
 // A single process-local collection per 15 minutes, even on failed or forced refreshes.
 // Use the same central cache via both site projections; never perform a call per game.
 export function createPropLineNbaSource({
@@ -144,6 +171,7 @@ export function createPropLineNbaSource({
         const url = new URL('https://api.prop-line.com/v1/sports/basketball_nba/odds');
         url.searchParams.set('markets', ['player_points','player_rebounds','player_assists','player_threes','player_points_rebounds_assists'].join(','));
         url.searchParams.set('includePregameOnly', 'true');
+        url.searchParams.set('bookmakers', Object.keys(BOOKS).join(','));
         const r = await fetchImpl(url, {
           headers: { Accept:'application/json', 'X-API-Key':String(getKey()).trim() },
           signal:AbortSignal.timeout(12_000), redirect:'error',
@@ -155,7 +183,7 @@ export function createPropLineNbaSource({
           pausedUntil = Number.isFinite(reset) && reset > clock() ? Math.max(reset, clock() + TTL_MS) : t.getTime();
         }
         if (!r?.ok) { cached = []; lastSuccess = -Infinity; return []; }
-        const raw = await r.json(), received = clock();
+        const raw = await boundedJson(r), received = clock();
         if (!Array.isArray(raw)) { cached = []; lastSuccess = -Infinity; return []; }
         cached = normalizePropLineNba(raw, received);
         lastSuccess = received;
