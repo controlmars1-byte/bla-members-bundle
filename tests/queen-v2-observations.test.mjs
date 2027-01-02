@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCourtKingsSlateService, observedGameOffers } from '../site/court-kings/pipeline.mjs';
 import { createPlayerStatsService } from '../site/court-kings/nba-stats-server.mjs';
-import { matchObservedQuotes } from '../queen-v2-bridge.mjs';
+import { matchObservedQuotes, queenV2ForMember } from '../queen-v2-bridge.mjs';
+import { rankCourtKingsBoard } from '../site/court-kings/scoring.mjs';
+import { queenPicks, queenBoxPicks, queenSource, queenBoxAlt, queenResearchLabel } from '../site/court-kings/queen-signal.mjs';
+import { standardSlate, standardSlateInParts } from '../weekly-access.mjs';
 
 const instant = Date.parse('2026-12-23T18:00:00Z'), tip = '2026-12-24T01:00:00Z';
 const season='2026-27';
@@ -50,6 +53,36 @@ test('official observations join to the captured offer before tip and stay off t
     assert.equal(batch.rows[0].queenAltLine.quotedAt,new Date(instant).toISOString());
     assert.equal(batch.rows[0].queenAltLine.decimalOdds,1.10);
     assert.equal(batch.evidence.get('99').playerId,'3945274');
+    const accepted = () => ({status:'qualifies',stamp:'Queen V2'});
+    const display = queenV2ForMember(slate,stats,instant,accepted);
+    assert.notStrictEqual(display,slate);
+    assert.ok(!JSON.stringify(slate).includes('queenAltV2Outputs'));
+    assert.doesNotMatch(JSON.stringify(display),/league-7|observedOffer|ppgRank|histories/);
+    const serialized = JSON.parse(JSON.stringify(display));
+    const ranked = rankCourtKingsBoard(serialized.props);
+    const options = {nowMs:instant,postedRows:serialized.props,leaders:null};
+    assert.equal(queenPicks(ranked,options).length,0);
+    const collected = queenBoxPicks(ranked,options);
+    assert.equal(collected.length,1,'a V2-only accepted quote can reach the member box');
+    const [entry]=collected;
+    assert.ok(queenBoxAlt(entry));
+    assert.equal(entry.queenAltLine.quoteId,'99');
+    assert.equal(entry.queenAltLine.line,batch.rows[0].queenAltLine.line);
+    assert.equal(entry.queenAltLine.decimalOdds,batch.rows[0].queenAltLine.decimalOdds);
+    assert.equal(queenSource(entry).id,rows[0].id);
+    assert.match(queenResearchLabel(entry),/Queen V2: Over/);
+    assert.doesNotMatch(queenResearchLabel(entry),/undefined|NaN|unavailable/);
+    for (const reduced of [standardSlate(display),await standardSlateInParts(display)]) {
+      assert.ok(!JSON.stringify(reduced).includes('queenAltV2Outputs'));
+      assert.equal(queenBoxPicks(ranked,{...options,postedRows:reduced.props}).length,0);
+    }
+    for (const result of [null,{status:'unknown'},{status:'qualifies',stamp:'Queen'}, {status:'miss'}])
+      assert.strictEqual(queenV2ForMember(slate,stats,instant,()=>result),slate);
+    assert.strictEqual(queenV2ForMember(slate,stats,instant,()=>{throw Error('unavailable');}),slate);
+    assert.strictEqual(queenV2ForMember(slate,structuredClone(stats),instant,accepted),slate);
+    assert.strictEqual(queenV2ForMember(slate,stats,instant+30*60000,accepted),slate);
+    const stale={...slate,stale:true};
+    assert.strictEqual(queenV2ForMember(stale,stats,instant,accepted),stale);
     assert.equal(batch.evidence.get('99').logs[0].gameId,'league-7');
     assert.equal(batch.evidence.get('99').logs[0].completedAt,new Date(instant-5000).toISOString());
     assert.doesNotMatch(JSON.stringify({slate,stats}),/league-7|observedOffer|ppgRankAsOf|histories/);

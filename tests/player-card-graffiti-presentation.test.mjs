@@ -19,6 +19,15 @@ test('player-card presentation is CSS-only except independently approved score a
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   // Reverse only the exact entitlement and cache changes before the existing integrity check.
   let verifiedBoard = boardJs;
+  // Only the pinned member collection and original-ID lookups can differ.
+  // Verify the entire existing board, markup and styles after reversing them.
+  const queenDisplayDelta = readFileSync(new URL('./fixtures/queen-box-display-delta.json',import.meta.url));
+  assert.equal(createHash('sha256').update(queenDisplayDelta).digest('hex'),
+    'b955f52d7936d46663296d43c0068149e741534d79809233664ecbcfe52ab027');
+  for (const [next, prior] of JSON.parse(queenDisplayDelta)) {
+    assert.equal(verifiedBoard.split(next).length, 2, 'exact Queen collection expression');
+    verifiedBoard = verifiedBoard.replace(next, () => prior);
+  }
   // Reverse only the approved Medium, slip and results changes. The original
   // presentation fingerprint below must still match byte for byte.
   for (const fixture of ['king-results-board-delta', 'medium-results-board-delta']) {

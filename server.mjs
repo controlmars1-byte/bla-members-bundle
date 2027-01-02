@@ -6363,7 +6363,14 @@ async function handle(req, deps) {
           const signals=weeklySignals({slate,statsData:stats,nowMs:Number(now)});
           return standardSlateInParts(slate,signals.idsBySignal?.get("Queen"),breathe);
         }
-        return weeklyDraft() ? {...slate,premiumSignals:true} : slate;
+        let display = slate;
+        if (premium && process.env.CK_QUEEN_V2_ENABLED === "1") {
+          try {
+            const { queenV2ForMember } = await import("./queen-v2-bridge.mjs");
+            display = queenV2ForMember(slate, stats, Math.max(Number(now), Date.now()));
+          } catch { /* Keep existing selections when the optional lane is unavailable. */ }
+        }
+        return weeklyDraft() ? {...display,premiumSignals:true} : display;
       };
       if (!force) return ckJsonBody(await ckSharedSlate(premium ? "member" : "standard", make), req);
       lists.changed();

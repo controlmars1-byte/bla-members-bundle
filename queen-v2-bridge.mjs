@@ -64,7 +64,7 @@ if (enabled) {
 // The adapter supplying it is responsible for verified official source joins.
 // In particular, current season stats, un-timestamped logs or injury strings
 // must not be converted into historical evidence.
-export function evaluateQueenV2Candidates(rows, evidence, nowMs, evaluate = evaluator) {
+export function evaluateQueenV2Candidates(rows, evidence, nowMs, evaluate = evaluator, onAccepted = null) {
   if (nowMs instanceof Date) nowMs = nowMs.getTime();
   if (!Number.isFinite(nowMs) || typeof evaluate !== 'function' || !(evidence instanceof Map)) return { status: 'unknown', entries: [] };
   const entries = [], seen = new Set();
@@ -94,6 +94,7 @@ export function evaluateQueenV2Candidates(rows, evidence, nowMs, evaluate = eval
     const key = [row.espnGameId, row.espnPlayerId, row.market, 'over', q.line].join('|');
     if (seen.has(key)) continue;
     seen.add(key);
+    if (onAccepted) onAccepted(row,q);
     // Explicit allowlist: do not persist or expose private rule inputs/results.
     entries.push({ snapshotKey: 'queen-v2:' + key, frozenAt: new Date(nowMs).toISOString(),
       tipISO: row.tipISO, espnGameId: String(row.espnGameId), espnPlayerId: String(row.espnPlayerId),
@@ -105,3 +106,33 @@ export function evaluateQueenV2Candidates(rows, evidence, nowMs, evaluate = eval
   return { status: unknown ? 'unknown' : 'evaluated', entries };
 }
 export function queenV2Enabled() { return enabled; }
+
+// Member response only. Hand the display the exact posted offer, never
+// the observations, evaluator, or another lane's qualified candidates.
+export function queenV2ForMember(slate, stats, nowMs, evaluate = evaluator) {
+  if (!Array.isArray(slate?.props) || slate.stale || !Number.isFinite(nowMs) ||
+      typeof evaluate !== 'function') return slate;
+  try {
+    const batch = matchObservedQuotes(slate.props, stats, nowMs);
+    const offers = new Map();
+    evaluateQueenV2Candidates(batch.rows, batch.evidence, nowMs, evaluate, (row, q) => {
+      if (!row.id || row.isQueenAltLine || row.isAltLine || row.selectionKind === 'alt') return;
+      const captured = Date.parse(q.quotedAt);
+      const validUntil = Math.min(Date.parse(row.tipISO), captured + 30 * 60000);
+      if (!(validUntil > nowMs)) return;
+      if (!offers.has(row.id)) offers.set(row.id,[]);
+      offers.get(row.id).push({
+        stamp:'Queen V2', game:String(row.espnGameId), player:String(row.espnPlayerId),
+        market:row.market, side:row.side, regularLine:row.line, validUntil,
+        tipISO:row.tipISO, line:q.line, decimalOdds:q.decimalOdds,
+        quoteId:String(q.quoteId), quotedAt:q.quotedAt,
+      });
+    });
+    if (!offers.size) return slate;
+    return {...slate, props:slate.props.map(row => offers.has(row.id)
+      ? {...row, queenAltV2Outputs:offers.get(row.id)} : row)};
+  } catch {
+    // An unavailable optional lane cannot remove or delay ordinary picks.
+    return slate;
+  }
+}

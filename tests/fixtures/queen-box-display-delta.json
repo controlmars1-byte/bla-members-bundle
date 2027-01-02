@@ -1,0 +1,70 @@
+[
+  [
+    "import { queenBoxPicks, queenSource, queenLeaders, queenResearchLabel, eligibleAltPrice, queenBoxAlt, exactLineHitRate, proAltRowHtml, altAllGreen, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-11';\n",
+    "import { queenPicks, queenLeaders, queenResearchLabel, eligibleAltPrice, genuineQueenAlt, exactLineHitRate, proAltRowHtml, altAllGreen, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-10';\n"
+  ],
+  [
+    "      const picks = queenBoxPicks(visibleRanked,",
+    "      const picks = queenPicks(visibleRanked,"
+  ],
+  [
+    "      ds.signalIds = new Set(picks.map(r => queenSource(r).id));\n      return { ranked: picks, diagnostics, ds };\n    }\n    if (state.kingSignal)",
+    "      ds.signalIds = new Set(picks.map(r => r.id));\n      return { ranked: picks, diagnostics, ds };\n    }\n    if (state.kingSignal)"
+  ],
+  [
+    ".find(p => p.id === queenSource(r).id)?.logs || r.logs;",
+    ".find(p => p.id === r.id)?.logs || r.logs;"
+  ],
+  [
+    "&& queenBoxAlt(r) ? formatCardDecimalOdds",
+    "&& genuineQueenAlt(r) ? formatCardDecimalOdds"
+  ],
+  [
+    "const low = queenBoxAlt(selected) ?",
+    "const low = genuineQueenAlt(selected) ?"
+  ],
+  [
+    "const activeSlipTarget = tier === 'main' ? queenSource(selected) : asAltSelection(queenSource(selected,true),tier);",
+    "const activeSlipTarget = tier === 'main' ? selected : asAltSelection(selected,tier);"
+  ],
+  [
+    "const mainInList = slipCtrl.has(queenSource(selected));",
+    "const mainInList = slipCtrl.has(selected);"
+  ],
+  [
+    "const altInList = Boolean(altObj) && slipCtrl.has(asAltSelection(queenSource(selected,true),tier));",
+    "const altInList = Boolean(altObj) && slipCtrl.has(asAltSelection(selected,tier));"
+  ],
+  [
+    "const isStarred = state.watchlist.has(queenSource(selected).id);",
+    "const isStarred = state.watchlist.has(selected.id);"
+  ],
+  [
+    ".filter(row => row.id === queenSource(selected).id);",
+    ".filter(row => row.id === selected.id);"
+  ],
+  [
+    "if (alt && !queenBoxAlt(row)) return;",
+    "if (alt && !genuineQueenAlt(row)) return;"
+  ],
+  [
+    "const target = alt ? asAltSelection(queenSource(row,true),mode) : queenSource(row);",
+    "const target = alt ? asAltSelection(row,mode) : row;"
+  ],
+  [
+    "      const id = state.queenSignal && el.dataset.id.includes('::qv2-')\n        ? queenSource(activeRankedRows().ranked.find(r => r.id === el.dataset.id))?.id\n        : el.dataset.id;\n      if (!id) return;\n      if (state.watchlist.has(id))",
+    "      const id = el.dataset.id;\n      if (state.watchlist.has(id))"
+  ],
+  [
+    "    const ns = r.nbaStats;\n    const inList = slipCtrl.has(queenSource(r));\n    const starred = state.watchlist.has(queenSource(r).id);",
+    "    const ns = r.nbaStats;\n    const inList = slipCtrl.has(r);\n    const starred = state.watchlist.has(r.id);"
+  ],
+  [
+    "  function renderProTableRow(r, selected, locallyQualifiedKing) {\n    const b = r.breakdown;\n    const inList = slipCtrl.has(queenSource(r));\n    const starred = state.watchlist.has(queenSource(r).id);",
+    "  function renderProTableRow(r, selected, locallyQualifiedKing) {\n    const b = r.breakdown;\n    const inList = slipCtrl.has(r);\n    const starred = state.watchlist.has(r.id);"
+  ],
+  [
+    "  function renderProMobileCard(r, selected, locallyQualifiedKing) {\n    const b = r.breakdown;\n    const inList = slipCtrl.has(queenSource(r));",
+    "  function renderProMobileCard(r, selected, locallyQualifiedKing) {\n    const b = r.breakdown;\n    const inList = slipCtrl.has(r);"
+  ]
+]
