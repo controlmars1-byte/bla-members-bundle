@@ -1,5 +1,5 @@
 import { mediumFor, mediumId, asAltSelection } from './prop-choices.mjs';
-import { kingPropRows } from './king-props.mjs';
+import { kingPropRows, kingV3PropRows } from './king-props.mjs';
 
 import { resolveDefaultProp } from './default-prop-preview.mjs';
 import { paceMeterView } from './pace-meter.mjs';
@@ -1241,7 +1241,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         return !Number.isFinite(tip) || tip > nowMs;
       })
       .map(r => psContext.enrichRow(scorePropRow(r, { paceWindow: state.paceWindow, includePace: state.includePace })));
-    const combined = !canSeePremium() ? [] : kingPropRows(state.slate, nowMs);
+    const combined = !canSeePremium() ? [] : [...kingPropRows(state.slate, nowMs),...kingV3PropRows(state.slate,nowMs)];
     return { now, psContext, preScored, kingIds: new Set(combined.map(r => r.id)) };
   }
 
@@ -3866,7 +3866,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ${renderInlineTop50Panel(ds, isBeginner)}
 
           ${savedKing}
-          ${state.kingSignal && canSeePremium() && state.slate?.kingProps?.v3 ? `<p class="cks-sub" data-testid="ck-king-v3-status">King V3 · ${state.slate.kingProps.v3.until <= Date.now() || state.slate.kingProps.v3.status !== 'evaluated' ? 'Pregame evidence pending' : kingPropRows(state.slate, Date.now()).filter(r=>state.slate.kingProps.v3.ids.includes(r.id)).length + ' verified qualifying props'}</p>` : ''}
+          ${state.kingSignal && canSeePremium() && state.slate?.kingProps?.v3 ? `<p class="cks-sub" data-testid="ck-king-v3-status">King V3 · ${state.slate.kingProps.v3.until <= Date.now() || state.slate.kingProps.v3.status !== 'evaluated' ? 'Pregame evidence pending' : kingV3PropRows(state.slate, Date.now()).length + ' verified qualifying props'}</p>` : ''}
 
           ${!state.includePace ? `<p class="cks-sub" style="margin:0 0 10px;color:var(--cks-gold);">Scores currently exclude game speed.</p>` : ''}
 
