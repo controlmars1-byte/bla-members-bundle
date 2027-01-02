@@ -8,7 +8,7 @@ import { regularPoints } from './site/court-kings/king-props.mjs';
 // Fixed deployment secret, pinned to the approved bytes. No browser inputs,
 // remote module sources or private evaluator details enter the public repo.
 const file = '/etc/secrets/ck-king-v3-private.mjs';
-const sha = 'b080ba3f405604773ae73986cd67c420b9c894351a0affc098b67845d1c3e85b';
+const sha = '51f7372d9d33c1c3bfc92cea79202bf8dc50eefeaa6c1eda1befce947893cace';
 let privateEvaluate = null;
 if (process.env.CK_KING_V3_ENABLED === '1') {
   try {
@@ -31,7 +31,7 @@ export function evaluateKingV3Candidates({feed, verifiedV2Rows, nowMs, version, 
     const p = feed.players?.[row.espnPlayerId];
     if (!p) { unknown = true; continue; }
     try {
-      const result = evaluate({verifiedV2:true,completedMinutes:p.minutes,lastCompletedDay:p.last,
+      const result = evaluate({verifiedV2:true,confirmedStarter:true,completedMinutes:p.minutes,lastCompletedDay:p.last,
         captureDay,historyThrough:feed.historyThrough,tipMs:Date.parse(row.tipISO),nowMs});
       if (result?.status === 'qualifies' && result.stamp === 'King V3') ids.add(row.id);
       else if (result?.status !== 'reject') unknown = true;
