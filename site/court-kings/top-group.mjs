@@ -3,7 +3,7 @@
 // Never changes the 0–100 scoring formula, never invents a score cutoff or win probability,
 // never recalculates scores after tip-off, never duplicates entries on refresh, and never backfills missing snapshots.
 
-import { combineKingProps, kingPropRows } from './king-props.mjs';
+import { combineKingProps, kingPropRows, kingV3PropRows } from './king-props.mjs';
 import { ckMarketMeta, normalizeCkMarket, rankCourtKingsBoard } from './scoring.mjs';
 
 export const POINTS_BASED_MARKETS = Object.freeze(
@@ -352,6 +352,7 @@ export function freezePregameQualifyingProps({
   // Independent King snapshots never enter the Elite denominator. Carry frozen
   // picks across outages, never synthesize a historical pick from a box score.
   const savedKings = Array.isArray(existingStore?.kingEntries) ? existingStore.kingEntries : [];
+  const savedKingV3 = Array.isArray(existingStore?.kingV3Entries) ? existingStore.kingV3Entries : [];
   const prevEntries = Array.isArray(existingStore?.entries) ? existingStore.entries : [];
   const entriesByKey = new Map();
   for (const entry of prevEntries) {
@@ -368,6 +369,7 @@ export function freezePregameQualifyingProps({
       updatedAt: existingStore?.updatedAt || new Date(nowMs).toISOString(),
       signalsEvaluated: Boolean(existingStore?.signalsEvaluated),
       ...(savedKings.length ? { kingEntries: savedKings } : {}),
+      ...(savedKingV3.length ? { kingV3Entries:savedKingV3 } : {}),
       entries: sortScorecardEntries([...entriesByKey.values()]),
       missingSnapshotGames: [...missingSnapshotGames],
     };
@@ -378,8 +380,6 @@ export function freezePregameQualifyingProps({
   const originalKings = new Set(legacyKings);
   const chosen = combineKingProps(legacyKings, kingPropRows(slate, nowMs));
   const extra = new Map(savedKings.map(r => [r.snapshotKey, r]));
-  const kingV3 = slate.kingProps?.v3;
-  const v3Ids = kingV3 && kingV3.until > nowMs && Array.isArray(kingV3.ids) ? new Set(kingV3.ids) : new Set();
   for (const r of chosen) {
     if (r.market !== 'pts' || r.side !== 'over' || !Number.isFinite(r.line) ||
         r.status === 'Out' || r.stale || r.oddsStale || r.isAltLine || r.isQueenAltLine || r.selectionKind === 'alt' ||
@@ -388,16 +388,10 @@ export function freezePregameQualifyingProps({
     const phase = gameStatesByKey?.get(gameKey) || r.gameState;
     if (!gameKey || (phase && phase !== 'pre')) continue;
     const key = buildScorecardSnapshotKey(r);
-    if (extra.has(key)) {
-      // The extra stamp is saved only on a verified, still-pregame King row.
-      // Preserve the original King version and previously frozen record.
-      if (v3Ids.has(r.id) && !extra.get(key).kingV3Stamp) extra.set(key, { ...extra.get(key), kingV3Stamp:'King V3' });
-      continue;
-    }
+    if (extra.has(key)) continue;
     const rule = originalKings.has(r) ? 'original' : slate.kingProps?.rules?.[r.id];
     extra.set(key, {
       ...(rule ? { kingRule: rule } : {}),
-      ...(v3Ids.has(r.id) ? { kingV3Stamp:'King V3' } : {}),
       snapshotKey: key, id: r.id || key, frozenAt: new Date(nowMs).toISOString(), tipISO: r.tipISO,
       gameKey, game: r.game || gameKey, espnGameId: r.espnGameId || null,
       espnPlayerId: r.espnPlayerId || null, player: r.player, playerKey: r.playerKey || cleanPlayerKey(r.player),
@@ -407,6 +401,21 @@ export function freezePregameQualifyingProps({
     });
   }
 
+  // V3 is separate from every existing King's denominator, even when one
+  // offer qualifies under two rule versions. Only genuine server pre-tip IDs.
+  const v3 = new Map(savedKingV3.map(r=>[r.snapshotKey,r]));
+  for (const r of kingV3PropRows(slate,nowMs)) {
+    const gameKey=String(r.gameKey||r.game||'').trim().toUpperCase();
+    const phase=gameStatesByKey?.get(gameKey)||r.gameState;
+    if (!gameKey || (phase && phase!=='pre')) continue;
+    const key='king-v3:'+buildScorecardSnapshotKey(r);
+    if (v3.has(key)) continue;
+    v3.set(key,{snapshotKey:key,id:r.id||key,frozenAt:new Date(nowMs).toISOString(),tipISO:r.tipISO,
+      gameKey,game:r.game||gameKey,espnGameId:r.espnGameId||null,espnPlayerId:r.espnPlayerId||null,
+      player:r.player,playerKey:r.playerKey||cleanPlayerKey(r.player),team:r.team,opp:r.opp,
+      market:'pts',marketLabel:'Points',side:'over',line:r.line,kingV3Stamp:'King V3',
+      publicSettledEligible:false,originalScore:r.score??null,originalRawScore:r.rawScore??null});
+  }
   // Freeze Over qualifying props only (Unders are excluded from frozen pre-tip snapshots)
   const overRanked = rankCourtKingsBoard(slate.props, {
     includePace: true,
@@ -557,6 +566,7 @@ export function freezePregameQualifyingProps({
     slateDate: existingStore?.slateDate || formatEtSlateDate(nowMs),
     updatedAt: new Date(nowMs).toISOString(),
     ...(extra.size ? { kingEntries: [...extra.values()] } : {}),
+    ...(v3.size ? {kingV3Entries:[...v3.values()]} : {}),
     signalsEvaluated: sawPreTipSignalEval,
     entries: sortScorecardEntries([...entriesByKey.values()]),
     missingSnapshotGames: [...missingSnapshotGames],
@@ -815,10 +825,9 @@ export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
     };
   }
 
-  // Independent view: do not add these duplicate picks to King, Queen or Elite counts.
-  const v3Rows = sortScorecardEntries(independent.filter(r => r.kingV3Stamp === 'King V3')
-    .map(e => gradeOneScorecardEntry(e, finalsByGame, { useQueenAlt:false })));
-  const kingV3 = v3Rows.length ? { label:'King V3', allResults:v3Rows, summary:summarizeScorecard(v3Rows) } : null;
+  const v3Rows=sortScorecardEntries((storeDoc?.kingV3Entries||[]).filter(r=>r.kingV3Stamp==='King V3' && r.market==='pts' && r.side==='over' &&
+    Date.parse(r.frozenAt)<Date.parse(r.tipISO)).map(e=>gradeOneScorecardEntry(e,finalsByGame,{useQueenAlt:false})));
+  const kingV3=v3Rows.length ? {label:'King V3',allResults:v3Rows,summary:summarizeScorecard(v3Rows)} : null;
   return {
     ...(kingV3 ? {kingV3} : {}),
     slateDate: storeDoc?.slateDate || null,
