@@ -46,6 +46,8 @@ test('one shared bulk call; no forced refresh in window; expired or failed data 
  fetchImpl:async(url,options)=>{
   n++; assert.equal(url.pathname,'/v1/sports/basketball_nba/odds');
   assert.equal(url.searchParams.get('markets').includes('player_assists'),true);
+  assert.ok(url.searchParams.get('bookmakers').split(',').includes('fanduel'));
+  assert.ok(!url.searchParams.get('bookmakers').split(',').includes('all'));
   assert.equal(options.headers['X-API-Key'],'synthetic-test');
   if(n>1) throw Error('synthetic failure');
   return {ok:true,headers:{get:()=>null},json:async()=>raw()};
@@ -79,4 +81,14 @@ test('fill only missing matching alternate, retain original regular line and occ
  const wrong={...row,espnPlayerId:'999'};
  fillMissingSupplementalQueenOffers([wrong],pool(),new Map([[game.gameKey,game]]),now);
  assert.equal(wrong.queenAltLine,undefined);
+});
+
+test('fail closed when decoded provider body exceeds finite cap, no fast retry',async()=>{
+ let n=0, cancelled=false;
+ const source=createPropLineNbaSource({enabled:()=>true,getKey:()=>'synthetic-test',clock:()=>now,
+ fetchImpl:async()=>{n++; return {ok:true, headers:{get:k=>k==='content-length'?'999999999':null},
+ body:{cancel:async()=>{cancelled=true}},json:async()=>{throw Error('must not parse oversized body');}};}});
+ const input={games:[game],rosters};
+ assert.equal((await source(input)).size,0); assert.equal(cancelled,true);
+ assert.equal((await source(input)).size,0); assert.equal(n,1);
 });
