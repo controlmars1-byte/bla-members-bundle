@@ -10280,20 +10280,26 @@ blaBoot().then(async () => {
       .catch(() => console.log("BALLDONTLIE AI Watching batch: unavailable"));
   }
   if (seedLoaded() && process.env.NODE_ENV !== "test" && !process.env.BLA_BLT_NO_TIMER) {
-    const warmCkSlate = () => getCkSlateService()
-      .then(svc => svc.getExternalSlate(Date.now(), true))
-      .then(async ext => {
-        lists.changed(); ckBumpLive("props"); void keepVisitorSlate();
-        // Use the scheduled refresh, independently of visitors and the King shortlist.
-        if (process.env.CK_QUEEN_V2_ENABLED !== "1" ||
-            !ext?.games?.some(g => Date.parse(g.tipISO) > Date.now())) return;
-        const { syncPregameScorecardToKv } = await import("./site/court-kings/scorecard-server.mjs");
-        const store = kv(), statsData = await warmCkPlayerStats();
-        if (!statsData?.logsVerified) return;
-        const slate = await (await getCkSlateService()).buildSlate({ kv:store, forceRefresh:false });
-        await syncPregameScorecardToKv({ kv:store, slate, statsData, nowMs:Date.now(), queenV2Only:true });
-      })
-      .catch(() => {});
+    const warmCkSlate = () => {
+      // Share the same price request within this refresh only. Invalidate and
+      // notify immediately, before any optional member capture can wait or fail.
+      let prices;
+      return getCkSlateService()
+        .then(svc => prices = svc.getExternalSlate(Date.now(), true))
+        .then(() => { lists.changed(); ckBumpLive("props"); void keepVisitorSlate(); })
+        .then(() => captureQueenV2Prices(prices))
+        .catch(() => {});
+    };
+    const captureQueenV2Prices = async prices => {
+      if (process.env.CK_QUEEN_V2_ENABLED !== "1") return;
+      const ext = await prices;
+      if (!ext?.games?.some(g => Date.parse(g.tipISO) > Date.now())) return;
+      const { syncPregameScorecardToKv } = await import("./site/court-kings/scorecard-server.mjs");
+      const store = kv(), statsData = await warmCkPlayerStats();
+      if (!statsData?.logsVerified) return;
+      const slate = await (await getCkSlateService()).buildSlate({ kv:store, forceRefresh:false });
+      await syncPregameScorecardToKv({ kv:store, slate, statsData, nowMs:Date.now(), queenV2Only:true });
+    };
     // The visitors' list is always ready. Making it takes this server seconds, and the first visitor after a quiet spell had to wait for that.
     const keepVisitorSlate = () => handleGuestApi(null, "court-kings/slate", "GET", kv(), {}, new Date(), new URL("http://localhost/api/court-kings/slate")).catch(() => {});
     setInterval(keepVisitorSlate, 75_000).unref?.();
