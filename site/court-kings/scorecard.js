@@ -30,6 +30,18 @@ const SIGNAL_DISPLAY_NAMES = Object.freeze({
   Queen: 'Queen Alt',
 });
 
+// A standalone ledger, never counted in the existing King/Queen cards.
+export function renderQueenV2Lane(lane) {
+  if (!lane) return '';
+  const rows = Array.isArray(lane.allResults) ? lane.allResults : [];
+  const summary = summarizeScorecard(rows);
+  const rate = summary.hitRatePct == null ? '—' : summary.hitRatePct.toFixed(1) + '%';
+  return `<details class="cks-card-box" data-testid="ck-queen-v2-lane">
+    <summary><strong>Queen V2</strong> · ${summary.decided ? `${summary.hits} wins · ${summary.misses} losses · ${rate}` : 'Hit rate: —'}</summary>
+    ${lane.status !== 'evaluated' ? '<p role="status">Pregame evidence incomplete. Results are not yet available for every candidate.</p>' : ''}
+    ${rows.length ? `<ul>${rows.map(r=>`<li><strong>Queen V2</strong> · ${esc(r.player)} · ${esc(r.marketLabel || r.market)} Over ${esc(r.line)} · ${esc(r.grade)}${r.finalStat == null ? '' : ' · Final: ' + esc(r.finalStat)}</li>`).join('')}</ul>` : '<p>No saved Queen V2 rows for this view.</p>'}
+  </details>`;
+}
 export function renderSavedKingPending(rows, date, liveRows, unavailable) {
   const quoteKey = row => JSON.stringify([
     row.espnGameId || row.game, row.espnPlayerId || row.player, row.market, row.side, row.line,
@@ -455,6 +467,7 @@ export function renderPropScorecardHtml({
       </div>
 
       ${signalCards(SIGNAL_CODES)}
+      ${isGuest ? '' : renderQueenV2Lane(data.queenV2)}
       <!-- Actual Hit Rate & Complete Grade Counts Summary -->
       <section class="cks-neon-summary" style="padding-top:14px" aria-label="${activeSignal ? `Results: ${esc(activeSignalLabel)}` : 'All Results Summary'}">
         ${activeSignal ? `<p class="cks-neon-summary-sub"><strong class="cks-sc-signal-name" data-testid="ck-scorecard-signal-name">${activeSignal === 'King' ? 'Kingz Prop' : 'Queens Signal'}</strong></p>` : ''}
