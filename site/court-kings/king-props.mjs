@@ -23,3 +23,11 @@ export function kingPropRows(slate, nowMs) {
   const ids = new Set(batch.ids);
   return (slate.props || []).filter(r => ids.has(r?.id) && regularPoints(r, nowMs));
 }
+
+// Independently authorized pregame lane; never included in legacy King IDs or counts.
+export function kingV3PropRows(slate, nowMs) {
+  const v3=slate?.kingProps?.v3;
+  if (slate?.stale || !Array.isArray(v3?.ids) || !(slate.kingProps.until>nowMs) || !(v3.until>nowMs)) return [];
+  const ids=new Set(v3.ids);
+  return (slate.props||[]).filter(r=>ids.has(r?.id)&&regularPoints(r,nowMs));
+}
