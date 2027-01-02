@@ -46,12 +46,12 @@ export function restoreSeason(season, cfg, seed) {
 
 // Both team and player must match the exact scheduled game. Never promote a
 // projection marked expected, a partial lineup or a quote from after tip-off.
-export function confirmedPicks(slate, games, lineups, players, cfg, nowMs, version = followupVersion()) {
+export function confirmedRegularStarterRows(slate, games, lineups, nowMs) {
   const today = formatEtSlateDate(nowMs);
   const picks = [];
   for (const row of slate.props) {
     if (!regularPoints(row,nowMs) || !row.espnPlayerId ||
-        formatEtSlateDate(Date.parse(row.tipISO)) !== today || !inWindow(players[row.espnPlayerId], today, cfg)) continue;
+        formatEtSlateDate(Date.parse(row.tipISO)) !== today) continue;
     const matches = games.filter(g => g.date === today && matchup(g) === row.gameKey &&
       !g.postponed && !['final','live','in_progress'].includes(g.status_state) && Date.parse(g.datetime) > nowMs);
     if (matches.length !== 1) continue;
@@ -63,10 +63,14 @@ export function confirmedPicks(slate, games, lineups, players, cfg, nowMs, versi
     if (teams.length !== 1 || lineup.status !== 'confirmed' || !(Date.parse(lineup.updated_at) <= nowMs) ||
         lineup.lineup?.length !== 5 || !lineup.lineup.every(x => x.player?.id) || new Set(lineup.lineup.map(x => x.player?.id)).size !== 5) continue;
     if (lineup.lineup.filter(x => samePlayer(x.player,row.player)).length !== 1) continue;
-    if (version === 'v2' && skipFollowup(players[row.espnPlayerId], row)) continue;
     picks.push(row);
   }
   return picks;
+}
+export function confirmedPicks(slate, games, lineups, players, cfg, nowMs, version = followupVersion()) {
+  const today = formatEtSlateDate(nowMs);
+  return confirmedRegularStarterRows(slate,games,lineups,nowMs).filter(row=>inWindow(players[row.espnPlayerId],today,cfg) &&
+    !(version==='v2' && skipFollowup(players[row.espnPlayerId],row)));
 }
 
 export function recordFinal(state, date, summary, eventId, game, stats, quotes, cfg) {
@@ -181,7 +185,7 @@ export function createKingFeed({env = process.env, fetchImpl = globalThis.fetch,
     const originalIds = new Set(original.map(row => row.id));
     const rules = Object.fromEntries(ids.map(id => [id, originalIds.has(id) ? 'original' : `court-${version}`]));
     const v3 = env.CK_KING_V3_ENABLED === '1'
-      ? { ...evaluateKingV3Candidates({feed, verifiedV2Rows:additional, nowMs, version, evaluate:kingV3Evaluator}), until:feed?.until || nowMs }
+      ? { ...evaluateKingV3Candidates({feed, confirmedStarterRows:feed ? confirmedRegularStarterRows(slate,feed.games,feed.lineups,nowMs) : null, nowMs, evaluate:kingV3Evaluator}), until:feed?.until || nowMs }
       : null;
     return { ...slate, kingProps: {ids,rules,until:nowMs+16*60000,...(v3 ? {v3} : {})} };
   };
