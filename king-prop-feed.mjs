@@ -7,6 +7,7 @@ import { formatEtSlateDate } from './site/court-kings/top-group.mjs';
 import { combineKingProps, regularPoints } from './site/court-kings/king-props.mjs';
 import { evaluatePreTipSignalSets } from './king-signal.mjs';
 import { followupVersion, skipFollowup } from './king-followup.mjs';
+import { evaluateKingV3Candidates } from './king-v3-bridge.mjs';
 
 const espn = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/';
 const bdl = 'https://api.balldontlie.io';
@@ -103,7 +104,7 @@ export function recordFinal(state, date, summary, eventId, game, stats, quotes, 
   }
 }
 
-export function createKingFeed({env = process.env, fetchImpl = globalThis.fetch} = {}) {
+export function createKingFeed({env = process.env, fetchImpl = globalThis.fetch, kingV3Evaluator} = {}) {
   let cache, inflight, retryAt = 0, snapshot;
   async function request(url) {
     const headers = url.startsWith(bdl + '/') ? {Authorization: env.BALLDONTLIE_API_KEY} : {};
@@ -159,7 +160,7 @@ export function createKingFeed({env = process.env, fetchImpl = globalThis.fetch}
     const players = await catchUp(kv,today,cfg);
     const games = await gamesOn(today);
     const lineups = await data('/nba/v1/projected_lineups?dates[]='+today+'&per_page=100');
-    snapshot = {today, players, games, lineups, cfg, until:nowMs+120000};
+    snapshot = {today, players, games, lineups, cfg, historyThrough:dayNumber(today)-1, until:nowMs+120000};
     return snapshot;
   }
   async function get(kv, nowMs) {
@@ -179,7 +180,10 @@ export function createKingFeed({env = process.env, fetchImpl = globalThis.fetch}
     const ids = combineKingProps(original,additional).map(r=>r.id);
     const originalIds = new Set(original.map(row => row.id));
     const rules = Object.fromEntries(ids.map(id => [id, originalIds.has(id) ? 'original' : `court-${version}`]));
-    return { ...slate, kingProps: {ids,rules,until:nowMs+16*60000} };
+    const v3 = env.CK_KING_V3_ENABLED === '1'
+      ? { ...evaluateKingV3Candidates({feed, verifiedV2Rows:additional, nowMs, version, evaluate:kingV3Evaluator}), until:feed?.until || nowMs }
+      : null;
+    return { ...slate, kingProps: {ids,rules,until:nowMs+16*60000,...(v3 ? {v3} : {})} };
   };
 }
 export const memberKingSlate = createKingFeed();
