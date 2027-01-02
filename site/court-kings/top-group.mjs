@@ -3,7 +3,7 @@
 // Never changes the 0–100 scoring formula, never invents a score cutoff or win probability,
 // never recalculates scores after tip-off, never duplicates entries on refresh, and never backfills missing snapshots.
 
-import { combineKingProps, kingPropRows, kingV3PropRows } from './king-props.mjs';
+import { combineKingProps, kingPropRows, kingV3PropRows, king3PMPropRows } from './king-props.mjs';
 import { ckMarketMeta, normalizeCkMarket, rankCourtKingsBoard } from './scoring.mjs';
 
 export const POINTS_BASED_MARKETS = Object.freeze(
@@ -352,6 +352,7 @@ export function freezePregameQualifyingProps({
   // Independent King snapshots never enter the Elite denominator. Carry frozen
   // picks across outages, never synthesize a historical pick from a box score.
   const savedKings = Array.isArray(existingStore?.kingEntries) ? existingStore.kingEntries : [];
+  const savedKing3PM = Array.isArray(existingStore?.king3PMEntries) ? existingStore.king3PMEntries : [];
   const savedKingV3 = Array.isArray(existingStore?.kingV3Entries) ? existingStore.kingV3Entries : [];
   const prevEntries = Array.isArray(existingStore?.entries) ? existingStore.entries : [];
   const entriesByKey = new Map();
@@ -369,6 +370,7 @@ export function freezePregameQualifyingProps({
       updatedAt: existingStore?.updatedAt || new Date(nowMs).toISOString(),
       signalsEvaluated: Boolean(existingStore?.signalsEvaluated),
       ...(savedKings.length ? { kingEntries: savedKings } : {}),
+      ...(savedKing3PM.length ? { king3PMEntries:savedKing3PM } : {}),
       ...(savedKingV3.length ? { kingV3Entries:savedKingV3 } : {}),
       entries: sortScorecardEntries([...entriesByKey.values()]),
       missingSnapshotGames: [...missingSnapshotGames],
@@ -401,22 +403,27 @@ export function freezePregameQualifyingProps({
     });
   }
 
-  // V3 is separate from every existing King's denominator, even when one
-  // offer qualifies under two rule versions. Only genuine server pre-tip IDs.
-  const v3 = new Map(savedKingV3.map(r=>[r.snapshotKey,r]));
-  const v3FreezeMs=Math.max(nowMs,Number(slate.kingProps?.v3?.evaluatedAt)||nowMs);
-  for (const r of kingV3PropRows(slate,v3FreezeMs)) {
-    const gameKey=String(r.gameKey||r.game||'').trim().toUpperCase();
-    const phase=gameStatesByKey?.get(gameKey)||r.gameState;
-    if (!gameKey || (phase && phase!=='pre')) continue;
-    const key='king-v3:'+buildScorecardSnapshotKey(r);
-    if (v3.has(key)) continue;
-    v3.set(key,{snapshotKey:key,id:r.id||key,frozenAt:new Date(v3FreezeMs).toISOString(),tipISO:r.tipISO,
-      gameKey,game:r.game||gameKey,espnGameId:r.espnGameId||null,espnPlayerId:r.espnPlayerId||null,
-      player:r.player,playerKey:r.playerKey||cleanPlayerKey(r.player),team:r.team,opp:r.opp,
-      market:'pts',marketLabel:'Points',side:'over',line:r.line,kingV3Stamp:'King V3',
-      publicSettledEligible:false,originalScore:r.score??null,originalRawScore:r.rawScore??null});
+  // The same quote can be counted by two methods. Preserve the first
+  // observation for each method without changing the existing King ledger.
+  function independent(saved, batch, select, prefix, stamp) {
+    const result = new Map(saved.map(r=>[r.snapshotKey,r]));
+    const freezeMs = Math.max(nowMs, Number(batch?.evaluatedAt) || nowMs);
+    for (const r of select(slate,freezeMs)) {
+      const gameKey = String(r.gameKey || r.game || '').trim().toUpperCase();
+      const phase=gameStatesByKey?.get(gameKey) || r.gameState;
+      if (!gameKey || (phase && phase!=='pre') || !r.espnGameId || !r.espnPlayerId) continue;
+      const key=prefix+':'+[r.espnGameId,r.espnPlayerId,r.market,r.side,r.line].join('|');
+      if (result.has(key)) continue;
+      result.set(key,{snapshotKey:key,id:r.id || key,frozenAt:new Date(freezeMs).toISOString(),tipISO:r.tipISO,
+        gameKey,game:r.game || gameKey,espnGameId:r.espnGameId,espnPlayerId:r.espnPlayerId,
+        player:r.player,playerKey:r.playerKey || cleanPlayerKey(r.player),team:r.team,opp:r.opp,
+        market:r.market,marketLabel:r.market==='pts'?'Points':'3-pointers made',side:'over',line:r.line,
+        ...stamp,publicSettledEligible:false,originalScore:r.score ?? null,originalRawScore:r.rawScore ?? null});
+    }
+    return [...result.values()];
   }
+  const points=independent(savedKingV3,slate.kingProps?.v3,kingV3PropRows,'king-v3',{kingV3Stamp:'King V3'});
+  const threes=independent(savedKing3PM,slate.kingProps?.threePm,king3PMPropRows,'king-3pm',{king3PMStamp:'King 3PM'});
   // Freeze Over qualifying props only (Unders are excluded from frozen pre-tip snapshots)
   const overRanked = rankCourtKingsBoard(slate.props, {
     includePace: true,
@@ -567,7 +574,8 @@ export function freezePregameQualifyingProps({
     slateDate: existingStore?.slateDate || formatEtSlateDate(nowMs),
     updatedAt: new Date(nowMs).toISOString(),
     ...(extra.size ? { kingEntries: [...extra.values()] } : {}),
-    ...(v3.size ? {kingV3Entries:[...v3.values()]} : {}),
+    ...(points.length ? {kingV3Entries:points} : {}),
+    ...(threes.length ? {king3PMEntries:threes} : {}),
     signalsEvaluated: sawPreTipSignalEval,
     entries: sortScorecardEntries([...entriesByKey.values()]),
     missingSnapshotGames: [...missingSnapshotGames],
@@ -826,11 +834,18 @@ export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
     };
   }
 
-  const v3Rows=sortScorecardEntries((storeDoc?.kingV3Entries||[]).filter(r=>r.kingV3Stamp==='King V3' && r.market==='pts' && r.side==='over' &&
-    Date.parse(r.frozenAt)<Date.parse(r.tipISO)).map(e=>gradeOneScorecardEntry(e,finalsByGame,{useQueenAlt:false})));
-  const kingV3=v3Rows.length ? {label:'King V3',allResults:v3Rows,summary:summarizeScorecard(v3Rows)} : null;
+  function independentResults(entries,stampField,label,market) {
+    const allResults = sortScorecardEntries((entries || []).filter(r=>r[stampField]===label &&
+      r.market===market && r.side==='over' && Date.parse(r.frozenAt)<Date.parse(r.tipISO))
+      .map(e=>gradeOneScorecardEntry(e,finalsByGame,{useQueenAlt:false})));
+    return allResults.length ? {label,allResults,hits:allResults.filter(r=>r.grade==='hit'),
+      summary:summarizeScorecard(allResults)} : null;
+  }
+  const kingV3=independentResults(storeDoc?.kingV3Entries,'kingV3Stamp','King V3','pts');
+  const king3PM=independentResults(storeDoc?.king3PMEntries,'king3PMStamp','King 3PM','fg3m');
   return {
     ...(kingV3 ? {kingV3} : {}),
+    ...(king3PM ? {king3PM} : {}),
     slateDate: storeDoc?.slateDate || null,
     updatedAt: storeDoc?.updatedAt || null,
     missingSnapshotGames: Array.isArray(storeDoc?.missingSnapshotGames) ? storeDoc.missingSnapshotGames : [],

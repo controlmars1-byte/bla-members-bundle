@@ -24,6 +24,8 @@ const KING_RULE_LABELS = Object.freeze({
   original: 'Original King Signal',
   'court-v1': 'King’s Court',
   'court-v2': 'King’s Court v2',
+  'king-v3': 'King V3',
+  'king-3pm': 'King 3PM',
 });
 const SIGNAL_DISPLAY_NAMES = Object.freeze({
   King: 'King Props',
@@ -182,6 +184,27 @@ export function renderPropScorecardHtml({
     buckets.Queen = {available:true, summary:summarizeScorecard(history),
       allResults:history, hits:history.filter(r=>r.grade==='hit')};
   }
+  // The member King view collects already graded rows in the existing
+  // label slot. Never write the display list back to a saved result.
+  if (!isGuest && (data.kingV3 || data.king3PM)) {
+    const extra = [];
+    for (const [lane,field,rule,label,market] of [
+      [data.kingV3,'kingV3Stamp','king-v3','King V3','pts'],
+      [data.king3PM,'king3PMStamp','king-3pm','King 3PM','fg3m']
+    ]) {
+      for (const row of lane?.allResults || []) {
+        const date=row.date || data.slateDate;
+        if (row[field]!==label || row.market!==market || row.side!=='over' ||
+            (chosen && !inWeek({...row,date}))) continue;
+        extra.push({...row,date,kingRule:rule,signals:['King']});
+      }
+    }
+    if (extra.length) {
+      const combined = [...(buckets.King?.allResults || []),...extra];
+      buckets.King={...buckets.King,available:true,allResults:combined,
+        summary:summarizeScorecard(combined),hits:combined.filter(r=>r.grade==='hit')};
+    }
+  }
   const visibleSignalCodes = SIGNAL_CODES;
   const isAllowedRow = e => {
     if (String(e?.side || '').toLowerCase() === 'under') return false;
@@ -289,7 +312,6 @@ export function renderPropScorecardHtml({
                       </div>
                       <div class="cks-sc-checks">
                         ${rowSignals.map(sig => `<span class="cks-sc-check-pill is-sig">♛ ${esc((sig === 'King' && KING_RULE_LABELS[row.kingRule]) || SIGNAL_DISPLAY_NAMES[sig] || sig)}</span>`).join('')}
-                        ${row.kingV3Stamp === 'King V3' ? '<span class="cks-sc-check-pill is-sig" data-testid="ck-king-v3-result-stamp">♛ King V3</span>' : ''}
                         ${checks.map(chk => `<span class="cks-sc-check-pill">✓ ${esc(chk)}</span>`).join('')}
                         ${activeSignal === 'Queen' && !row.queenRule ? '<span class="cks-neu" style="font-size:0.76rem;">Earlier Queen rule</span>' : ''}
                       </div>
@@ -469,10 +491,6 @@ export function renderPropScorecardHtml({
         ${loading || error ? '' : renderRemovedNote(data.removedAfter)}
       </section>
 
-      ${!isGuest && data.kingV3?.allResults?.length ? `<details class="cks-card-box" data-testid="ck-king-v3-lane">
-        <summary><strong>King V3</strong> · ${data.kingV3.summary.hits} wins · ${data.kingV3.summary.misses} losses · ${data.kingV3.summary.pending} pending</summary>
-        <ul>${data.kingV3.allResults.map(r=>`<li><strong>King V3</strong> · ${esc(r.player)} · Over ${esc(r.line)} Points · ${esc(r.grade)}</li>`).join('')}</ul>
-      </details>` : ''}
       ${loading || error ? '' : renderLiveRecord(summary)}
       ${resultRows}
     </section>

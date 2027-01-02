@@ -16,7 +16,12 @@ function newest(days, pick) {
 /** days: graded days, newest first. */
 export function latestResults(days, availableDates) {
   const signalsBreakdown = Object.fromEntries(SHOWN.map(k => [k, { available: days.some(d => d.signalsBreakdown?.[k]?.available), signal: k, ...newest(days, d => d.signalsBreakdown?.[k]?.allResults) }]));
-  return { ok: true, slateDate: ALL_DATES, availableDates, archivedDates: [], missingSnapshotGames: [], signalsAvailable: true, signalsBreakdown, ...newest(days, d => d.allResults) };
+  const memberResults = {};
+  for (const key of ['kingV3','king3PM']) {
+    const first = days.find(d=>d[key]);
+    if (first) memberResults[key]={label:first[key].label,...newest(days,d=>d[key]?.allResults)};
+  }
+  return { ...memberResults, ok: true, slateDate: ALL_DATES, availableDates, archivedDates: [], missingSnapshotGames: [], signalsAvailable: true, signalsBreakdown, ...newest(days, d => d.allResults) };
 }
 /** Reads days newest first, a few at a time, and stops once every list is full. */
 export async function readLatestResults(dates, readDay, atOnce = 4) {

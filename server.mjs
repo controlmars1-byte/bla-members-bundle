@@ -2714,9 +2714,10 @@ async function ckMemberKingSlate(store, slate, now, stats, background = false) {
 
 // Freeze confirmed picks even if nobody has opened the board. Only read the
 // cached slate near a tip. Keep background work off the guest request path.
-let kingTickRunning = false, lastKingSignature = "[]";
+let kingTickRunning = false, lastKingSignature = "[[],[],[]]";
 async function ckKingTick() {
-  if (kingTickRunning || !process.env.CK_KP_SCHEMA_V1) return;
+  if (kingTickRunning || (!process.env.CK_KP_SCHEMA_V1 && process.env.CK_KING_V3_ENABLED!=='1' &&
+      process.env.CK_KING_3PM_ENABLED!=='1')) return;
   kingTickRunning = true;
   try {
     const store = kv(), svc = await getCkSlateService(), now = new Date();
@@ -2726,13 +2727,14 @@ async function ckKingTick() {
     const stats = await getPlayerStats(store).catch(() => null);
     const slate = await svc.buildSlate({kv:store, testerCards:await ckResearchCards(store,now),forceRefresh:false});
     const member = await ckMemberKingSlate(store, slate, now, stats, true);
-    const signature = JSON.stringify(member?.kingProps?.ids || []);
+    const batches = [member?.kingProps, member?.kingProps?.v3, member?.kingProps?.threePm];
+    const signature = JSON.stringify(batches.map(b => b?.ids || []));
     if (signature !== lastKingSignature) {
       lastKingSignature = signature;
       lists.changed("member");
       ckBumpLive("props");
     }
-    if (!member?.kingProps?.ids?.length) return;
+    if (!batches.some(b => b?.ids?.length)) return;
     const { syncPregameScorecardToKv } = await import("./site/court-kings/scorecard-server.mjs");
     await syncPregameScorecardToKv({kv:store,slate:member,statsData:stats,nowMs:Date.now(),kingOnly:true});
   } finally { kingTickRunning = false; }

@@ -1,3 +1,4 @@
+import { observeEnabled, finalLineups, retainHistory, retainPairs, retainRegularInputs } from '../../regular-observations.mjs';
 import { availableOffer } from './prop-choices.mjs';
 import { chooseMedium } from './medium-offer.mjs';
 import { closestQueenRows } from './top-group.mjs?v=two-greens-1';
@@ -815,6 +816,7 @@ export function createCourtKingsSlateService({
       date: String(gameDate || ''),
       gameMinutes,
       teams,
+      ...(observeEnabled() ? { officialFive:finalLineups(summary,eventId,normalizeTeamTri) } : {}),
       playerAppearances,
       playerShots,
       defShots,
@@ -845,7 +847,7 @@ export function createCourtKingsSlateService({
     const scoreboards = await mapBatched(lookbackDays, 14, async d => {
       const ymd = d.replace(/-/g, '');
       const json = await fetchJsonSafe(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${ymd}`, undefined, 5500);
-      return { date: d, failed: !json, events: Array.isArray(json?.events) ? json.events : [] };
+      return { date: d, failed: !json, missingSchedule: !Array.isArray(json?.events), events: Array.isArray(json?.events) ? json.events : [] };
     });
 
     const finalEvents = [];
@@ -959,6 +961,10 @@ export function createCourtKingsSlateService({
         playerLogsByKey,
         playerMeta,
       };
+      if (observeEnabled()) {
+        try { retainHistory(cachedAnalytics,lookbackDays,scoreboards,parsedGames,Number(now())); }
+        catch { /* Isolate incomplete evidence from ordinary board analytics. */ }
+      }
       cachedAnalyticsAt = analyticsStamp;
       return cachedAnalytics;
     }
@@ -1028,6 +1034,7 @@ export function createCourtKingsSlateService({
     if (!items.length) return props;
 
     // Group into exact pairs by (athleteId, market, targetValue) and collect verified priced DraftKings milestones
+    const trustedRegular = [];
     const grouped = new Map();
     const milestonesByAidMkt = new Map();
     for (const item of items) {
@@ -1089,6 +1096,7 @@ export function createCourtKingsSlateService({
       if (!pInfo?.name || pInfo.status === 'Out') continue;
       if (pInfo.team && ![game.away, game.home].includes(pInfo.team)) continue;
 
+      const start = props.length;
       const mileAlts = milestonesByAidMkt.get(`${aid}|${mkt}`) || null;
       for (const [idx, side] of [[0, 'over'], [1, 'under']]) {
         const raw = pair[idx];
@@ -1120,7 +1128,15 @@ export function createCourtKingsSlateService({
           ...(side === 'over' && mileAlts?.length ? { altLines: mileAlts.map(q => ({ ...q, playerKey: pInfo.playerKey })) } : {}),
         });
       }
+      if (observeEnabled() && props.length === start + 2 && pair.every((offer, index) => {
+        const event = String(offer?.competition?.$ref || '').match(/\/competitions\/(\d+)(?:\?|$)/);
+        const source = String(offer?.provider?.$ref || '').match(/\/(?:casinos|providers)\/(\d+)(?:\?|$)/);
+        return event?.[1] === String(game.espnGameId) && source?.[1] === '100' &&
+          offer?.is_alternate !== true && offer?.isAltLine !== true &&
+          (offer?.side == null || String(offer.side).toLowerCase() === (index ? 'under' : 'over'));
+      })) trustedRegular.push(props[start], props[start + 1]);
     }
+    if (trustedRegular.length) retainPairs(trustedRegular,Number(now()),'primary');
     return props;
   }
 
@@ -1315,6 +1331,7 @@ export function createCourtKingsSlateService({
       if (outExternalProps && !hadEspnSet.has(gameKey)) {
         for (const entry of primaryByPlayerMkt.values()) {
           const { item, pInfo, pKey, mkt, line, vendor, overParsed, underParsed } = entry;
+          const first=outExternalProps.length;
           for (const [side, parsed] of [['over', overParsed], ['under', underParsed]]) {
             if (!parsed?.decimalOdds) continue;
             outExternalProps.push({
@@ -1338,6 +1355,10 @@ export function createCourtKingsSlateService({
               source: `Live Slate · ${vendor}`,
               coinEligible: false,
             });
+          }
+          if (observeEnabled() && item.is_alternate === false && item.vendor && item.id != null &&
+              String(item.game_id)===String(bg.id)) {
+            retainPairs(outExternalProps.slice(first),Number(now()),'secondary');
           }
         }
       }
@@ -1851,6 +1872,10 @@ export function createCourtKingsSlateService({
       if (medium) p.queenAltMedium = medium;
     }
 
+    if (observeEnabled()) {
+      try { retainRegularInputs(enrichedProps, ext, Number(now()), ttlMs); }
+      catch { /* No private observations are required for legacy selections. */ }
+    }
     const propCountByGame = new Map();
     for (const p of enrichedProps) {
       if (p.gameKey) propCountByGame.set(p.gameKey, (propCountByGame.get(p.gameKey) || 0) + 1);

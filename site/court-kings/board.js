@@ -1,5 +1,5 @@
 import { mediumFor, mediumId, asAltSelection } from './prop-choices.mjs';
-import { kingPropRows, kingV3PropRows } from './king-props.mjs';
+import { kingPropRows, kingBoxRows, kingBoxLabel } from './king-props.mjs';
 
 import { resolveDefaultProp } from './default-prop-preview.mjs';
 import { paceMeterView } from './pace-meter.mjs';
@@ -1136,12 +1136,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     return `<button type="button" class="cks-btn cks-btn-sm ${removed ? 'is-active' : ''}" style="margin:0 0 8px;min-height:40px;" data-act="toggle-pro-alt" data-testid="ck-remove-alt-lines-toggle" aria-pressed="${removed}">Remove Alt Lines: ${removed ? 'ON' : 'OFF'}</button>`;
   }
   // Queen shows the genuine alternate quote in both modes. Otherwise only Pro with Alt Lines on does.
-  function kingV3Stamp(r) {
-    const v3 = state.slate?.kingProps?.v3;
-    return canSeePremium() && !state.slate?.stale && state.slate?.kingProps?.until > Date.now()
-      && v3?.until > Date.now() && Array.isArray(v3.ids) && v3.ids.includes(r?.id)
-      ? '<span class="cks-king-badge" data-testid="ck-king-v3-stamp">King V3</span>' : '';
-  }
   function rowAltLine(r) {
     if (!canSeePremium()) return '';
     if (!state.queenSignal && !proAltLinesOn()) return '';
@@ -1241,7 +1235,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         return !Number.isFinite(tip) || tip > nowMs;
       })
       .map(r => psContext.enrichRow(scorePropRow(r, { paceWindow: state.paceWindow, includePace: state.includePace })));
-    const combined = !canSeePremium() ? [] : [...kingPropRows(state.slate, nowMs),...kingV3PropRows(state.slate,nowMs)];
+    const combined = !canSeePremium() ? [] : kingPropRows(state.slate, nowMs);
     return { now, psContext, preScored, kingIds: new Set(combined.map(r => r.id)) };
   }
 
@@ -1328,8 +1322,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return { ranked: picks, diagnostics, ds };
     }
     if (state.kingSignal) {
-      const picks = visibleRanked.filter(r => r.side === 'over' && r.market === 'pts' && !isAltListRow(r) && ds.kingIds.has(r.id));
-      ds.signalIds = ds.kingIds;
+      const picks = canSeePremium() ? kingBoxRows(visibleRanked, ds.kingIds, state.slate, ds.now.getTime()) : [];
+      ds.signalIds = new Set(picks.map(r => r.id));
       return { ranked: picks, diagnostics, ds };
     }
     if (state.reboundSignal || state.blockSignal || state.stealSignal) {
@@ -1827,7 +1821,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               <div class="cks-player-name">
                 <span><button type="button" class="cks-b3-name cks-prop-player-label" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button></span>
                 ${r.questionable ? '<span class="cks-q-badge" title="Questionable on the injury report">Questionable</span>' : ''}
-                ${kingV3Stamp(r)}
               </div>
               <div class="cks-b3-team">${esc(teamCityName(r.team))}</div>
               <div class="cks-bcard-meta">${r.opp ? `vs ${esc(teamCityName(r.opp))} · ` : ''}${esc(fmtFullGameTime(r.tipISO))}</div>
@@ -1835,7 +1828,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </div>
         </div>
         <div class="cks-b3-line">
-          <span><span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'Under' : 'Over'} ${r.line}</span> ${esc(beginnerMarketLabel(r.market, r.marketLabel))}</span>
+          <span><span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'Under' : 'Over'} ${r.line}</span> ${esc(kingBoxLabel(r, beginnerMarketLabel(r.market, r.marketLabel)))}</span>
           ${price ? `<b>${esc(price)}</b>` : ''}
         </div>
         ${rowAltLine(r)}
@@ -2080,7 +2073,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       <div class="cks-drawer-hero" style="--hero-team:${esc(heroTeamColor)};--bd-score:${heat.fill}%;" data-score-tone="${heat.tone}" data-testid="ck-breakdown-player-header">
         <div class="cks-drawer-hero-top">
           ${selected.isKingSignal ? CK_KING_SIGNAL_BADGE : ''}
-          ${kingV3Stamp(selected)}
           ${state.queenSignal ? `<span class="cks-breakdown-queen">${QUEEN_CROWN} Queen Alt Lines</span>` : ''}
         </div>
         <div class="cks-drawer-hero-main">
@@ -3557,12 +3549,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                 <span>${`<button type="button" class="cks-pro-name-link cks-prop-player-label" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button>`}</span>
                 <small class="cks-neu">${esc(teamCityName(r.team))}</small>
                 ${r.questionable ? '<span class="cks-q-badge" title="Questionable on the injury report">Questionable</span>' : ''}
-                ${kingV3Stamp(r)}
                 ${r.coinEligible ? '<span class="cks-coin-tag">Coins</span>' : ''}
               </div>
               <div class="cks-prop-line">
                 <span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'U' : 'O'}</span>
-                ${r.line} ${esc(r.marketLabel)}
+                ${r.line} ${esc(kingBoxLabel(r, r.marketLabel))}
                 ${priceLabel ? ` · <b>${proOddsHtml(r, priceLabel)}</b>` : ''}
               </div>
               ${rowAltLine(r)}
@@ -3615,12 +3606,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               <div class="cks-player-name">
                 <span class="cks-prop-player-label">${esc(r.player)}</span>
                 ${r.questionable ? '<span class="cks-q-badge" title="Questionable on the injury report">Questionable</span>' : ''}
-                ${kingV3Stamp(r)}
                 ${r.coinEligible ? '<span class="cks-coin-tag">Coins</span>' : ''}
               </div>
               <div class="cks-prop-line">
                 <span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'Under' : 'Over'} ${r.line}</span>
-                ${esc(r.marketLabel)} · <b>${proOddsHtml(r, priceLabel)}</b>
+                ${esc(kingBoxLabel(r, r.marketLabel))} · <b>${proOddsHtml(r, priceLabel)}</b>
                 ${rowAltLine(r)}
               </div>
               ${rowContextHtml}
@@ -3866,7 +3856,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ${renderInlineTop50Panel(ds, isBeginner)}
 
           ${savedKing}
-          ${state.kingSignal && canSeePremium() && state.slate?.kingProps?.v3 ? `<p class="cks-sub" data-testid="ck-king-v3-status">King V3 · ${state.slate.kingProps.v3.until <= Date.now() || state.slate.kingProps.v3.status !== 'evaluated' ? 'Pregame evidence pending' : kingV3PropRows(state.slate, Date.now()).length + ' verified qualifying props'}</p>` : ''}
 
           ${!state.includePace ? `<p class="cks-sub" style="margin:0 0 10px;color:var(--cks-gold);">Scores currently exclude game speed.</p>` : ''}
 

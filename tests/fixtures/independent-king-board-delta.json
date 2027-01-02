@@ -1,0 +1,22 @@
+[
+  [
+    "import { kingPropRows, kingBoxRows, kingBoxLabel } from './king-props.mjs';",
+    "import { kingPropRows } from './king-props.mjs';"
+  ],
+  [
+    "      const picks = canSeePremium() ? kingBoxRows(visibleRanked, ds.kingIds, state.slate, ds.now.getTime()) : [];\n      ds.signalIds = new Set(picks.map(r => r.id));",
+    "      const picks = visibleRanked.filter(r => r.side === 'over' && r.market === 'pts' && !isAltListRow(r) && ds.kingIds.has(r.id));\n      ds.signalIds = ds.kingIds;"
+  ],
+  [
+    "${esc(kingBoxLabel(r, beginnerMarketLabel(r.market, r.marketLabel)))}</span>",
+    "${esc(beginnerMarketLabel(r.market, r.marketLabel))}</span>"
+  ],
+  [
+    "${r.line} ${esc(kingBoxLabel(r, r.marketLabel))}\n                ${priceLabel ?",
+    "${r.line} ${esc(r.marketLabel)}\n                ${priceLabel ?"
+  ],
+  [
+    "${esc(kingBoxLabel(r, r.marketLabel))} · <b>${proOddsHtml(r, priceLabel)}",
+    "${esc(r.marketLabel)} · <b>${proOddsHtml(r, priceLabel)}"
+  ]
+]

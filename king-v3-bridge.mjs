@@ -2,15 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dayNumber } from './king-prop-rule.mjs';
 import { formatEtSlateDate } from './site/court-kings/top-group.mjs';
-import { regularPoints } from './site/court-kings/king-props.mjs';
-import { scorePropRow } from './site/court-kings/scoring.mjs';
+import { observedRegular } from './regular-observations.mjs';
 
-// Fixed deployment secret, pinned to the approved bytes. No browser inputs,
-// remote module sources or private evaluator details enter the public repo.
-const file = '/etc/secrets/ck-king-v3-private.mjs';
-const sha = 'f0553b059ea582f8b5e1b21867a9b02d15cf4acb367235baa9cbe409bb38245f';
-// Only verified fixed bytes may enter the module loader. If both sources are
-// present they must be identical; a conflicting source disables the lane.
+// The two fixed, read-only mounts and verification pins are independent.
+// No evaluator content, lineup, quote source or evidence goes to the browser.
 export function choosePinnedModuleBytes(fileBytes, encoded, expectedHash) {
   const cap = 65536;
   let envBytes = null;
@@ -24,37 +19,67 @@ export function choosePinnedModuleBytes(fileBytes, encoded, expectedHash) {
   if (!bytes || !bytes.length || bytes.length > cap) return null;
   return createHash('sha256').update(bytes).digest('hex') === expectedHash ? Buffer.from(bytes) : null;
 }
-let privateEvaluate = null;
-if (process.env.CK_KING_V3_ENABLED === '1') {
+
+async function loadPrivate(path, encoded, pin, name, stamp) {
   try {
-    let fromFile = null;
-    try { fromFile = await readFile(file); } catch (err) { if (err?.code !== 'ENOENT') throw err; }
-    const bytes = choosePinnedModuleBytes(fromFile,process.env.CK_KING_V3_PRIVATE_MODULE_B64,sha);
-    if (bytes) {
-      // Immutable exact verified bytes, not mutable file or arbitrary environment code.
-      const mod = await import('data:text/javascript;base64,' + bytes.toString('base64'));
-      if (mod.STAMP === 'King V3' && typeof mod.evaluateKingV3 === 'function') privateEvaluate = mod.evaluateKingV3;
-    }
-  } catch { /* Fail closed without logging source or credentials. */ }
+    let mounted = null;
+    try { mounted = await readFile(path); }
+    catch (err) { if (err?.code !== 'ENOENT') return null; }
+    const bytes = choosePinnedModuleBytes(mounted,encoded,pin);
+    if (!bytes) return null;
+    const mod = await import('data:text/javascript;base64,' + bytes.toString('base64'));
+    return mod.STAMP === stamp && typeof mod[name] === 'function' ? mod[name] : null;
+  } catch { return null; }
 }
-export function evaluateKingV3Candidates({feed, confirmedStarterRows, nowMs, evaluate = privateEvaluate} = {}) {
-  if (!feed || !Array.isArray(confirmedStarterRows) || typeof evaluate !== 'function')
-    return { status:'unknown', ids:[] };
-  const captureDay = dayNumber(formatEtSlateDate(nowMs));
-  if (feed.historyThrough !== captureDay - 1) return {status:'unknown',ids:[]};
-  let unknown = false;
-  const ids = new Set();
-  for (const row of confirmedStarterRows) {
-    if (!regularPoints(row,nowMs) || !row.espnPlayerId || !row.espnGameId) { unknown = true; continue; }
-    const p = feed.players?.[row.espnPlayerId];
-    if (!p) { unknown = true; continue; }
+const points = process.env.CK_KING_V3_ENABLED === '1' ? await loadPrivate(
+  '/etc/secrets/ck-king-v3-private.mjs',process.env.CK_KING_V3_PRIVATE_MODULE_B64,
+  '499c9a894b9467a35cee44c2a96803eda81af527815f3d3a48ac5d1d81d5a991','evaluateKingV3','King V3') : null;
+const threes = process.env.CK_KING_3PM_ENABLED === '1' ? await loadPrivate(
+  '/etc/secrets/ck-king-3pm-private.mjs',process.env.CK_KING_3PM_PRIVATE_MODULE_B64,
+  '1ad0125918fe1644bb90fe7c08d5cf5c39282a509706dfb837acd2682fde7599','evaluateVerifiedKing3PM','King 3PM') : null;
+
+export function evaluateRegularLane({slate, market, nowMs, currentLineup, evaluate} = {}) {
+  const three = market === 'fg3m';
+  const stamp = three ? 'King 3PM' : 'King V3';
+  const verify = evaluate === undefined ? (three ? threes : points) : evaluate;
+  const unavailable = {status:'unknown',ids:[],until:nowMs,evaluatedAt:nowMs};
+  if (!Array.isArray(slate?.props) || slate.stale || !Number.isFinite(nowMs) ||
+      !['pts','fg3m'].includes(market) || typeof verify !== 'function') return unavailable;
+  const today = formatEtSlateDate(nowMs), captureDay = dayNumber(today), ids = new Set();
+  let unknown = false, until = nowMs + 120000;
+  for (const row of slate.props) {
+    if (row?.market !== market || row.side !== 'over' || row.isAltLine || row.isQueenAltLine ||
+        row.selectionKind === 'alt' || row.status === 'Out' || row.gameState && row.gameState !== 'pre') continue;
+    const tipMs = Date.parse(row.tipISO);
+    if (!(tipMs > nowMs) || formatEtSlateDate(tipMs) !== today) continue;
+    const e = observedRegular(row,nowMs);
+    if (!e || e.historyThrough !== captureDay-1) { unknown=true; continue; }
     try {
-      const scored=scorePropRow(row,{paceWindow:10,includePace:true});
-      const result = evaluate({verifiedRegularPointsOver:true,confirmedStarter:true,approvedSiteScore:scored.score,completedMinutes:p.minutes,lastCompletedDay:p.last,
-        captureDay,historyThrough:feed.historyThrough,tipMs:Date.parse(row.tipISO),nowMs});
-      if (result?.status === 'qualifies' && result.stamp === 'King V3') ids.add(row.id);
-      else if (result?.status !== 'reject') unknown = true;
-    } catch { unknown = true; }
+      const {playerId,gameId,team,offerId} = e;
+      const identity = {playerId,gameId,team};
+      let decision;
+      if (three) {
+        const starter = currentLineup?.(row);
+        if (!starter || !(starter.expires > nowMs)) { unknown=true; continue; }
+        const line = {...identity,offerId,market,side:'over',tier:'regular',line:e.line,book:e.book,verified:true};
+        decision = verify({...identity,offerId,tipMs,nowMs,
+          quote:{...line,sport:'NBA',source:e.source,twoSided:true,capturedMs:e.capturedMs,overOdds:e.overOdds,underOdds:e.underOdds},
+          approvedScore:{...line,score:e.score,capturedMs:e.scoreMs},
+          starter:{...identity,verified:true,status:'confirmed',source:'team-lineup',isStarter:starter.isStarter,confirmedMs:starter.confirmedMs},
+          history:{...identity,completeThroughPregame:true,appearances:structuredClone(e.appearances)}
+        });
+        until=Math.min(until,starter.expires);
+      } else {
+        decision = verify({...identity,verifiedRegularPointsOver:true,approvedSiteScore:e.score,
+          projection:structuredClone(e.projection),appearances:structuredClone(e.appearances),
+          historyThrough:e.historyThrough,captureDay,tipMs,nowMs});
+      }
+      if (decision?.status==='qualifies' && decision.stamp===stamp &&
+          decision.lane===(three?'king-3pm':'king-v3') && decision.destination==='king-props') {
+        ids.add(row.id);
+        until=Math.min(until,e.expires);
+      } else if (decision?.status!=='reject') unknown = true;
+    } catch { unknown=true; }
   }
-  return { status:unknown?'unknown':'evaluated',ids:[...ids] };
+  return {status:unknown?'unknown':'evaluated',ids:[...ids],evaluatedAt:nowMs,until};
 }
