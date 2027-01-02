@@ -18,6 +18,7 @@ const fixture=()=>({get:async()=>({gz:gzipSync(JSON.stringify(saved)).toString('
 const fetchImpl=async url=>({ok:true,json:async()=>({data:url.includes('projected_lineups')?[lineup]:[game]})});
 const evaluator=e=> {
   assert.equal(e.verifiedV2,true);
+  assert.equal(e.confirmedStarter,true);
   assert.equal(e.historyThrough,dayNumber(today)-1);
   assert.deepEqual(e.completedMinutes,saved.players['10'].minutes);
   return {status:'qualifies',stamp:'King V3'};
@@ -35,6 +36,10 @@ test('real member King feed keeps V2 and independently stamps verified V3 candid
   assert.equal(baseline.kingProps.v3,undefined);
   const noV2=await createKingFeed({env:{...env,CK_KP_FOLLOWUP_VERSION:'v1'},fetchImpl,kingV3Evaluator:evaluator})(fixture(),{props:[row]},null,now,true);
   assert.deepEqual(noV2.kingProps.v3.ids,[]);
+  const unconfirmed=await createKingFeed({env,fetchImpl:async url=>({ok:true,json:async()=>({data:url.includes('projected_lineups')?[{...lineup,status:'expected'}]:[game]})}),kingV3Evaluator:()=>{throw Error('No unconfirmed lineup should reach V3')}})(fixture(),{props:[row]},null,now,true);
+  assert.deepEqual(unconfirmed.kingProps.v3.ids,[]);
+  const bench=await createKingFeed({env,fetchImpl:async url=>({ok:true,json:async()=>({data:url.includes('projected_lineups')?[{...lineup,lineup:lineup.lineup.map((r,i)=>i===0?{player:{id:999,first_name:'Bench',last_name:'Other'}}:r)}]:[game]})}),kingV3Evaluator:()=>{throw Error('No bench player should reach V3')}})(fixture(),{props:[row]},null,now,true);
+  assert.deepEqual(bench.kingProps.v3.ids,[]);
   const uncertain=await createKingFeed({env,fetchImpl,kingV3Evaluator:()=>({status:'unknown'})})(fixture(),{props:[row]},null,now,true);
   assert.equal(uncertain.kingProps.v3.status,'unknown');
   assert.deepEqual(uncertain.kingProps.v3.ids,[]);
