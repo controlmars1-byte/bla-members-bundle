@@ -25,7 +25,7 @@ const TEAM_NAMES = Object.freeze({
 const keyName = name => String(name ?? '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const team = name => TEAM_NAMES[keyName(name)] || null;
 const number = n => typeof n === 'number' && Number.isFinite(n);
-const safeId = x => (typeof x === 'string' || typeof x === 'number') && /^[a-zA-Z0-9_-]{1,100}$/.test(String(x)) ? String(x) : null;
+const safeId = x => (typeof x === 'string' || typeof x === 'number') && /^[a-zA-Z0-9_:-]{1,100}$/.test(String(x)) ? String(x) : null;
 const time = value => typeof value === 'string' ? Date.parse(value) : NaN;
 
 function odds(o) {
