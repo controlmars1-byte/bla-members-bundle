@@ -378,6 +378,8 @@ export function freezePregameQualifyingProps({
   const originalKings = new Set(legacyKings);
   const chosen = combineKingProps(legacyKings, kingPropRows(slate, nowMs));
   const extra = new Map(savedKings.map(r => [r.snapshotKey, r]));
+  const kingV3 = slate.kingProps?.v3;
+  const v3Ids = kingV3 && kingV3.until > nowMs && Array.isArray(kingV3.ids) ? new Set(kingV3.ids) : new Set();
   for (const r of chosen) {
     if (r.market !== 'pts' || r.side !== 'over' || !Number.isFinite(r.line) ||
         r.status === 'Out' || r.stale || r.oddsStale || r.isAltLine || r.isQueenAltLine || r.selectionKind === 'alt' ||
@@ -386,10 +388,16 @@ export function freezePregameQualifyingProps({
     const phase = gameStatesByKey?.get(gameKey) || r.gameState;
     if (!gameKey || (phase && phase !== 'pre')) continue;
     const key = buildScorecardSnapshotKey(r);
-    if (extra.has(key)) continue;
+    if (extra.has(key)) {
+      // The extra stamp is saved only on a verified, still-pregame King row.
+      // Preserve the original King version and previously frozen record.
+      if (v3Ids.has(r.id) && !extra.get(key).kingV3Stamp) extra.set(key, { ...extra.get(key), kingV3Stamp:'King V3' });
+      continue;
+    }
     const rule = originalKings.has(r) ? 'original' : slate.kingProps?.rules?.[r.id];
     extra.set(key, {
       ...(rule ? { kingRule: rule } : {}),
+      ...(v3Ids.has(r.id) ? { kingV3Stamp:'King V3' } : {}),
       snapshotKey: key, id: r.id || key, frozenAt: new Date(nowMs).toISOString(), tipISO: r.tipISO,
       gameKey, game: r.game || gameKey, espnGameId: r.espnGameId || null,
       espnPlayerId: r.espnPlayerId || null, player: r.player, playerKey: r.playerKey || cleanPlayerKey(r.player),
@@ -807,7 +815,12 @@ export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
     };
   }
 
+  // Independent view: do not add these duplicate picks to King, Queen or Elite counts.
+  const v3Rows = sortScorecardEntries(independent.filter(r => r.kingV3Stamp === 'King V3')
+    .map(e => gradeOneScorecardEntry(e, finalsByGame, { useQueenAlt:false })));
+  const kingV3 = v3Rows.length ? { label:'King V3', allResults:v3Rows, summary:summarizeScorecard(v3Rows) } : null;
   return {
+    ...(kingV3 ? {kingV3} : {}),
     slateDate: storeDoc?.slateDate || null,
     updatedAt: storeDoc?.updatedAt || null,
     missingSnapshotGames: Array.isArray(storeDoc?.missingSnapshotGames) ? storeDoc.missingSnapshotGames : [],
