@@ -3,11 +3,12 @@ import { createHash } from 'node:crypto';
 import { dayNumber } from './king-prop-rule.mjs';
 import { formatEtSlateDate } from './site/court-kings/top-group.mjs';
 import { regularPoints } from './site/court-kings/king-props.mjs';
+import { scorePropRow } from './site/court-kings/scoring.mjs';
 
 // Fixed deployment secret, pinned to the approved bytes. No browser inputs,
 // remote module sources or private evaluator details enter the public repo.
 const file = '/etc/secrets/ck-king-v3-private.mjs';
-const sha = '51f7372d9d33c1c3bfc92cea79202bf8dc50eefeaa6c1eda1befce947893cace';
+const sha = 'f0553b059ea582f8b5e1b21867a9b02d15cf4acb367235baa9cbe409bb38245f';
 // Only verified fixed bytes may enter the module loader. If both sources are
 // present they must be identical; a conflicting source disables the lane.
 export function choosePinnedModuleBytes(fileBytes, encoded, expectedHash) {
@@ -36,19 +37,20 @@ if (process.env.CK_KING_V3_ENABLED === '1') {
     }
   } catch { /* Fail closed without logging source or credentials. */ }
 }
-export function evaluateKingV3Candidates({feed, verifiedV2Rows, nowMs, version, evaluate = privateEvaluate} = {}) {
-  if (!feed || version !== 'v2' || !Array.isArray(verifiedV2Rows) || typeof evaluate !== 'function')
+export function evaluateKingV3Candidates({feed, confirmedStarterRows, nowMs, evaluate = privateEvaluate} = {}) {
+  if (!feed || !Array.isArray(confirmedStarterRows) || typeof evaluate !== 'function')
     return { status:'unknown', ids:[] };
   const captureDay = dayNumber(formatEtSlateDate(nowMs));
   if (feed.historyThrough !== captureDay - 1) return {status:'unknown',ids:[]};
   let unknown = false;
   const ids = new Set();
-  for (const row of verifiedV2Rows) {
+  for (const row of confirmedStarterRows) {
     if (!regularPoints(row,nowMs) || !row.espnPlayerId || !row.espnGameId) { unknown = true; continue; }
     const p = feed.players?.[row.espnPlayerId];
     if (!p) { unknown = true; continue; }
     try {
-      const result = evaluate({verifiedV2:true,confirmedStarter:true,completedMinutes:p.minutes,lastCompletedDay:p.last,
+      const scored=scorePropRow(row,{paceWindow:10,includePace:true});
+      const result = evaluate({verifiedRegularPointsOver:true,confirmedStarter:true,approvedSiteScore:scored.score,completedMinutes:p.minutes,lastCompletedDay:p.last,
         captureDay,historyThrough:feed.historyThrough,tipMs:Date.parse(row.tipISO),nowMs});
       if (result?.status === 'qualifies' && result.stamp === 'King V3') ids.add(row.id);
       else if (result?.status !== 'reject') unknown = true;
